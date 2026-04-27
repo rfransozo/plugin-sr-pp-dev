@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "plugin-sr-pp-dev",
-      "source": "../",
+      "source": "./",
       "description": "Plugin Sr PP Dev — 17 agentes especializados, 47 skills de conhecimento e 19 commands para o stack completo de Power Platform + M365 + Azure. Intake estruturado de demandas, integração com trackers (ADO/Planner/Jira/GitHub Projects), browser-ops para tenants restritivos, e continuous improvement via Microsoft Learn watcher. Saída em pt-BR.",
       "version": "1.1.0",
       "author": {
