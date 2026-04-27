@@ -1,0 +1,48 @@
+{
+  "name": "plugin-sr-pp-dev",
+  "version": "1.1.0",
+  "description": "Senior Microsoft Power Platform developer plugin for Claude Code — 17 agentes, 47 skills, 19 commands. Saída em pt-BR.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rfransozo/plugin-sr-pp-dev.git"
+  },
+  "license": "MIT",
+  "author": "Frans Rafael <fransozo.rafael@gmail.com>",
+  "os": [
+    "win32"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/postinstall.cjs"
+  },
+  "bin": {
+    "pp-dev-link": "scripts/bin-link.cjs",
+    "pp-dev-unlink": "scripts/bin-unlink.cjs"
+  },
+  "files": [
+    ".claude-plugin",
+    "agents",
+    "commands",
+    "skills",
+    "hooks",
+    "scripts",
+    "marketplace.json",
+    "README.md"
+  ],
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "power-platform",
+    "powerapps",
+    "powerfx",
+    "dataverse",
+    "powerautomate",
+    "pcf",
+    "powerbi",
+    "fabric",
+    "copilot-studio",
+    "sharepoint",
+    "azure",
+    "m365",
+    "pt-br"
+  ]
+}

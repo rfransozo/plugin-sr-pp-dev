@@ -85,11 +85,54 @@ Agrupadas em 7 categorias:
 
 ## Instalação
 
-Plugin local (uso pessoal, sem marketplace):
+### Modo simples (uma máquina)
 
 ```
-/plugin install "H:/.shortcut-targets-by-id/.../Plugin Sr PP Dev"
+/plugin install "<caminho local do plugin>"
 ```
+
+### Modo multi-máquina (npm + symlink)
+
+Para usar em várias máquinas com sync automático sem reinstalar a cada update, distribua via npm + GitHub e deixe um symlink (Windows directory junction) cuidar do sync.
+
+**Setup uma vez por máquina:**
+
+```powershell
+npm install -g github:rfransozo/plugin-sr-pp-dev
+```
+
+No Claude Code:
+
+```
+/plugin install "<saída de `npm root -g`>\plugin-sr-pp-dev"
+```
+
+No PowerShell:
+
+```powershell
+pp-dev-link
+```
+
+No Claude Code:
+
+```
+/reload-plugins
+```
+
+**Atualizações depois disso:**
+
+```powershell
+npm update -g plugin-sr-pp-dev
+```
+
+Em qualquer Claude Code aberto: `/reload-plugins` (sem `/plugin install` de novo). Como a pasta cacheada do Claude Code é uma junction para o `node_modules` global, qualquer arquivo novo do `npm update` aparece in-place.
+
+**Para reverter ao modo de cópia normal:** `pp-dev-unlink`.
+
+**Caveats:**
+- Caminho exato do cache do Claude Code para installs de path local não é documentado; o script localiza por nome (`plugin-sr-pp-dev`).
+- Se um futuro update do Claude Code resetar a junction, basta rodar `pp-dev-link` de novo.
+- Windows-only (junction + PowerShell).
 
 ---
 
