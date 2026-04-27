@@ -10,6 +10,7 @@ ehthumbs.db
 
 # Node / PCF builds
 node_modules/
+package-lock.json
 dist/
 out/
 .parcel-cache/
