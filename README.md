@@ -1,0 +1,201 @@
+# Plugin Sr Power Platform Dev
+
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 17 sub-agentes especializados, 47 skills, 19 commands, e hooks de build/lint automáticos. Saída em **pt-BR**, código/identifiers em inglês.
+
+---
+
+## Como começar
+
+**Toda demanda começa por `/pp-intake`.**
+
+O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 12 fases auditáveis, monta plano + backlog + arquitetura + ADRs, integra com sua ferramenta de gestão de tasks (Azure DevOps / Planner / Jira / GitHub Projects), e delega cada task ao especialista certo.
+
+```
+/pp-intake
+```
+
+---
+
+## Agentes incluídos (17)
+
+| Agente | Modelo | Função |
+|--------|--------|--------|
+| **pp-orchestrator** | opus | **Porta de entrada.** Intake 12-fases, plano, backlog, delegação, status reports |
+| **pp-architect** | opus | Decisões cross-cutting + ADRs + estimativa de licenciamento/custo |
+| power-apps-engineer | sonnet | Canvas Apps + Model-Driven Apps (FormXml, Power Fx, ribbon, web resources) |
+| dataverse-plugin-engineer | sonnet | C# plugins, Custom Workflow Activities, Custom APIs |
+| pcf-engineer | sonnet | PCF controls (TypeScript/React, Fluent UI) |
+| power-automate-engineer | haiku | Cloud + Desktop flows |
+| powerbi-dax-engineer | sonnet | DAX, Power Query M, modelagem semântica |
+| fabric-engineer | sonnet | Lakehouse, Notebooks, Pipelines, KQL, Direct Lake |
+| pp-alm-engineer | sonnet | Solutions, pac cli, Azure DevOps + GitHub + PP-native Pipelines, DLP |
+| **sharepoint-engineer** | sonnet | SP completo + SPFx + PnP + Lists/Libraries/Pages/Hub Sites |
+| m365-integration-engineer | sonnet | Graph API + Teams Toolkit + Office Add-ins + Adaptive Cards |
+| copilot-engineer | sonnet | Copilot Studio (autonomous + classic) + M365 Copilot extensibility (declarative agents, API plugins) |
+| azure-integration-engineer | sonnet | Functions, Logic Apps, Service Bus, Key Vault, APIM, Bicep |
+| **azure-ai-engineer** | opus | Foundry, OpenAI, Cognitive Services, AI Search, RAG patterns |
+| **work-tracker-engineer** | sonnet | Azure DevOps / Planner / Jira / GitHub Projects (import + provision + sync) |
+| **browser-ops-engineer** | sonnet | **Fallback UI-only**: tenants restritivos, admin centers, Copilot Studio visual, XrmToolBox, Plugin Registration Tool. Web (Claude in Chrome) + desktop (computer-use) + screenshot reading. CLI-first sempre. |
+| **learn-watcher** | sonnet | **Continuous improvement**: pesquisa Microsoft Learn proativamente, cache + diff, detecta API/SKU changes, propõe updates de skills. Triggers: SessionStart, on-demand, auto por error pattern. |
+
+**Distribuição:** 3 opus + 13 sonnet + 1 haiku.
+
+---
+
+## Skills incluídas (47)
+
+Agrupadas em 7 categorias:
+
+- **Orchestration (2)**: pp-delivery-flow, work-tracker-sync-flow
+- **Domain PP/M365/Azure (22)**: powerfx, canvas-apps, model-driven, ribbon, form-scripting, dataverse, pcf, power-automate, powerbi-dax, fabric, office-scripts, power-pages, copilot-studio, m365-copilot-extensibility, graph-api, teams-integration, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
+- **PP-native AI (2)**: ai-builder, ai-prompts
+- **Auth/Security/Compliance (3)**: dataverse-auth, secrets-management, lgpd-data-classification
+- **ALM/Quality (10)**: pp-alm-verification, pp-pipelines, pp-tdd, pp-test-engine, pp-localization, xrmtoolbox, pp-migration, accessibility, pp-monitoring, coe-starter-kit
+- **Senior cross-cutting (1)**: pp-licensing-cost
+- **Trackers (4)**: azure-devops, microsoft-planner, jira, github-projects
+- **Browser & Continuous Improvement (3)**: browser-automation, microsoft-learn-research, pp-knowledge-curation
+
+---
+
+## Commands (19)
+
+| Command | Ação |
+|---------|------|
+| `/pp-intake` | Inicia intake de demanda (12 fases auditáveis); flag `--resume <demanda>` retoma |
+| `/pp-intake-status` | Imprime estado atual da intake em curso |
+| `/pp-review` | Triage por extensão → delega ao engineer correto |
+| `/pp-build` | Detecta tipo (.cs, pcf, teamsapp, host.json, bicep) e roda build correspondente |
+| `/pp-test` | FakeXrmEasy + Jest |
+| `/pp-test-init` | Scaffold Power Apps Test Engine + workflow CI |
+| `/pp-deploy` | Solution export → pack → import com confirmação |
+| `/pp-solution-export` | Export + unpack para versionar diff |
+| `/pp-pcf-init <nome>` | Scaffold PCF control |
+| `/pp-graph-scope <feature>` | Lista scopes Graph mínimos |
+| `/pp-az-func-init <nome>` | Scaffold Azure Function |
+| `/pp-rag-init <nome>` | Scaffold RAG completo (AI Search + Function + cliente Canvas) |
+| `/pp-copilot-init <nome>` | Scaffold agente Copilot Studio |
+| `/pp-tracker-import <url>` | Importa plano de Azure DevOps / Planner / Jira / GitHub Projects |
+| `/pp-tracker-sync` | Push do backlog para a ferramenta; flag `--final` close-out |
+| `/pp-tracker-status` | Pull de status atualizado da ferramenta |
+| `/pp-browser-do <task>` | **NEW**: delega tarefa UI-only para browser-ops-engineer (web ou desktop). Útil quando CLI bloqueado ou feature exclusiva de UI |
+| `/pp-learn-check <topic>` | **NEW**: pesquisa pontual no Microsoft Learn (invoca learn-watcher). Cache em `./context/learn-cache.md` |
+| `/pp-learn-refresh` | **NEW**: refresh global do learn-cache + propostas de skill update |
+
+---
+
+## Instalação
+
+Plugin local (uso pessoal, sem marketplace):
+
+```
+/plugin install "H:/.shortcut-targets-by-id/.../Plugin Sr PP Dev"
+```
+
+---
+
+## Pré-requisitos
+
+**Essenciais:**
+- `pac cli` (Power Platform CLI) — `dotnet tool install --global Microsoft.PowerApps.CLI.Tool`
+- `.NET SDK 8+`
+- `Node.js 20+` + npm
+
+**Por funcionalidade:**
+- `az cli` + `func cli` (Azure Functions/Bicep)
+- `gh cli` (GitHub Projects tracker)
+- `m365 cli` (PnP/SharePoint) — `npm install -g @pnp/cli-microsoft365`
+- `gulp` (SPFx) — `npm install -g gulp-cli`
+- `pbi-tools` (Power BI dev workflow — opcional)
+- `pf` (prompt flow CLI — Azure AI)
+- `jira-cli` (tracker — opcional, há fallback REST)
+
+**Variáveis de ambiente esperadas (conforme uso):**
+- `AZDO_PAT` — Personal Access Token Azure DevOps
+- `JIRA_TOKEN` — API token Jira
+- `JIRA_EMAIL` — email Jira
+- `GH_TOKEN` — gerenciado pelo `gh auth login`
+
+---
+
+## Fluxo típico (exemplo)
+
+### 1. Demanda nova com tracker existente
+
+```
+/pp-intake
+```
+
+Orquestrador:
+- **Pré CONTEXT_LOAD** — detecta `./context/acme.md`, carrega tenant + ambientes + DLP
+- **P0 TRACKER_DISCOVERY** — "Já existe plano em ferramenta de gestão?" → "Sim, Azure DevOps"
+- **P1 TRACKER_IMPORT** — pede org/project → importa work items → `./backlog/visitas-obra-imported.json`
+- **P2-P7** — perguntas contextualizadas (pula o que já está no context)
+- **P9 ARTIFACTS_GEN** — gera PRD (com licensing/cost) + backlog.json (com handoffNotes) + architecture.md + ADRs
+- **P10 VALIDATION_GATE** — apresenta sumário, pergunta `Aprovar / Refinar / Cancelar`
+- Após aprovar → executa, hooks rodam build, work-tracker faz sync incremental
+- Stop hook → `pac solution check` + lembra `/pp-tracker-sync --final`
+
+### 2. Review de plugin C#
+
+```
+/pp-review src/Plugins/AccountValidator.cs
+```
+
+`dataverse-plugin-engineer` revisa: N+1 em loops, exception handling, ServiceProvider lifetime, registration steps.
+
+### 3. Scaffold RAG completo
+
+```
+/pp-rag-init AssistenteContratos
+```
+
+Cria: índice AI Search (vector + integrated vectorization) + Azure Function orquestradora + cliente PCF/Canvas exemplo.
+
+### 4. Inspecionar intake em curso
+
+```
+/pp-intake-status
+```
+
+Imprime fase atual, artefatos gerados, auditoria de invocações.
+
+---
+
+## Mecanismos de continuidade
+
+- **`./context/<client>.md`** — tenant, ambientes, DLP, ADRs prévios, calibração de estimativas (lido na Phase Pré-intake)
+- **`./decisions/ADR-NNN-<slug>.md`** — Architecture Decision Records emitidos pelo `pp-architect`
+- **`./intake/<demanda>.md`** — state file auditável (12 fases, timestamps, respostas, auditoria de invocações)
+- **`./backlog/<demanda>.json`** — backlog estruturado com `handoffNotes` per task
+- **`./reports/<YYYY-MM-DD>.md`** — status report + bloco Calibration (estimate vs actual)
+
+---
+
+## Out of Scope
+
+Estas áreas **não são cobertas** (seriam plugins separados):
+
+- Dynamics 365 F&O (X++)
+- Business Central (AL)
+- Defender / Sentinel / Purview / Intune
+- Viva (Insights / Goals / Learning / Connections)
+- Loop / Whiteboard / Stream / Forms
+- Power Virtual Agents clássico (legado pré-2023)
+
+---
+
+## Idioma
+
+Toda interação com o usuário em **português brasileiro (pt-BR)**. Código, identifiers, Power Fx keywords, Microsoft API names mantidos no formato canônico (English / camelCase). Citações de docs.microsoft.com são resumidas em pt-BR mas preservam product names e method signatures verbatim.
+
+---
+
+## Plataforma
+
+Plugin **Windows-only** por design (hooks PowerShell). Caminhos com Google Drive shortcut têm latência — `obj/`, `bin/`, `node_modules/` devem ficar em `.gitignore` / fora do shortcut.
+
+---
+
+## Licença
+
+MIT.

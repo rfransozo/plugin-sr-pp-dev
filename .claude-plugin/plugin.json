@@ -1,0 +1,48 @@
+{
+  "name": "plugin-sr-pp-dev",
+  "version": "1.1.0",
+  "description": "Senior Microsoft Power Platform developer — 17 agentes, 47 skills, 19 commands e hooks para Power Apps, Power Automate, Dataverse, PCF, Power BI, Fabric, Copilot Studio, M365, Azure, SharePoint, ALM, work tracker integration (ADO/Planner/Jira/GH Projects), browser ops (UI-only fallback) e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
+  "author": {
+    "name": "Frans Rafael",
+    "email": "fransozo.rafael@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": [
+    "power-platform",
+    "powerapps",
+    "powerfx",
+    "dataverse",
+    "powerautomate",
+    "pcf",
+    "powerbi",
+    "fabric",
+    "copilot-studio",
+    "sharepoint",
+    "spfx",
+    "alm",
+    "pac-cli",
+    "azure",
+    "m365"
+  ],
+  "agents": [
+    "./agents/pp-orchestrator.md",
+    "./agents/pp-architect.md",
+    "./agents/power-apps-engineer.md",
+    "./agents/dataverse-plugin-engineer.md",
+    "./agents/pcf-engineer.md",
+    "./agents/power-automate-engineer.md",
+    "./agents/powerbi-dax-engineer.md",
+    "./agents/fabric-engineer.md",
+    "./agents/pp-alm-engineer.md",
+    "./agents/sharepoint-engineer.md",
+    "./agents/m365-integration-engineer.md",
+    "./agents/copilot-engineer.md",
+    "./agents/azure-integration-engineer.md",
+    "./agents/azure-ai-engineer.md",
+    "./agents/work-tracker-engineer.md",
+    "./agents/browser-ops-engineer.md",
+    "./agents/learn-watcher.md"
+  ],
+  "skills": ["./skills/"],
+  "commands": ["./commands/"]
+}

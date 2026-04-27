@@ -1,0 +1,55 @@
+{
+  "name": "plugin-sr-pp-dev",
+  "owner": {
+    "name": "Frans Rafael",
+    "email": "fransozo.rafael@gmail.com"
+  },
+  "metadata": {
+    "description": "Senior Microsoft Power Platform Developer plugin — agentes, skills e commands para Power Apps, Power Automate, Dataverse, PCF, Power BI, Fabric, Copilot Studio, M365, Azure e ALM."
+  },
+  "plugins": [
+    {
+      "name": "plugin-sr-pp-dev",
+      "source": "./",
+      "description": "Plugin Sr PP Dev — 17 agentes especializados (pp-orchestrator, pp-architect, azure-ai-engineer, sharepoint-engineer, copilot-engineer e mais), 47 skills de conhecimento e 19 commands para o stack completo de Power Platform + M365 + Azure. Intake estruturado de demandas, integração com trackers (ADO/Planner/Jira/GitHub Projects), browser-ops para tenants restritivos, e continuous improvement via Microsoft Learn watcher. Saída em pt-BR.",
+      "version": "1.1.0",
+      "author": {
+        "name": "Frans Rafael",
+        "email": "fransozo.rafael@gmail.com"
+      },
+      "repository": "https://github.com/rfransozo/plugin-sr-pp-dev",
+      "license": "MIT",
+      "keywords": [
+        "power-platform",
+        "powerapps",
+        "powerfx",
+        "dataverse",
+        "powerautomate",
+        "pcf",
+        "powerbi",
+        "fabric",
+        "copilot-studio",
+        "sharepoint",
+        "spfx",
+        "alm",
+        "pac-cli",
+        "azure",
+        "m365",
+        "pt-br"
+      ],
+      "category": "workflow",
+      "tags": [
+        "power-platform",
+        "microsoft",
+        "azure",
+        "m365",
+        "pt-br",
+        "intake",
+        "work-tracker",
+        "browser-ops",
+        "learn-watcher"
+      ],
+      "strict": false
+    }
+  ]
+}

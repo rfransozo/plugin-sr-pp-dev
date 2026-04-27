@@ -1,0 +1,55 @@
+# Windows filesystem metadata
+desktop.ini
+Thumbs.db
+ehthumbs.db
+
+# Google Drive
+*.gdoc
+*.gsheet
+*.gslides
+
+# Node / PCF builds
+node_modules/
+dist/
+out/
+.parcel-cache/
+
+# .NET / Dataverse plugin builds
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Power Platform solution temp
+*.zip
+SolutionPackagerLog.txt
+
+# Context files (per-projeto, gerados em runtime pelo pp-orchestrator)
+context/
+intake/
+plans/
+backlog/
+decisions/
+docs/
+reports/
+browser-ops-logs/
+
+# Learn cache global (local por máquina)
+# ~/.claude/plugin-data/ é fora do repo, não precisa de .gitignore
+
+# OS
+.DS_Store
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/settings.json
+.idea/
+*.iml
+
+# Temp
+*.tmp
+*.bak
+*.log

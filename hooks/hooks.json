@@ -1,0 +1,107 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\.cs$') { dotnet build --nologo /clp:NoSummary 2>&1 | Select-Object -Last 8 }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\(.*pcf.*|.*PCF.*)\\\\.+\\.(ts|tsx)$') { npm run build --silent 2>&1 | Select-Object -Last 8 }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\src\\\\.*\\\\(Entities|OptionSets)\\\\') { Write-Host '[hint] Considere atualizar via: pac modelbuilder build' }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ((Test-Path 'teamsapp.yml') -and ($env:CLAUDE_FILE_PATH -match '\\\\(manifest|appPackage)\\\\.+\\.json$')) { npx -y @microsoft/teamsapp-cli validate manifest --silent 2>&1 | Select-Object -Last 6 }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\.bicep$') { az bicep build --file $env:CLAUDE_FILE_PATH --stdout 2>&1 | Select-Object -Last 6 }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match 'spfx.*\\\\(src|config)\\\\.+\\.(ts|tsx|json)$') { Write-Host '[spfx] Lembrete: rode gulp bundle --ship + gulp package-solution --ship antes de deploy' }\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$intakeFiles = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue; if ($intakeFiles) { $latest = $intakeFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1; $age = (Get-Date) - $latest.LastWriteTime; if ($age.TotalMinutes -gt 2) { Write-Warning '[pp-intake] AVISO: state file nao foi atualizado nos ultimos 2min - orquestrador deve atualizar ./intake/<demanda>.md ANTES de AskUserQuestion.' } }\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$cacheFile = Join-Path $HOME '.claude/plugin-data/sr-pp-dev/learn-cache-index.md'; if (Test-Path $cacheFile) { $age = (Get-Date) - (Get-Item $cacheFile).LastWriteTime; if ($age.TotalDays -gt 1) { Write-Host ('[learn-watcher] Cache idade: ' + [math]::Round($age.TotalDays,1) + 'd. Considere /pp-learn-refresh para topicos criticos.') } } else { Write-Host '[learn-watcher] Sem cache global. Execute /pp-learn-refresh na primeira oportunidade.' }\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$proposed = Get-ChildItem './context/proposed-skill-updates/*.md' -ErrorAction SilentlyContinue; if ($proposed) { Write-Host ('[learn-watcher] ' + $proposed.Count + ' propostas de update de skill pendentes em ./context/proposed-skill-updates/. Revise via /pp-learn-refresh.') }\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ((Test-Path '*.zip') -or (Test-Path 'src/Other/Solution.xml')) { pac solution check --path . 2>&1 | Select-Object -Last 10 }\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$backlog = Get-ChildItem './backlog/*.json' -Exclude '*-imported.json' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($backlog) { try { $content = Get-Content $backlog.FullName -Raw | ConvertFrom-Json; if ($content.trackerConfig) { Write-Host '[pp-tracker] trackerConfig detectado - rode /pp-tracker-sync --final para close-out' } } catch { } }\""
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+---
+name: fabric-patterns
+description: Microsoft Fabric — medallion architecture, Lakehouse vs Warehouse, OneLake shortcuts, Direct Lake, KQL, Data Activator, Pipelines vs Dataflows Gen2.
+origin: Plugin Sr PP Dev
+---
+
+# Microsoft Fabric Patterns
+
+## Medallion Architecture
+
+| Layer | Purpose | Format |
+|-------|---------|--------|
+| **Bronze** | Raw landing, append-only, audit metadata | Delta Parquet |
+| **Silver** | Cleansed, conformed, deduplicated | Delta Parquet |
+| **Gold** | Business-ready, aggregations, semantic | Delta + semantic model |
+
+Cada layer pode ser Lakehouse separado, ou tabelas no mesmo Lakehouse com naming convention (`bronze_orders`, `silver_orders`, `gold_orders_daily`).
+
+## Lakehouse vs Warehouse
+
+| Lakehouse | Warehouse |
+|-----------|-----------|
+| Files + Tables (Delta) | Pure SQL (T-SQL) |
+| Spark + SQL endpoint | T-SQL only |
+| Schema-on-read flexível | Schema-on-write rígido |
+| Boa para data engineering | Boa para BI tradicional + cross-Lakehouse query |
+
+Pode ter ambos no mesmo workspace. Cross-query via "OneLake shortcuts".
+
+## OneLake Shortcuts
+
+Atalho para data em outro Lakehouse, ADLS Gen2, S3, ou Dataverse — sem cópia.
+
+```
+Lakehouse → New shortcut → ADLS Gen2 / S3 / Dataverse / Internal
+```
+
+Útil para:
+- Compartilhar dados entre workspaces
+- Acessar Dataverse sem ETL
+- Federar S3/ADLS
+
+## Direct Lake
+
+Modo de semantic model que lê diretamente de Delta Parquet (no copy). Performance ≈ Import sem refresh.
+
+Limites (Fabric SKU dependente):
+- F2: 0.5GB compressed model
+- F64: 25GB
+- Fallback automático para DirectQuery se exceder
+
+**Não use Direct Lake** se: misturar Lakehouse + Warehouse, transformações complexas no semantic model, cross-database joins frequentes.
+
+## Notebooks
+
+PySpark default. Suporte a:
+- `%%sql` (Spark SQL)
+- `%%pyspark` (default)
+- `%%scala`, `%%csharp`, `%%sparkr`
+
+### Boilerplate ingest bronze
+
+```python
+from pyspark.sql.functions import current_timestamp, lit
+
+# Source-controlled parameter
+notebookutils.runtime.context  # informações do run
+
+source = (
+    spark.read.format("csv")
+    .option("header", "true")
+    .option("inferSchema", "true")
+    .load("Files/landing/orders/*.csv")
+)
+
+bronze = (
+    source
+    .withColumn("_ingested_at", current_timestamp())
+    .withColumn("_source_file", lit("orders.csv"))
+)
+
+bronze.write.format("delta").mode("append").saveAsTable("bronze_orders")
+```
+
+### Merge silver
+
+```python
+from delta.tables import DeltaTable
+
+silver = DeltaTable.forName(spark, "silver_orders")
+(
+    silver.alias("s")
+    .merge(bronze.alias("b"), "s.order_id = b.order_id")
+    .whenMatchedUpdate(set={"status": "b.status", "updated_at": "b._ingested_at"})
+    .whenNotMatchedInsertAll()
+    .execute()
+)
+```
+
+### Optimize / Vacuum
+
+```python
+spark.sql("OPTIMIZE bronze_orders ZORDER BY (region, order_date)")
+spark.sql("VACUUM bronze_orders RETAIN 168 HOURS")  # min 168h (7 dias)
+```
+
+## Real-Time Intelligence (KQL)
+
+Eventstream → KQL Database → KQL Queryset.
+
+```kql
+Orders
+| where _ingested_at > ago(7d)
+| summarize TotalRevenue = sum(amount), Count = count() by Region, bin(_ingested_at, 1d)
+| render columnchart
+```
+
+## Data Activator
+
+Trigger condicional em fluxos de dados. Use para alertas (e.g., "Se temperatura > 80, criar incidente em ServiceNow").
+
+Configurar reflexes em Eventstream → Data Activator pane.
+
+## Pipelines vs Dataflows Gen2
+
+| Pipelines | Dataflows Gen2 |
+|-----------|----------------|
+| Orquestração (Copy + Notebook + Stored Proc) | Transformação Power Query M |
+| Better for: ELT moves, conditional flows | Better for: declarative transformations |
+| Mais barato em scale | Mais user-friendly |
+
+## Anti-Patterns
+
+- Sem partitioning em tabelas >100GB → query scan full
+- Small files (milhares de Parquets <1MB) → roda OPTIMIZE
+- Mistura Lakehouse + Warehouse no mesmo Direct Lake semantic model
+- VACUUM <168h (Delta protocol; quebra time travel)
+- Hardcoded workspace IDs em notebooks (parametrize via notebookutils)
+- KQL `take` em vez de `top` (random vs ordenado)
