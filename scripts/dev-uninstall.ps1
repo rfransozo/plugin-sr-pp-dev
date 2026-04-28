@@ -15,10 +15,16 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Source = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    [string]$Source
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $Source) {
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $PSCommandPath }
+    if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition }
+    $Source = (Resolve-Path (Join-Path $scriptDir '..')).Path
+}
 
 function Write-Info($msg) { Write-Host "[pp-dev-unlink] $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "[pp-dev-unlink] $msg" -ForegroundColor Green }

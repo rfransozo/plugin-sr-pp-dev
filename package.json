@@ -22,6 +22,8 @@
     "skills",
     "hooks",
     "scripts",
+    "dev-install.cmd",
+    "dev-uninstall.cmd",
     "marketplace.json",
     "README.md"
   ],

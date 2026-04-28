@@ -113,12 +113,14 @@ No Claude Code (uma vez):
 /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev
 ```
 
-No PowerShell:
+No PowerShell ou cmd:
 
-```powershell
-cd C:\dev\plugin-sr-pp-dev
-.\scripts\dev-install.ps1
 ```
+cd C:\dev\plugin-sr-pp-dev
+.\dev-install.cmd
+```
+
+(O wrapper `.cmd` chama o PowerShell com `-ExecutionPolicy Bypass`, evitando ter que mexer na policy global.)
 
 No Claude Code:
 
@@ -137,9 +139,9 @@ Em qualquer Claude Code aberto: `/reload-plugins` (sem `/plugin install` de novo
 
 **Para reverter ao modo de cópia normal:**
 
-```powershell
+```
 cd C:\dev\plugin-sr-pp-dev
-.\scripts\dev-uninstall.ps1
+.\dev-uninstall.cmd
 ```
 
 **Caveats:**
