@@ -1,7 +1,7 @@
 {
   "name": "plugin-sr-pp-dev",
   "version": "1.1.0",
-  "description": "Senior Microsoft Power Platform developer plugin for Claude Code — 17 agentes, 47 skills, 19 commands. Saída em pt-BR.",
+  "description": "Senior Microsoft Power Platform developer plugin for Claude Code — 17 agentes, 52 skills, 19 commands, 3 MCP servers (ADO/Learn/Playwright), hooks de workflow. Saída em pt-BR.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rfransozo/plugin-sr-pp-dev.git"

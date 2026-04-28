@@ -124,6 +124,102 @@ Pipelines geradas:
 
 Cada merge dispara pipeline correspondente.
 
+## Solution Layering
+
+O Power Platform aplica **layers** sobrepondo customizações em ordem:
+
+```
+[Active Customization Layer]   ← user/maker edits no env
+        ↓ override
+[Unmanaged Solution Layer]     ← se solution unmanaged foi importada
+        ↓ override
+[Managed Solution Layer N]     ← managed solutions na ordem de import (N = mais recente)
+        ↓ override
+[Managed Solution Layer 1]
+        ↓ override
+[System Layer]                 ← out-of-the-box Microsoft components
+```
+
+Regras:
+- Cada componente (form, view, workflow, web resource, etc.) tem **um layer ativo** — o topo da pilha
+- **Active Customization Layer** sempre ganha — qualquer edit feito direto no env (não via solution import) cria entrada nesse layer e **trava o componente** dos layers debaixo
+- Para ver layers de um componente: Solution → Component → "See solution layers"
+
+### Conflicts no Active Customization Layer
+
+Sintoma: você importa solution managed nova, deploy "OK", mas o form não atualiza.
+
+Causa: alguém editou o form direto pelo Make Designer no env alvo → criou entrada no Active Layer → import managed posterior é **suprimido** por essa entrada.
+
+Resolução:
+1. **Identificar**: Solution → Default Solution → Component → "See solution layers" → buscar entrada "Active"
+2. **Remover** active layer entry: `Remove-CrmActiveLayer -ComponentId <guid> -ComponentType <int>` (PowerShell + Microsoft.Xrm.Tooling) ou via UI "Remove active layer"
+3. **Re-import** managed solution → agora o componente do top managed layer fica ativo
+
+**Comando útil** (Plugin Registration Tool ou XrmToolBox tem GUI):
+```powershell
+# Listar componentes com active layer no env
+Get-CrmActiveLayers -conn $conn -SolutionUniqueName <solution>
+```
+
+### Solution Segmentation
+
+Solutions são **monolíticas por padrão** — adicionar entity inclui todos os fields/views/forms. Para diff/merge sãos, segmente:
+
+| Estratégia | Quando |
+|------------|--------|
+| **Full entity** (default) | Entity nova exclusiva da feature |
+| **Entity assets only** | Adicionar só novos fields/views numa entity OOB (account, contact) — preserva delivery do MS |
+| **Per-form solution** | Equipe grande dividindo work em forms diferentes da mesma entity |
+| **Helper solution** (env vars + connection refs apenas) | Cross-cutting infrastructure |
+
+```bash
+# Adicionar só campos novos a account (não a entity inteira)
+pac solution add-component --solution-name FeatureX \
+  --component-type 2 \
+  --component <field-id> \
+  --add-required-components false  # KEY: senão arrasta entity OOB completa
+```
+
+### Multi-Publisher
+
+Cada solution tem 1 publisher (prefix). Para casos multi-team / ISV:
+
+| Cenário | Estratégia |
+|---------|------------|
+| Cliente único, 1 team | 1 publisher, 1+ solutions feature |
+| Cliente único, multi-team | 1 publisher por team (`acme_sales_*`, `acme_ops_*`) — evita name collision |
+| ISV vendendo para cliente | Publisher do ISV (`isv_*`) **+** publisher do cliente (`acme_*`) — separação de IP |
+| AppSource ISV | Publisher registrado, prefix unique aprovado pela MS |
+
+**Anti-pattern**: usar `cr` (default) prefix em produção — colisão garantida com outros makers do tenant.
+
+### Managed vs Unmanaged
+
+| Layer | Quando |
+|-------|--------|
+| **Unmanaged** | DEV environment apenas — fonte de verdade para edits |
+| **Managed** | UAT/PRD — install para distribuição; impede edição direta no env |
+| **Both** | Anti-pattern — exporta unmanaged em PRD = deploy difícil de reverter |
+
+**Hard rule**: PRD recebe **só managed**. Unmanaged em PRD permite edit direto via Make → ativa Customization Layer → quebra ALM.
+
+### Patch solutions
+
+Patch solution = delta sobre uma base. Use quando:
+- Hotfix urgente sem rebase de toda solution
+- Distribuir mudança incremental para muitos environments
+
+Não abuse: patch solutions acumulam dependency chain. Prefira **cumulative releases** (re-pack solution inteira) quando possível.
+
+```bash
+# Criar patch a partir de base 1.0
+pac solution clone --name AcmeBase --version 1.0 --target-solution-name AcmePatch_1_0_1
+
+# Após edits, export como managed
+pac solution export --name AcmePatch_1_0_1 --managed true --path ./out/AcmePatch.zip
+```
+
 ## Anti-Patterns
 
 - Skipping Phase 1 (Solution Checker) "pra ir mais rápido"
@@ -133,3 +229,7 @@ Cada merge dispara pipeline correspondente.
 - Solution checker errors marcados como "won't fix" sem justificativa documentada
 - Pipeline sem approval gate em PRD
 - Patch solutions abusados (preferir cumulative)
+- Edit direto no Make Designer em env UAT/PRD (cria active layer; quebra ALM)
+- Publisher `cr_` em produção
+- Unmanaged solution em PRD
+- Solution monolítica que arrasta entity OOB completa via `add-required-components true`

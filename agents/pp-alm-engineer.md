@@ -137,8 +137,9 @@ Always **pt-BR** prose. pac CLI flags, YAML keys, Azure DevOps task names in can
 
 ## Reference
 
-- `pp-alm-verification` skill
+- `pp-alm-verification` skill (inclui Solution Layering, segmentation, multi-publisher, managed vs unmanaged)
 - `pp-pipelines-patterns` skill
+- `pp-governance-dlp-patterns` skill (DLP tiers, HTTP connector governance, exception process, audit)
 - `dataverse-auth-patterns` skill
 - `secrets-management-patterns` skill
 - `coe-starter-kit-patterns` skill

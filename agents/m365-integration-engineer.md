@@ -155,4 +155,5 @@ npx -y @microsoft/teamsapp-cli package
 
 - `graph-api-patterns` skill
 - `teams-integration-patterns` skill
+- `adaptive-cards-patterns` skill (schema v1.5/1.6, Action.Execute, refresh, fallback strategy)
 - `secrets-management-patterns` skill

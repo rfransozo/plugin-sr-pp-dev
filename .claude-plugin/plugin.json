@@ -1,7 +1,7 @@
 {
   "name": "plugin-sr-pp-dev",
   "version": "1.1.0",
-  "description": "Senior Microsoft Power Platform developer — 17 agentes, 47 skills, 19 commands e hooks para Power Apps, Power Automate, Dataverse, PCF, Power BI, Fabric, Copilot Studio, M365, Azure, SharePoint, ALM, work tracker integration (ADO/Planner/Jira/GH Projects), browser ops (UI-only fallback) e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
+  "description": "Senior Microsoft Power Platform developer — 17 agentes, 52 skills, 19 commands, 3 MCP servers (ADO/Microsoft Learn/Playwright) e hooks de workflow para Power Apps, Power Automate (com Concurrency Control), Dataverse (Elastic Tables + OData Web API + PreImage/PostImage), PCF, Power BI, Fabric, Copilot Studio, M365 (Graph + Adaptive Cards), Azure, SharePoint, Power Pages (segurança avançada), ALM (Solution Layering + DLP governance), work tracker integration (ADO/Planner/Jira/GH Projects), browser ops e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
   "author": {
     "name": "Frans Rafael",
     "email": "fransozo.rafael@gmail.com"

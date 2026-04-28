@@ -186,6 +186,10 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Keep code, identifiers, Powe
 
 - `pp-licensing-cost-patterns` skill — SKU prices, capacity calculations
 - `dataverse-auth-patterns` skill — when ADR is about auth
+- `dataverse-elastic-tables-patterns` skill — when ADR is about high-volume / IoT data tier
 - `pp-pipelines-patterns` skill — when ADR is about ALM
+- `pp-alm-verification` skill (Solution Layering, segmentation, multi-publisher) — quando ADR toca em arquitetura de solutions
+- `pp-governance-dlp-patterns` skill — when ADR is about DLP / connector governance
+- `power-pages-security-patterns` skill — when ADR is about portal exposed to internet
 - `secrets-management-patterns` skill — when ADR is about secrets handling
 - `lgpd-data-classification-patterns` skill — when data residency / DSR is in scope

@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 17 sub-agentes especializados, 47 skills, 19 commands, e hooks de build/lint automáticos. Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 17 sub-agentes especializados, 52 skills, 19 commands, 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright) e hooks de workflow (build/lint, validators de ADR e backlog, gates de PRD, auto-stub de status reports). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -42,16 +42,16 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 
 ---
 
-## Skills incluídas (47)
+## Skills incluídas (52)
 
-Agrupadas em 7 categorias:
+Agrupadas em 8 categorias:
 
 - **Orchestration (2)**: pp-delivery-flow, work-tracker-sync-flow
-- **Domain PP/M365/Azure (22)**: powerfx, canvas-apps, model-driven, ribbon, form-scripting, dataverse, pcf, power-automate, powerbi-dax, fabric, office-scripts, power-pages, copilot-studio, m365-copilot-extensibility, graph-api, teams-integration, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
+- **Domain PP/M365/Azure (24)**: powerfx, canvas-apps, model-driven *(expandido: formContext vs pageContext UCI, Async Business Rules, FormXml versioning, sub-grid filtering, Quick Create, Side Pane)*, ribbon, form-scripting, dataverse *(expandido: PreImage/PostImage code patterns)*, **dataverse-elastic-tables** *(novo)*, **dataverse-odata-webapi** *(novo)*, pcf, power-automate *(expandido: Concurrency Control, throttling, singleton/mutex, DLP impact)*, powerbi-dax, fabric, office-scripts, power-pages *(expandido: Web API, Web Templates, External Identity Providers, pac paportal CI/CD)*, copilot-studio, m365-copilot-extensibility, graph-api, teams-integration, **adaptive-cards** *(novo)*, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
 - **PP-native AI (2)**: ai-builder, ai-prompts
-- **Auth/Security/Compliance (3)**: dataverse-auth, secrets-management, lgpd-data-classification
-- **ALM/Quality (10)**: pp-alm-verification, pp-pipelines, pp-tdd, pp-test-engine, pp-localization, xrmtoolbox, pp-migration, accessibility, pp-monitoring, coe-starter-kit
-- **Senior cross-cutting (1)**: pp-licensing-cost
+- **Auth/Security/Compliance (4)**: dataverse-auth, secrets-management, lgpd-data-classification, **power-pages-security** *(novo)*
+- **ALM/Quality (10)**: pp-alm-verification *(expandido: Solution Layering, segmentation, multi-publisher, managed vs unmanaged)*, pp-pipelines, pp-tdd, pp-test-engine, pp-localization, xrmtoolbox, pp-migration, accessibility, pp-monitoring, coe-starter-kit
+- **Governance & Senior cross-cutting (2)**: pp-licensing-cost, **pp-governance-dlp** *(novo)*
 - **Trackers (4)**: azure-devops, microsoft-planner, jira, github-projects
 - **Browser & Continuous Improvement (3)**: browser-automation, microsoft-learn-research, pp-knowledge-curation
 

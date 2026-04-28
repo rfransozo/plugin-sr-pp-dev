@@ -175,7 +175,9 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Code, namespaces, .NET API n
 
 ## Reference
 
-- `dataverse-patterns` skill
+- `dataverse-patterns` skill (inclui PreImage/PostImage detalhado)
 - `dataverse-auth-patterns` skill (Application User, SP)
+- `dataverse-odata-webapi-patterns` skill (OData query, batch, ETag, Upsert, FetchXML vs OData)
+- `dataverse-elastic-tables-patterns` skill (NoSQL, partitionId, TTL, limitações)
 - `pp-tdd` skill (FakeXrmEasy)
 - `secrets-management-patterns` skill

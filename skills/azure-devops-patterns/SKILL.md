@@ -110,9 +110,11 @@ curl -X PATCH -u ":$AZDO_PAT" \
 
 ### Add discussion comment
 
+> **Aviso**: o endpoint `wit/workItems/{id}/comments` ainda **não tem versão GA**. Use `api-version=7.1-preview.3` (mais maduro) e tenha em mente que o schema pode mudar. Em produção, prefira usar o `mcp__ado__wit_add_work_item_comment` (do `@azure-devops/mcp` bundled), que abstrai a versão.
+
 ```bash
 curl -X POST -u ":$AZDO_PAT" \
-  "$AZDO_ORG/PowerPlatform/_apis/wit/workItems/1234/comments?api-version=7.1-preview.4" \
+  "$AZDO_ORG/PowerPlatform/_apis/wit/workItems/1234/comments?api-version=7.1-preview.3" \
   -H "Content-Type: application/json" \
   -d '{"text":"<div>Iniciado handler OnSave; FormXml ajustado, falta plugin de validação.</div>"}'
 ```

@@ -121,5 +121,6 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Code/identifiers/Fluent UI A
 ## Reference
 
 - `pcf-patterns` skill
+- `dataverse-odata-webapi-patterns` skill (queries diretas via context.webAPI; alternative ao dataset OOB)
 - `pp-localization-patterns` skill
 - `accessibility-patterns` skill
