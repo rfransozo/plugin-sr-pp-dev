@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Remove a junction criada por dev-install.ps1.
@@ -9,14 +9,22 @@
 
 .NOTES
     Apenas remove o link — não toca no source. Para restaurar a cópia normal,
-    rode no Claude Code: /plugin install "<Source>".
+    rode no Claude Code:
+        /plugin marketplace add "<Source>"
+        /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev
 #>
 [CmdletBinding()]
 param(
-    [string]$Source = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    [string]$Source
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $Source) {
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $PSCommandPath }
+    if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition }
+    $Source = (Resolve-Path (Join-Path $scriptDir '..')).Path
+}
 
 function Write-Info($msg) { Write-Host "[pp-dev-unlink] $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "[pp-dev-unlink] $msg" -ForegroundColor Green }
@@ -59,5 +67,7 @@ if (-not $isReparsePoint) {
 
 Remove-Item -LiteralPath $target -Force
 Write-Ok "Junction removida: $target"
-Write-Info "Para restaurar a cópia: /plugin install `"$Source`" no Claude Code."
+Write-Info "Para restaurar a cópia, no Claude Code:"
+Write-Info "  /plugin marketplace add `"$Source`""
+Write-Info "  /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev"
 exit 0

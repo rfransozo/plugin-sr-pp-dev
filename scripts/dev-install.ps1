@@ -1,8 +1,8 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Cria uma directory junction no cache do Claude Code apontando para o source
-    deste plugin, para que edições/updates apareçam in-place sem `/plugin install`.
+    deste plugin, para que edições/updates apareçam in-place sem reinstalar.
 
 .PARAMETER Source
     Pasta raiz do plugin (a que contém .claude-plugin/plugin.json).
@@ -12,17 +12,25 @@
     Não pede confirmação antes de remover a pasta cacheada.
 
 .NOTES
-    Pré-requisito: rodar `/plugin install "<Source>"` UMA vez no Claude Code antes,
-    para popular ~/.claude/plugins/cache e enabledPlugins. Depois deste script,
-    rodar `/reload-plugins` no Claude Code (ou reiniciar).
+    Pré-requisito: no Claude Code, UMA vez:
+        /plugin marketplace add "<Source>"
+        /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev
+    Isso popula ~/.claude/plugins/cache e enabledPlugins. Depois deste script,
+    rodar /reload-plugins no Claude Code (ou reiniciar).
 #>
 [CmdletBinding()]
 param(
-    [string]$Source = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+    [string]$Source,
     [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $Source) {
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $PSCommandPath }
+    if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition }
+    $Source = (Resolve-Path (Join-Path $scriptDir '..')).Path
+}
 
 function Write-Info($msg) { Write-Host "[pp-dev-link] $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "[pp-dev-link] $msg" -ForegroundColor Green }
@@ -48,7 +56,9 @@ if ([string]::IsNullOrWhiteSpace($pluginName)) {
 $cacheRoot = Join-Path $env:USERPROFILE '.claude\plugins\cache'
 if (-not (Test-Path $cacheRoot)) {
     Write-Warn2 "Cache do Claude Code não existe ainda: $cacheRoot"
-    Write-Warn2 "Rode no Claude Code (uma vez): /plugin install `"$Source`""
+    Write-Warn2 "No Claude Code (uma vez):"
+    Write-Warn2 "  /plugin marketplace add `"$Source`""
+    Write-Warn2 "  /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev"
     Write-Warn2 "Depois execute novamente: pp-dev-link"
     exit 1
 }
@@ -58,7 +68,9 @@ $cached = Get-ChildItem -Path $cacheRoot -Directory -Recurse -Filter $pluginName
 
 if (-not $cached) {
     Write-Warn2 "Pasta '$pluginName' não encontrada em $cacheRoot."
-    Write-Warn2 "Rode no Claude Code (uma vez): /plugin install `"$Source`""
+    Write-Warn2 "No Claude Code (uma vez):"
+    Write-Warn2 "  /plugin marketplace add `"$Source`""
+    Write-Warn2 "  /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev"
     Write-Warn2 "Depois execute novamente: pp-dev-link"
     exit 1
 }
