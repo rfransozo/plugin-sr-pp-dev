@@ -91,28 +91,31 @@ Agrupadas em 7 categorias:
 /plugin install "<caminho local do plugin>"
 ```
 
-### Modo multi-máquina (npm + symlink)
+### Modo multi-máquina (git clone + symlink)
 
-Para usar em várias máquinas com sync automático sem reinstalar a cada update, distribua via npm + GitHub e deixe um symlink (Windows directory junction) cuidar do sync.
+Para usar em várias máquinas com sync automático sem reinstalar a cada update, clone o repo em local fixo e deixe um symlink (Windows directory junction) cuidar do sync entre o clone e o cache do Claude Code.
+
+> Repo é privado — distribuição via `npm install -g github:...` ou via tarball URL pública não funciona (404). Use git clone, que respeita as credenciais git já configuradas localmente.
 
 **Setup uma vez por máquina:**
 
 ```powershell
-npm install -g https://github.com/rfransozo/plugin-sr-pp-dev/archive/refs/heads/main.tar.gz
+mkdir C:\dev -ErrorAction SilentlyContinue
+cd C:\dev
+git clone https://github.com/rfransozo/plugin-sr-pp-dev.git
 ```
-
-> Nota: `npm install -g github:rfransozo/plugin-sr-pp-dev` (sintaxe abreviada) tem se mostrado instável em Windows + Node 24, deixando o pacote parcialmente extraído. Use a URL do tarball acima — é a fonte canônica do GitHub e funciona de forma confiável.
 
 No Claude Code:
 
 ```
-/plugin install "<saída de `npm root -g`>\plugin-sr-pp-dev"
+/plugin install "C:\dev\plugin-sr-pp-dev"
 ```
 
 No PowerShell:
 
 ```powershell
-pp-dev-link
+cd C:\dev\plugin-sr-pp-dev
+.\scripts\dev-install.ps1
 ```
 
 No Claude Code:
@@ -124,27 +127,24 @@ No Claude Code:
 **Atualizações depois disso:**
 
 ```powershell
-npm install -g https://github.com/rfransozo/plugin-sr-pp-dev/archive/refs/heads/main.tar.gz
+cd C:\dev\plugin-sr-pp-dev
+git pull
 ```
 
-Em qualquer Claude Code aberto: `/reload-plugins` (sem `/plugin install` de novo). Como a pasta cacheada do Claude Code é uma junction para o `node_modules` global, qualquer arquivo novo aparece in-place.
+Em qualquer Claude Code aberto: `/reload-plugins` (sem `/plugin install` de novo). Como a pasta cacheada do Claude Code é uma junction para o clone, qualquer arquivo novo aparece in-place.
 
-**Para reverter ao modo de cópia normal:** `pp-dev-unlink`.
-
-**Alternativa sem npm: git clone**
-
-Se preferir não depender do npm:
+**Para reverter ao modo de cópia normal:**
 
 ```powershell
-git clone https://github.com/rfransozo/plugin-sr-pp-dev.git C:\dev\plugin-sr-pp-dev
+cd C:\dev\plugin-sr-pp-dev
+.\scripts\dev-uninstall.ps1
 ```
-
-Depois `/plugin install "C:\dev\plugin-sr-pp-dev"` no Claude Code, `cd C:\dev\plugin-sr-pp-dev; .\scripts\dev-install.ps1` no PowerShell, `/reload-plugins`. Updates: `git pull` na pasta + `/reload-plugins`.
 
 **Caveats:**
 - Caminho exato do cache do Claude Code para installs de path local não é documentado; o script localiza por nome (`plugin-sr-pp-dev`).
-- Se um futuro update do Claude Code resetar a junction, basta rodar `pp-dev-link` de novo.
+- Se um futuro update do Claude Code resetar a junction, basta rodar `.\scripts\dev-install.ps1` de novo.
 - Windows-only (junction + PowerShell).
+- Caso o repo se torne público no futuro, `npm install -g <tarball-url>` passa a funcionar como alternativa (e os comandos `pp-dev-link` / `pp-dev-unlink` ficam disponíveis globalmente via npm bin shims).
 
 ---
 
