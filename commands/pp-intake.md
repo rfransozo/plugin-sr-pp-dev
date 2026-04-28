@@ -28,15 +28,19 @@ Invoque o agente `pp-orchestrator` para conduzir o intake estruturado.
 3. Registra toda invocação `Task(subagent)` na seção Auditoria com timestamp
 4. NÃO invoca executores antes de P10 GATE = Aprovar
 5. Toda comunicação com usuário em pt-BR
+6. **Tracker é a única fonte de verdade do backlog** — nunca cria `./backlog/<slug>.json` nem `<slug>-imported.json`
 
 ## Output esperado ao final
 
-- `./intake/<slug>.md` — state file completo
+Apenas documentação local — backlog vive **só no tracker**:
+
+- `./intake/<slug>.md` — state file da intake (inclui cache de IDs de cards do tracker em subseções referência)
 - `./intake/<slug>-complete.md` — sumário (após P10 aprovado)
 - `./plans/<slug>.md` — PRD
-- `./backlog/<slug>.json` — backlog estruturado com handoffNotes
 - `./docs/architecture.md` — diagrama mermaid
 - `./decisions/ADR-NNN-*.md` — ADRs (gerados pelo pp-architect)
-- `./backlog/<slug>-imported.json` — se P1 TRACKER_IMPORT rodou
+
+E no tracker (Azure DevOps / Planner / Jira / GitHub Projects):
+- N cards provisionados (ou referenciados, se P1 INSPECT já encontrou) com idempotency tags `demanda:<slug>` + `task:T0N`
 
 Skill de referência: `pp-delivery-flow`.
