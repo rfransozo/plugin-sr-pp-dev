@@ -203,5 +203,6 @@ func start
 ## Reference
 
 - `azure-integration-patterns` skill
+- `dataverse-odata-webapi-patterns` skill (chamadas Function/Logic App → Dataverse via Web API com SP auth)
 - `secrets-management-patterns` skill
 - `custom-connector-patterns` skill (when fronting PP)

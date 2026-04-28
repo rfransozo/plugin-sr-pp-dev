@@ -102,6 +102,7 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Action types, expressions, c
 
 ## Reference
 
-- `power-automate-patterns` skill
+- `power-automate-patterns` skill (inclui Concurrency Control: Apply to Each parallel, throttling, singleton/mutex pattern, DLP impact)
+- `adaptive-cards-patterns` skill (cards de aprovação em Teams via Action.Submit)
 - `secrets-management-patterns` skill
 - `custom-connector-patterns` skill

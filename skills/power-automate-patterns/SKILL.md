@@ -81,6 +81,62 @@ Em ações HTTP / external connector:
 | Recurrence | Não <5min em produção |
 | HTTP request | API key + secret validation |
 
+## Concurrency Control
+
+### Apply to Each — paralelismo controlado
+
+Default é sequencial. `Settings → Concurrency Control → On → Degree of Parallelism (1-50)` ativa execução paralela.
+
+| Caso | Recomendação |
+|------|--------------|
+| Iterações independentes (ex: enviar email para N pessoas) | Paralelo (10-20) |
+| Iterações com dependência (ex: counter incremental, aggregator) | Sequencial (1) — paralelo causa race condition |
+| Chamadas HTTP a sistema sem rate limit alto | Paralelo limitado (5-10) |
+| Chamadas a SP/Dataverse | Cuidado com throttling — começar com 5 |
+
+**Anti-pattern**: `Apply to Each` paralelo escrevendo numa variável `string` cumulativa → o valor final é não-determinístico. Use `compose` ou Dataverse upsert idempotente.
+
+### Trigger throttling
+
+| Plano | Limite por flow por 24h |
+|-------|-------------------------|
+| Per User | 6.000 ações |
+| Per User w/ RPA | 15.000 ações |
+| Per Process | 100.000 ações |
+| Process Plan + Premium add-on | 250.000 ações |
+
+Triggers `When a row is added/modified` em tabelas de alto volume (logs, IoT) **estouram limite rápido**. Mitigation:
+- `Filter rows` no trigger (não trigger; depois filtro)
+- Batch processing (recurrence + paginated query) em vez de event-driven
+- Dataverse search index para change feed
+
+### Singleton flow (mutex pattern)
+
+Quando precisa garantir que uma única instância roda por vez (ex: integração que escreve em sistema sem idempotency):
+
+```
+Trigger
+└── Get item (Dataverse table "FlowMutex" where flowName=@flow + status=running)
+    └── Condition: existe?
+        ├── Yes → Terminate (cancelled, "another instance running")
+        └── No
+            ├── Insert FlowMutex(flowName, status=running, startedAt=utcNow)
+            ├── Try
+            │   └── ... lógica principal ...
+            └── Finally
+                └── Patch FlowMutex set status=done
+```
+
+Use Dataverse table com **alternate key** em `flowName` + ETag para garantir idempotência do insert. Sem isso, race condition entre dois inicios concorrentes.
+
+### DLP impact
+
+Cross-tier connector mixing (Business + Non-Business no mesmo flow) é **bloqueado pelo DLP do tenant** — flow não inicia, run history mostra "Connector classification policy violation". Antes de promover flow para PRD:
+
+1. `pac admin list-dlp-policies` para listar políticas aplicáveis
+2. Para cada connector usado, valide se está classificado coerentemente em todas as policies aplicadas ao environment alvo
+3. Se houver mixing necessário, peça ao admin tenant pra mover connector ou criar policy exception
+
 ## Desktop flows
 
 - UI elements em selectors com fallback (`$ctrl[type='button'][name~='Submit']`)

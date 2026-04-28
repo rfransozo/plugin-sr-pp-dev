@@ -141,6 +141,78 @@ Call from Web API: `POST /api/data/v9.2/acme_CalculateScore` with body.
 
 Plugins **bypass FLS by default** (run as system unless explicit user context). Validate manually if business rule depends on user permission.
 
+## Pre/Post Entity Images
+
+Plugins steps em `Update` recebem em `Target` **só os campos que mudaram**. Para acessar valores antigos (delta detection) ou estado pós-save, registre **Entity Images** na Plugin Registration Tool.
+
+| Image | Disponível em | Conteúdo |
+|-------|---------------|----------|
+| **PreImage** | Stage 20 (PreValidation), 30 (PreOperation), 40 (PostOperation) | Valores **antes** do save (snapshot do DB). Sempre usar para delta. |
+| **PostImage** | Stage 40 (PostOperation) apenas | Valores **após** save. Para auditoria, sync para sistema externo. |
+
+### Registro
+
+Plugin Registration Tool → Step → Add Image:
+- **Image Name**: `preImage` ou `postImage` (convention)
+- **Image Type**: PreImage / PostImage
+- **Attributes**: lista explícita (ex: `name,statecode,creditlimit`) — **não** marque "All Attributes" (overhead + cache pollution)
+
+### Consumo no plugin (C#)
+
+```csharp
+public void Execute(IServiceProvider serviceProvider) {
+    var ctx = (IPluginExecutionContext)serviceProvider.GetService(typeof(IPluginExecutionContext));
+    var target = (Entity)ctx.InputParameters["Target"];
+
+    // PreImage — delta detection
+    if (ctx.PreEntityImages.Contains("preImage")) {
+        var pre = ctx.PreEntityImages["preImage"];
+
+        // Valor antigo (sempre presente se attribute foi registrado)
+        var oldName = pre.GetAttributeValue<string>("name");
+        var oldCreditLimit = pre.GetAttributeValue<Money>("creditlimit");
+
+        // Valor novo — pode estar em target (mudou) ou pre (não mudou)
+        var newName = target.Contains("name")
+            ? target.GetAttributeValue<string>("name")
+            : oldName;
+
+        if (oldName != newName) {
+            // Delta detected — log audit
+            tracingService.Trace($"Name mudou: {oldName} → {newName}");
+        }
+    }
+
+    // PostImage — estado final (pós-save)
+    if (ctx.PostEntityImages.Contains("postImage")) {
+        var post = ctx.PostEntityImages["postImage"];
+        var finalState = post.GetAttributeValue<OptionSetValue>("statecode");
+        // ... sync para external system com estado consolidado
+    }
+}
+```
+
+### Armadilhas comuns
+
+1. **Nullable check antes de GetAttributeValue<T>** — atributos não preenchidos retornam `default(T)`. Para `Money` é `null`, para `int` é `0`. Use `Contains("attr")` quando ambiguidade importa:
+   ```csharp
+   if (pre.Contains("creditlimit")) {
+       var oldLimit = pre.GetAttributeValue<Money>("creditlimit");  // pode ser null
+   }
+   ```
+
+2. **Update filtrado** — se o plugin step tem `FilteringAttributes = "name,statecode"`, o plugin só dispara quando `name` ou `statecode` mudam. Mas `Target` ainda contém **todos** os campos modificados na request (incluindo outros). Não confie em `Target.Contains` para saber o filtro — use `ctx.InputParameters` + tracing.
+
+3. **PostImage em sync plugins (Stage 40 sync)** lê o estado **dentro** da transação ainda — se outro plugin posterior modificar, você não vê. Para integração externa pós-commit, use `MessageProcessingStep` async ou Service Bus webhook.
+
+4. **Image vs Target ambiguity** — `Target` em `Create` contém todos os campos do insert. `Target` em `Update` contém **só os modificados**. PreImage em `Create` **não existe** (não há "antes"); PreImage só faz sentido em Update/Delete.
+
+| Mensagem | Target tem | PreImage faz sentido? |
+|----------|------------|------------------------|
+| Create | Todos os campos do insert | ❌ Não (não há "antes") |
+| Update | Só campos modificados | ✅ Sim — para valores antigos |
+| Delete | Só `Id` (LogicalName + Id) | ✅ Sim — única forma de ver dados deletados |
+
 ## Anti-Patterns
 
 - N+1 query (loop with `service.Retrieve` inside)

@@ -10,11 +10,12 @@ origin: Plugin Sr PP Dev
 
 | Operation | Endpoint | Use |
 |-----------|----------|-----|
-| OCR / Read | `/vision/v3.2/read/analyze` | Extrair texto de imagens/PDFs |
-| Analyze | `/computervision/imageanalysis:analyze?api-version=2023-10-01` | Caption, tags, objects, faces |
+| OCR documentos/PDFs | `DocumentIntelligenceClient.beginAnalyzeDocument(modelId="prebuilt-read")` | **Preferred** para extrair texto de imagens/PDFs (substituiu Computer Vision Read v3.2 — ver seção Document Intelligence abaixo) |
+| Image Analysis 4.0 | `/computervision/imageanalysis:analyze?api-version=2024-02-01` (GA) | Caption, tags, objects, smart crop, faces, OCR de imagens simples |
+| Read API legado | `/vision/v3.2/read/analyze` (deprecated) | Não usar em código novo — substituído por Document Intelligence |
 | Custom Vision | dedicated portal | Treinar classifier/detector próprio |
 
-Read API é assíncrono: POST inicia, GET status com `operation-Location` header até `succeeded`.
+Image Analysis 4.0 é síncrono (uma chamada). Document Intelligence Read é async (POST inicia, GET status com `operation-Location` header até `succeeded`).
 
 ## Speech
 

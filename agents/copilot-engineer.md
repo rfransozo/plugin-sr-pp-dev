@@ -166,4 +166,5 @@ npx -y @microsoft/teamsapp-cli@latest validate manifest
 - `copilot-studio-patterns` skill
 - `m365-copilot-extensibility` skill
 - `graph-api-patterns` skill (Graph Connectors)
+- `adaptive-cards-patterns` skill (cards retornados por agente, refresh, Universal Actions)
 - `secrets-management-patterns` skill

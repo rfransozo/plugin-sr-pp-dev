@@ -154,8 +154,9 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Code, control names, Power F
 
 - `powerfx-patterns` skill
 - `canvas-apps-patterns` skill
-- `model-driven-patterns` skill
+- `model-driven-patterns` skill (UCI: formContext vs pageContext, Async Business Rules, FormXml versioning, sub-grid filtering, Quick Create, Side Pane)
 - `ribbon-patterns` skill
 - `form-scripting-patterns` skill
+- `dataverse-odata-webapi-patterns` skill (Web API direto em form scripts e Canvas via Patch+HTTP)
 - `accessibility-patterns` skill
 - `pp-localization-patterns` skill

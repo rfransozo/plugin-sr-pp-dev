@@ -16,7 +16,7 @@ origin: Plugin Sr PP Dev
 |-----|----------------------|--------|
 | Per User Plan | $20 | Ilimitado apps; premium connectors; Dataverse |
 | Per App Plan | $5 | 1 app por user (até 2 apps); premium connectors; Dataverse |
-| Pay-as-you-go | $10/run/user/mês | Cobra apenas usage (max $20) |
+| Pay-as-you-go | $10/active user/app/mês | Cobra apenas active users por app (max $20/user/app); requer Azure subscription |
 
 ### Power Automate
 
