@@ -24,10 +24,32 @@ For each tool, prefer MCP if configured. Fall back to REST + CLI:
 
 | Tool | MCP server | REST/CLI fallback | Auth env var |
 |------|-----------|-------------------|--------------|
-| Azure DevOps | `azure-devops-mcp` (Microsoft preview) | `az devops` + `curl` with PAT | `AZDO_PAT`, `AZDO_ORG` |
+| Azure DevOps | `@azure-devops/mcp` (Microsoft, **shipped pelo plugin**) — tools `mcp__ado__wit_*`, `mcp__ado__core_*` | `az devops` + `curl` com PAT | `AZURE_DEVOPS_ORG` (pra MCP); `AZDO_PAT` + `AZDO_ORG` (pra fallback) |
 | Microsoft Planner | (use Graph MCP if available) | Microsoft Graph REST via `mgc` | MSAL device code |
 | Jira | community Jira MCP | `jira-cli` or `curl` with token | `JIRA_TOKEN`, `JIRA_EMAIL`, `JIRA_HOST` |
 | GitHub Projects v2 | `github-mcp` | `gh api graphql` | `GH_TOKEN` (managed by `gh auth login`) |
+
+### Azure DevOps MCP — tools concretos
+
+O plugin já declara o `@azure-devops/mcp` em `.mcp.json`. Quando `AZURE_DEVOPS_ORG` está setado e `az login` foi feito, estes tools ficam disponíveis (via prefixo `mcp__ado__`):
+
+| Modo | Tool MCP | Uso |
+|------|----------|-----|
+| INSPECT | `mcp__ado__wit_query_by_wiql` | Roda WIQL, retorna IDs |
+| INSPECT | `mcp__ado__wit_get_work_items_batch_by_ids` | Detalhes em lote (campos completos) |
+| INSPECT | `mcp__ado__wit_my_work_items` | Itens atribuídos ao caller |
+| INSPECT | `mcp__ado__wit_get_work_items_for_iteration` | Itens de um sprint/iteration |
+| PROVISION | `mcp__ado__wit_create_work_item` | Cria item de qualquer tipo |
+| PROVISION | `mcp__ado__wit_add_child_work_items` | Cria filhos sob parent (link Hierarchy) |
+| PROVISION | `mcp__ado__wit_work_items_link` | Liga em lote (Predecessor/Related/etc.) |
+| SYNC | `mcp__ado__wit_update_work_item` | PATCH state/fields em um item |
+| SYNC | `mcp__ado__wit_update_work_items_batch` | PATCH em lote |
+| SYNC | `mcp__ado__wit_add_work_item_comment` | Posta handoff comment |
+| SYNC | `mcp__ado__wit_link_work_item_to_pull_request` | Link card ↔ PR (interface com pp-alm-engineer) |
+
+**Sempre tente o MCP primeiro.** Se o tool não estiver disponível (org não setada, MCP não inicializou, tenant restritivo bloqueia npx), caia para `az devops invoke` / `az boards work-item ...`.
+
+Use `ToolSearch` com `select:mcp__ado__wit_query_by_wiql,mcp__ado__wit_create_work_item,mcp__ado__wit_update_work_item,mcp__ado__wit_add_work_item_comment` quando precisar carregar os schemas.
 
 ## When invoked
 
@@ -40,6 +62,17 @@ For each tool, prefer MCP if configured. Fall back to REST + CLI:
 
 ### Azure DevOps
 
+**Preferred (MCP):**
+```
+mcp__ado__wit_query_by_wiql({
+  project: "<project>",
+  query: "SELECT [System.Id],[System.Title],[System.WorkItemType],[System.State],[System.Parent] FROM WorkItems WHERE [System.TeamProject] = '<project>' AND [System.Tags] CONTAINS 'demanda:<slug>' ORDER BY [System.Id]"
+})
+# Depois, para detalhes em lote:
+mcp__ado__wit_get_work_items_batch_by_ids({ ids: [<ids>], fields: ["System.Id","System.Title","System.WorkItemType","System.State","Microsoft.VSTS.Scheduling.OriginalEstimate","Microsoft.VSTS.Scheduling.CompletedWork","Microsoft.VSTS.Common.AcceptanceCriteria","System.AreaPath","System.IterationPath","System.Tags","System.Parent"] })
+```
+
+**Fallback (CLI):**
 ```bash
 # Via WIQL query
 az devops invoke --area wit --resource wiql --route-parameters project=<project> \
@@ -139,6 +172,32 @@ Apply idempotency check antes de criar: query por tag/label `demanda:<slug>` + `
 
 ### Azure DevOps create work item
 
+**Preferred (MCP):**
+```
+mcp__ado__wit_create_work_item({
+  project: "<project>",
+  type: "Task",
+  fields: {
+    "System.Title": "<task.title>",
+    "System.Description": "<task.description>",
+    "System.AreaPath": "<projectPath>",
+    "System.IterationPath": "<sprintPath>",
+    "Microsoft.VSTS.Scheduling.OriginalEstimate": <estimateHours>,
+    "Microsoft.VSTS.Common.Activity": "Development",
+    "Microsoft.VSTS.Common.AcceptanceCriteria": "<acceptance>",
+    "System.Tags": "bot:<agent>; demanda:<slug>; task:T0N"
+  }
+})
+# Para dependencies em lote, depois de criar todos os cards:
+mcp__ado__wit_work_items_link({
+  project: "<project>",
+  links: [{ source: <id>, target: <depId>, type: "System.LinkTypes.Dependency-Reverse" }]
+})
+# Para parent epic/feature:
+mcp__ado__wit_add_child_work_items({ project, parentId: <epicId>, children: [<ids>] })
+```
+
+**Fallback (CLI):**
 ```bash
 az boards work-item create \
   --type "Task" \
@@ -149,11 +208,11 @@ az boards work-item create \
   --fields "Microsoft.VSTS.Scheduling.OriginalEstimate=<estimateHours>" \
            "Microsoft.VSTS.Common.Activity=Development" \
            "Microsoft.VSTS.Common.AcceptanceCriteria=<acceptance>" \
-           "System.Tags=bot:<agent>;demanda:<slug>" \
+           "System.Tags=bot:<agent>;demanda:<slug>;task:T0N" \
   --output json
 ```
 
-Capture returned `id` (será o `externalId`). If `dependencies` exist, create `Predecessor-Successor` link via `az boards work-item relation add`.
+Capture returned `id` (será o `externalId`). If `dependencies` exist, create `Predecessor-Successor` link via `mcp__ado__wit_work_items_link` (preferred) ou `az boards work-item relation add` (fallback).
 
 ### Jira create issue
 
@@ -205,6 +264,26 @@ Decision tree (Azure DevOps):
 | done | Resolved (or Closed if leaf) | `CompletedWork=<actualHours>`, `RemainingWork=0`, comment with `handoffNotes.summary` |
 | blocked | Active + tag `blocked` | comment with reason |
 
+**Preferred (MCP):**
+```
+# 1. Read current state to compute diff (idempotency):
+mcp__ado__wit_get_work_items_batch_by_ids({ ids: [<externalId>], fields: ["System.State","Microsoft.VSTS.Scheduling.CompletedWork","Microsoft.VSTS.Scheduling.RemainingWork"] })
+
+# 2. PATCH só os campos que mudaram:
+mcp__ado__wit_update_work_item({
+  id: <externalId>,
+  fields: {
+    "System.State": "Active",
+    "Microsoft.VSTS.Scheduling.RemainingWork": <r>,
+    "Microsoft.VSTS.Scheduling.CompletedWork": <c>
+  }
+})
+
+# 3. Comment como discussion separado:
+mcp__ado__wit_add_work_item_comment({ project, workItemId: <externalId>, text: "<comment>" })
+```
+
+**Fallback (CLI):**
 ```bash
 az boards work-item update --id <externalId> \
   --state "Active" \
@@ -241,10 +320,23 @@ Retorne inline:
 
 ## Auth setup helpers
 
-Generate `.env.example` if missing:
+### Azure DevOps MCP setup (Preferred)
+
+O plugin já declara o `@azure-devops/mcp` em `.mcp.json` na raiz. Para ativar:
+
+1. `az login` (uma vez por máquina) — o MCP usa o token do Azure CLI por padrão
+2. Setar env var `AZURE_DEVOPS_ORG` apontando pro nome curto da organização (ex: `contoso`, não a URL completa)
+3. Reabrir o Claude Code (MCP servers carregam no startup da sessão)
+
+Se o tool `mcp__ado__wit_query_by_wiql` aparecer disponível ao invocar `ToolSearch`, MCP está OK. Senão, caia para o CLI fallback.
+
+### `.env.example` (para fallback)
 
 ```bash
-# Azure DevOps
+# Azure DevOps MCP (preferred)
+AZURE_DEVOPS_ORG=acme
+
+# Azure DevOps CLI fallback (se MCP indisponível)
 AZDO_ORG=https://dev.azure.com/acme
 AZDO_PAT=<personal-access-token>
 
@@ -293,3 +385,4 @@ Data: <JSON inline conforme o mode>
 - `github-projects-patterns` skill
 - `work-tracker-sync-flow` skill
 - `secrets-management-patterns` skill
+- [`@azure-devops/mcp`](https://github.com/microsoft/azure-devops-mcp) — MCP server oficial Microsoft (preview), declarado em `.mcp.json` do plugin
