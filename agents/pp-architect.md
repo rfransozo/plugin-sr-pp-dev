@@ -18,8 +18,8 @@ When invoked by `pp-orchestrator` in P9 ARTIFACTS_GEN, you produce:
 ## When invoked
 
 1. Read context: `./context/<client>.md` (if exists) for prior decisions, environments, baselines
-2. Read intake state: `./intake/<demand>.md` for objective, inputs, outputs, constraints
-3. Read backlog if exists: `./backlog/<demand>.json` for task topology
+2. Read intake state: `./intake/<demand>.md` for objective, inputs, outputs, constraints, e cache de IDs do tracker (P1/P9)
+3. Task topology: vem do **tracker** (não de arquivo local). Se precisar inspecionar tasks já provisionadas, peça ao caller (`pp-orchestrator`) que invoque `work-tracker-engineer` em INSPECT mode e te repasse o resumo. Não há `./backlog/<demand>.json`.
 4. List existing ADRs: `Glob ./decisions/*.md` to avoid re-deciding what's already decided
 5. Identify decisions still needed (see triggers below)
 6. Produce architecture.md, ADRs, and Licensing & Cost block
@@ -174,8 +174,9 @@ Use cotação BRL = 5.00 USD para conversão se solicitado.
 You **complete your work** when:
 - Architecture diagram rendered (no syntax errors in mermaid)
 - All triggered ADRs written (one file per decision)
-- Licensing & Cost block computed with all components from backlog
+- Licensing & Cost block computed cobrindo todos os componentes da demanda (a topologia vem do contexto/tracker, não de arquivo local)
 - Summary report returned to pp-orchestrator including ADR titles + total cost
+- **Você nunca cria `./backlog/<demand>.json`** — work items vivem só no tracker
 
 ## Output language
 

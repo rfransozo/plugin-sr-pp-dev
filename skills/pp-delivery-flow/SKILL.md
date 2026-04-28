@@ -46,78 +46,78 @@ Toda chamada `Task(subagent)` é registrada na seção Auditoria do state file c
 
 Sem `Aprovar` explícito no AskUserQuestion P10, **nenhum** agente executor é invocado.
 
+### 4. Tracker é a única fonte de verdade do backlog
+
+Backlog/tasks/issues/epics/stories vivem **só no tracker** (Azure DevOps / Planner / Jira / GitHub Projects). O plugin **nunca** cria `./backlog/<slug>.json` ou `<slug>-imported.json`. State file mantém apenas cache de IDs (resumability), não conteúdo de work items.
+
 ## Phase Cheat Sheet
 
 | Fase | Pergunta-chave | Output |
 |------|----------------|--------|
 | Pré CONTEXT_LOAD | (auto + opcional confirmação cliente) | contexto carregado |
-| P0 TRACKER_DISCOVERY | "Já existe plano em ferramenta de gestão?" | resposta |
-| P1 TRACKER_IMPORT | (auth + URL) | `imported.json` |
+| P0 TRACKER_DISCOVERY | "Já existe plano em ferramenta de gestão?" | resposta (tracker é mandatory) |
+| P1 TRACKER_INSPECT | (auth + URL) | sumário inline + cache de IDs no state file |
 | P2 OBJECTIVE | "Objetivo de negócio?" | resposta |
 | P3 STAKEHOLDERS | "Sponsors / users / consumers?" | resposta |
 | P4 INPUTS | "Sistemas/dados de entrada?" | resposta |
 | P5 OUTPUTS | "Saídas/deliverables?" | resposta |
 | P6 CONSTRAINTS | "Prazo, licenças, DLP, ambientes?" | resposta |
 | P7 ACCEPTANCE | "Critérios de aceite mensuráveis?" | resposta |
-| P8 TRACKER_PROVISIONING | "Em qual ferramenta provisionar?" | cards criados |
-| P9 ARTIFACTS_GEN | (auto) | PRD + backlog + architecture + ADRs |
+| P8 TRACKER_PROVISIONING | "Em qual ferramenta provisionar?" | tracker selecionado |
+| P9 ARTIFACTS_GEN | (auto) | PRD + architecture + ADRs + cards no tracker |
 | P10 VALIDATION_GATE | "Aprovar / Refinar / Cancelar?" | gate liberado |
 
-## Backlog Schema (P9 output)
+## Task design shape (em-contexto, NÃO arquivo)
 
-```json
-{
-  "demand": "<slug>",
-  "client": "<nome>",
-  "trackerConfig": { "tool": "azure-devops|planner|jira|github-projects|none", "org": "...", "project": "...", "syncMode": "hybrid" },
-  "tasks": [
-    {
-      "id": "T01",
-      "title": "Modelar tabela X no Dataverse",
-      "type": "dataverse-schema",
-      "agent": "dataverse-plugin-engineer",
-      "dependencies": [],
-      "estimateHours": 8,
-      "actualHours": null,
-      "acceptanceCriteria": ["Coluna A com validação Y", "Plugin de validação cobre Z"],
-      "externalId": "AB#1234",
-      "handoffNotes": {
-        "from": null,
-        "to": "power-apps-engineer",
-        "summary": "",
-        "artifacts": [],
-        "openQuestions": []
-      }
-    }
-  ]
-}
+Em P9.3 o orchestrator desenha a lista de tasks mentalmente para depois provisionar no tracker. Shape lógico (apenas para alinhamento; **não persiste em JSON local**):
+
+```
+T01 · "Modelar tabela X no Dataverse" · type=dataverse-schema · agent=dataverse-plugin-engineer
+     · dependencies=[] · estimateHours=8 · acceptanceCriteria=[...]
+T02 · ... · dependencies=[T01]
+```
+
+Em P9.4 cada item vira um card no tracker via `work-tracker-engineer` (PROVISION mode). O state file guarda só o mapa `T01 → AB#1234` para resumability.
+
+## handoffNotes vivem como comentários no card
+
+Quando um executor termina, o resumo retornado é postado como **discussion comment** no card pelo `work-tracker-engineer`. Estrutura:
+
+```markdown
+## Handoff — <agent> · <ISO 8601>
+**Resumo**: <2-3 linhas>
+**Artefatos**: <paths/links>
+**Decisões**: <relevantes>
+**Perguntas em aberto**: <bloqueios para próxima task>
 ```
 
 ## Status Report Format (`./reports/<YYYY-MM-DD>.md`)
+
+Status report é **gerado a partir do tracker** (via `work-tracker-engineer` STATUS mode), não de backlog local:
 
 ```markdown
 # Status — <date>
 
 ## Demandas ativas
-- <slug>: P10 aprovado, X/N tasks done, Y in progress, Z blocked
+- <slug>: P10 aprovado, X/N tasks done, Y in progress, Z blocked (fonte: tracker)
 
 ## Feito
-- T01 (titulo): <handoffNotes.summary>
+- AB#1234 — "Modelar tabela X": <último handoff comment do card>
 
 ## Em andamento
-- T05 (titulo): <progresso>
+- AB#1240 — "...": <comentário recente>
 
 ## Bloqueios
-- T08 (titulo): <razão>
+- AB#1245 — "...": <razão>
 
 ## Próximos passos
 - ...
 
 ## Calibration (estimate vs actual)
 
-| Task | Type | Estimate (h) | Actual (h) | Δ% |
+| Card | Type | Estimate (h) | Actual (h) | Δ% |
 |------|------|--------------|------------|-----|
-| T01 | dataverse-schema | 8 | 11 | +37.5% |
+| AB#1234 | dataverse-schema | 8 | 11 | +37.5% |
 ```
 
 ## Context Persistence Rules
@@ -138,3 +138,5 @@ Ao concluir demanda (todas tasks done + usuário confirma):
 - Invocar executores antes do P10 GATE
 - Acumular updates do state file pra o final
 - Modificar `./context/<client>.md` em meio de demanda (só ao concluir)
+- **Criar `./backlog/<slug>.json` ou `<slug>-imported.json`** — backlog paralelo é proibido; tracker é a única fonte de verdade
+- Persistir handoffNotes em arquivo local em vez de comentário no card

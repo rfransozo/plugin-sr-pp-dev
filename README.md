@@ -186,13 +186,15 @@ cd C:\dev\plugin-sr-pp-dev
 
 Orquestrador:
 - **Pré CONTEXT_LOAD** — detecta `./context/acme.md`, carrega tenant + ambientes + DLP
-- **P0 TRACKER_DISCOVERY** — "Já existe plano em ferramenta de gestão?" → "Sim, Azure DevOps"
-- **P1 TRACKER_IMPORT** — pede org/project → importa work items → `./backlog/visitas-obra-imported.json`
+- **P0 TRACKER_DISCOVERY** — "Já existe plano em ferramenta de gestão?" → "Sim, Azure DevOps". Tracker é **mandatory**.
+- **P1 TRACKER_INSPECT** — pede org/project → inspeciona work items existentes (sumário inline; **nada** gravado em `./backlog/`)
 - **P2-P7** — perguntas contextualizadas (pula o que já está no context)
-- **P9 ARTIFACTS_GEN** — gera PRD (com licensing/cost) + backlog.json (com handoffNotes) + architecture.md + ADRs
+- **P9 ARTIFACTS_GEN** — gera PRD (com licensing/cost) + architecture.md + ADRs; **provisiona** as tasks novas direto no tracker
 - **P10 VALIDATION_GATE** — apresenta sumário, pergunta `Aprovar / Refinar / Cancelar`
-- Após aprovar → executa, hooks rodam build, work-tracker faz sync incremental
-- Stop hook → `pac solution check` + lembra `/pp-tracker-sync --final`
+- Após aprovar → executa; cada transição de task (pending/in_progress/done/blocked) é PATCHada **direto no card** do tracker
+- Stop hook → `pac solution check` + lembra `/pp-tracker-sync --final` (close-out posta resumo no card pai)
+
+> **Single source of truth**: backlog/tasks/issues/epics/stories vivem **só no tracker**. O plugin nunca cria `./backlog/<demanda>.json` ou `<demanda>-imported.json` paralelos.
 
 ### 2. Review de plugin C#
 
@@ -222,11 +224,16 @@ Imprime fase atual, artefatos gerados, auditoria de invocações.
 
 ## Mecanismos de continuidade
 
+Documentação local (versionável):
 - **`./context/<client>.md`** — tenant, ambientes, DLP, ADRs prévios, calibração de estimativas (lido na Phase Pré-intake)
 - **`./decisions/ADR-NNN-<slug>.md`** — Architecture Decision Records emitidos pelo `pp-architect`
-- **`./intake/<demanda>.md`** — state file auditável (12 fases, timestamps, respostas, auditoria de invocações)
-- **`./backlog/<demanda>.json`** — backlog estruturado com `handoffNotes` per task
+- **`./plans/<demanda>.md`** — PRD da demanda
+- **`./docs/architecture.md`** — diagrama mermaid + topologia
+- **`./intake/<demanda>.md`** — state file auditável da intake (12 fases, timestamps, respostas, auditoria de invocações, cache de IDs do tracker para resumability)
 - **`./reports/<YYYY-MM-DD>.md`** — status report + bloco Calibration (estimate vs actual)
+
+Backlog (autoritativo):
+- **No tracker** — Azure DevOps / Microsoft Planner / Jira / GitHub Projects. **Não há `./backlog/<demanda>.json`** — work items, status, comentários, handoffs e dependências vivem só lá.
 
 ---
 
