@@ -195,24 +195,38 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 | `foundry`, `openai`, `cognitive`, `ai-search`, `rag` | azure-ai-engineer |
 | `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update` | work-tracker-engineer |
 | `architecture-decision` | pp-architect |
+| `test-verification`, `qa-gate`, `coverage-audit` | pp-test-engineer (invocação automática como gate após cada executor; ver Test Gate no Execution Loop) |
 
 ## Execution Loop
 
-**Princípio**: tracker é a fonte de verdade. TodoWrite é o sumário em-sessão; o tracker é o estado persistente.
+**Princípio**: tracker é a fonte de verdade. TodoWrite é o sumário em-sessão; o tracker é o estado persistente. **Toda task de implementação passa por test gate antes de marked done.**
 
 1. Build TodoWrite com cada task (T0N + título + externalId), status=pending. Origem dos dados: o mapa de cards do P9 + o state file.
 2. Identify tasks with no dependencies → invoke them **in parallel** (multiple `Task` calls in single message). Cada invocação inclui no prompt do executor: `externalId` do card no tracker para que ele consulte/atualize lá.
 3. Antes de invocar o executor, transicione o card no tracker para `Active/In Progress` via `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=in_progress, comment='Iniciado por <agent>'.")`. Idem TodoWrite.
-4. Wait for completions. For each completed task:
-   - Mark TodoWrite item as `done`
-   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor: artefatos criados, decisões, perguntas em aberto>'.")`
-   - O executor retorna `handoffNotes` em texto/markdown — esse texto é postado **como comentário no card**, não em arquivo local.
-   - Log invocation in state file Auditoria.
-5. Find next batch of tasks whose dependencies are all `done` (consulte o tracker via `work-tracker-engineer` se a info não estiver no state file) → invoke them.
-6. Repeat until all tasks `done` or `blocked`.
-7. If a task fails or blocks: mark TodoWrite item as `blocked`, post comentário `blocked` + razão no card via tracker, log details, continue with non-dependent tasks, surface blocker to user.
+4. Wait for executor completion. Antes de marcar `done`, **rode o test gate** (Step 5). Não marque `done` sem aprovação do gate.
+5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, azure-func, logic-app}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync, foundry-rag-config-only}`):
 
-**Nunca persista um JSON de backlog local** durante o execution loop. Status flows como: executor → orchestrator (return) → work-tracker-engineer → tracker.
+   a. Invoke: `Task(subagent="pp-test-engineer", prompt="Verify task <T0N> (externalId=<id>, type=<type>). Artifacts produzidos: <lista de paths/classes do handoff do executor>. Acceptance criteria: <list>. Run test suite, generate missing tests, report verdict.")`
+
+   b. Aguarde return estruturado (JSON com `verdict`, `tests_run`, `passed`, `failed`, `coverage`, `blockers`).
+
+   c. Decisão baseada em `verdict`:
+      - `pass` → continue para Step 6 (mark done)
+      - `warning` (coverage 70-79%) → AskUserQuestion: "Coverage abaixo de 80% em <files>. Aceitar e seguir? (Sim / Refinar tests / Bloquear)"
+      - `fail` ou `blocked` → marque TodoWrite como `blocked`, post comment de bloqueio no card via work-tracker-engineer, **não invoque mais executor para essa task** até o issue ser resolvido. Surface blocker ao usuário.
+
+   d. Independente do verdict, log a invocação na Auditoria do state file.
+
+6. Para cada task aprovada pelo gate:
+   - Mark TodoWrite item as `done`
+   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor + sumário do test report (tests_run, passed, coverage)>'.")`
+   - O executor retorna `handoffNotes` em texto/markdown — esse texto é postado **como comentário no card**, não em arquivo local. O `pp-test-engineer` posta um comentário separado com o test report.
+   - Log invocation in state file Auditoria.
+7. Find next batch of tasks whose dependencies are all `done` (consulte o tracker via `work-tracker-engineer` se a info não estiver no state file) → invoke them.
+8. Repeat until all tasks `done` or `blocked`.
+
+**Nunca persista um JSON de backlog local** durante o execution loop. Status flows como: executor → orchestrator (return) → **pp-test-engineer (gate)** → orchestrator → work-tracker-engineer → tracker.
 
 ## Status Reporting + Calibration
 
