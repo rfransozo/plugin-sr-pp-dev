@@ -179,9 +179,11 @@ cd C:\dev\plugin-sr-pp-dev
 
 ## MCP servers bundled
 
-O plugin já declara em `.mcp.json` (raiz) o MCP server oficial da Microsoft para Azure DevOps. Os agentes (especialmente `work-tracker-engineer`) preferem o MCP ao CLI quando disponível — schema tipado, idempotência nativa e sem parsear `stdout`.
+O plugin declara três MCP servers em `.mcp.json` (raiz). Os agentes preferem MCP ao CLI/WebFetch quando disponível — schema tipado, idempotência nativa, sem parsing de `stdout`.
 
-### `@azure-devops/mcp` (Microsoft, preview)
+### 1. `@azure-devops/mcp` (Microsoft, preview)
+
+Usado por: `work-tracker-engineer` (modos INSPECT/PROVISION/SYNC/STATUS).
 
 Ativação:
 
@@ -193,14 +195,71 @@ Ativação:
    [Environment]::SetEnvironmentVariable("AZURE_DEVOPS_ORG", "contoso", "User")
    ```
 
-3. Reabrir o Claude Code (MCP servers carregam no startup da sessão)
+3. Reabrir o Claude Code
 
-Tools que ficam disponíveis (prefixo `mcp__ado__`):
-- `wit_query_by_wiql`, `wit_get_work_items_batch_by_ids`, `wit_create_work_item`, `wit_update_work_item`, `wit_add_work_item_comment`, `wit_work_items_link`, `wit_link_work_item_to_pull_request`, etc.
+Tools disponíveis (prefixo `mcp__ado__`): `wit_query_by_wiql`, `wit_get_work_items_batch_by_ids`, `wit_create_work_item`, `wit_update_work_item`, `wit_add_work_item_comment`, `wit_work_items_link`, `wit_link_work_item_to_pull_request`, etc.
 
-Caso o MCP não inicialize (tenant restritivo bloqueia `npx`, env var não setada, etc.), o `work-tracker-engineer` cai automaticamente para `az devops` + `curl` com `AZDO_PAT`.
+Fallback: `az devops` + `curl` com `AZDO_PAT` quando MCP indisponível.
 
-> **Nota sobre env vars em plugin `.mcp.json`**: a expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin tem bug conhecido em algumas versões do Claude Code ([anthropics/claude-code#9427](https://github.com/anthropics/claude-code/issues/9427)). Workaround: copiar o conteúdo do `.mcp.json` do plugin para um `.mcp.json` local no projeto (ou em `~/.mcp.json`) substituindo `${AZURE_DEVOPS_ORG}` pelo nome da org.
+> **Nota sobre env vars em plugin `.mcp.json`**: a expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin tem bug conhecido ([anthropics/claude-code#9427](https://github.com/anthropics/claude-code/issues/9427)). Workaround: copiar o conteúdo para um `.mcp.json` local no projeto (ou em `~/.mcp.json`) substituindo `${AZURE_DEVOPS_ORG}` pelo nome literal da org.
+
+### 2. Microsoft Learn Docs MCP (Microsoft, GA — remoto HTTP)
+
+Usado por: `learn-watcher` (continuous improvement) e qualquer agente que precise consultar `learn.microsoft.com` durante research.
+
+Ativação: nenhuma. Endpoint público (`https://learn.microsoft.com/api/mcp`), sem auth, sem env var, sem instalação local. Funciona desde que a sessão tenha rede.
+
+Tools disponíveis (prefixo `mcp__microsoft-learn__`): `microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search`.
+
+Fallback: `WebSearch site:learn.microsoft.com` + `WebFetch` quando o endpoint estiver fora do ar ou a versão do Claude Code não suportar remote MCP HTTP.
+
+### 3. `@playwright/mcp` (Microsoft, GA)
+
+Usado por: `browser-ops-engineer` (UI fallback para tenants restritivos / features UI-only).
+
+Ativação:
+
+1. Node.js 20+ (já é prereq do plugin)
+2. Primeira execução baixa Chromium (~150MB). Pode acelerar com `npx playwright install` antes
+3. (opcional) Definir `PLAYWRIGHT_MCP_ALLOWED_HOSTS` para restringir navegação a domínios MS
+4. Reabrir Claude Code
+
+Tools disponíveis (prefixo `mcp__playwright__`): `browser_navigate`, `browser_snapshot` (accessibility tree, primary read tool), `browser_click`, `browser_type`, `browser_evaluate`, mais helpers de tab/cookie/network.
+
+Fallback: Claude in Chrome MCP / computer-use MCP / screenshot reading conforme já documentado no `browser-ops-engineer`.
+
+---
+
+## Hooks bundled
+
+Em `hooks/hooks.json` (registrados automaticamente ao instalar o plugin):
+
+**PostToolUse (Edit|Write)** — lints/builds em arquivo gravado:
+- `.cs` → `dotnet build` silenciado, últimas 8 linhas
+- PCF `.ts/.tsx` → `npm run build`
+- `Entities/`, `OptionSets/` → hint `pac modelbuilder build`
+- Teams Toolkit `manifest`/`appPackage` → `teamsapp validate manifest`
+- `.bicep` → `az bicep build --stdout`
+- SPFx `src`/`config` → reminder `gulp bundle --ship`
+- `decisions/ADR-*.md` → valida seções obrigatórias (Contexto/Decisão/Consequências/Alternativas)
+- `.dax`/`.tmdl` → hint Tabular Editor BPA
+- `.github/workflows/*.yml` → `actionlint`; `azure-pipelines.yml` → hint `az pipelines validate`
+
+**PreToolUse**:
+- `AskUserQuestion` → warning se intake state file não foi atualizado nos últimos 2min
+- `Edit|Write` em `./backlog/*.json` → **BLOQUEADO** com `exit 1` (tracker é fonte única; ver work-tracker-engineer)
+- `Bash` com `pac solution import` apontando para PRD/PROD → warning explícito
+- `Bash` com `az boards work-item|iteration|area` → warning (hard rule: só work-tracker-engineer toca o tracker)
+
+**SessionStart**:
+- learn-watcher cache > 1d → sugere `/pp-learn-refresh`
+- propostas pendentes em `./context/proposed-skill-updates/` → notifica
+- `pac auth list` sem profile → orienta `pac auth create --environment <url>`
+
+**Stop**:
+- Solution presente → `pac solution check` final, últimas 10 linhas
+- Intake ativa → reminder `/pp-tracker-sync --final` para close-out no tracker
+- Intake ativa sem `./reports/<date>.md` → cria stub auto-preenchível
 
 ---
 
