@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 17 sub-agentes especializados, 52 skills, 19 commands, 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright) e hooks de workflow (build/lint, validators de ADR e backlog, gates de PRD, auto-stub de status reports). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 18 sub-agentes especializados (incluindo `pp-test-engineer` com test gate independente no execution loop), 52 skills, 19 commands, 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright) e hooks de workflow (build/lint, validators de ADR e backlog, gates de PRD, auto-stub de status reports). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -16,11 +16,11 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 
 ---
 
-## Agentes incluídos (17)
+## Agentes incluídos (18)
 
 | Agente | Modelo | Função |
 |--------|--------|--------|
-| **pp-orchestrator** | opus | **Porta de entrada.** Intake 12-fases, plano, backlog, delegação, status reports |
+| **pp-orchestrator** | opus | **Porta de entrada.** Intake 12-fases, plano, backlog, delegação, test gate, status reports |
 | **pp-architect** | opus | Decisões cross-cutting + ADRs + estimativa de licenciamento/custo |
 | power-apps-engineer | sonnet | Canvas Apps + Model-Driven Apps (FormXml, Power Fx, ribbon, web resources) |
 | dataverse-plugin-engineer | sonnet | C# plugins, Custom Workflow Activities, Custom APIs |
@@ -34,11 +34,24 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 | copilot-engineer | sonnet | Copilot Studio (autonomous + classic) + M365 Copilot extensibility (declarative agents, API plugins) |
 | azure-integration-engineer | sonnet | Functions, Logic Apps, Service Bus, Key Vault, APIM, Bicep |
 | **azure-ai-engineer** | opus | Foundry, OpenAI, Cognitive Services, AI Search, RAG patterns |
-| **work-tracker-engineer** | sonnet | Azure DevOps / Planner / Jira / GitHub Projects (import + provision + sync) |
-| **browser-ops-engineer** | sonnet | **Fallback UI-only**: tenants restritivos, admin centers, Copilot Studio visual, XrmToolBox, Plugin Registration Tool. Web (Claude in Chrome) + desktop (computer-use) + screenshot reading. CLI-first sempre. |
-| **learn-watcher** | sonnet | **Continuous improvement**: pesquisa Microsoft Learn proativamente, cache + diff, detecta API/SKU changes, propõe updates de skills. Triggers: SessionStart, on-demand, auto por error pattern. |
+| **work-tracker-engineer** | sonnet | Azure DevOps / Planner / Jira / GitHub Projects (inspect + provision + sync) |
+| **browser-ops-engineer** | sonnet | **Fallback UI-only**: tenants restritivos, admin centers, Copilot Studio visual, XrmToolBox, Plugin Registration Tool. Playwright MCP (preferred) / Claude in Chrome / computer-use. CLI-first sempre. |
+| **learn-watcher** | sonnet | **Continuous improvement**: pesquisa Microsoft Learn (via MCP) proativamente, cache + diff, detecta API/SKU changes, propõe updates de skills. Triggers: SessionStart, on-demand, auto por error pattern. |
+| **pp-test-engineer** | sonnet | **QA gate independente**: invocado pelo orchestrator AFTER cada executor. Verifica coverage, gera tests faltantes (FakeXrmEasy / Jest / Test Engine / Playwright E2E), roda suite e reporta verdict (pass/warning/fail) que decide se a task pode ser marcada `done`. |
 
-**Distribuição:** 3 opus + 13 sonnet + 1 haiku.
+**Distribuição:** 3 opus + 14 sonnet + 1 haiku.
+
+### Test Gate
+
+Após **cada** executor (power-apps-engineer, dataverse-plugin-engineer, pcf-engineer, etc.) terminar uma task de implementação, o `pp-orchestrator` invoca **automaticamente** o `pp-test-engineer` antes de marcar a task como `done`. O test-engineer:
+
+1. Lê os artefatos produzidos pelo executor
+2. Identifica gaps de cobertura
+3. Gera tests faltantes (framework apropriado por task.type)
+4. Roda a suite end-to-end
+5. Retorna verdict estruturado: `pass` (segue), `warning` (coverage 70-79%, AskUserQuestion), `fail` (bloqueia + post no card)
+
+Tasks puramente de configuração (`alm`, `pipeline`, `solution`, `tracker-import`, `architecture-decision`) pulam o gate.
 
 ---
 

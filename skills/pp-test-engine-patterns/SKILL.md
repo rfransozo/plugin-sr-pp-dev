@@ -146,3 +146,16 @@ pac test run \
 - Asserts ambíguos (`Assert(true, "ok")`)
 - Tests rodando em PRD em vez de UAT
 - Sem version control em test plans
+
+## Invocação pelo pp-test-engineer
+
+Esta skill é usada pelo `pp-test-engineer` quando o `task.type ∈ {canvas, mda, custom-page}`. O test-engineer:
+
+1. Lê o app que o `power-apps-engineer` produziu
+2. Verifica se existe `./tests/<app>.test.yaml` cobrindo: smoke, navegação, validação, permission scenario
+3. Se faltar, gera o test plan seguindo os patterns desta skill
+4. Roda `pac test run --test-plan-file ./tests/<app>.test.yaml`
+5. Parse `./tests/output/test-results.xml` (JUnit format)
+6. Retorna verdict ao `pp-orchestrator` que decide se marca a task `done`
+
+Para casos onde Test Engine não cobre (ex: cenário cross-app, OAuth manual), o test-engineer pode usar Playwright MCP (`mcp__playwright__*`) como fallback E2E.

@@ -91,6 +91,23 @@ Quando um executor termina, o resumo retornado é postado como **discussion comm
 **Perguntas em aberto**: <bloqueios para próxima task>
 ```
 
+## Test gate antes de marcar done
+
+Após cada executor terminar uma task de implementação (`task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, azure-func, logic-app}`), o `pp-orchestrator` invoca **automaticamente** o `pp-test-engineer` antes de marcar a task `done`. O test-engineer:
+
+1. Lê os artefatos produzidos (paths do handoff)
+2. Identifica gaps de cobertura (happy / edge / exception / image-based delta)
+3. Gera tests faltantes (FakeXrmEasy / Jest / Test Engine / Playwright E2E)
+4. Roda a suite end-to-end (`dotnet test`, `npm test`, `pac test run`)
+5. Retorna verdict estruturado:
+   - `pass` → orchestrator marca `done`, sync tracker
+   - `warning` (coverage 70-79%) → AskUserQuestion antes de seguir
+   - `fail` ou `blocked` → task fica `blocked` no TodoWrite + comentário no card; orchestrator não invoca executor de novo até resolver
+
+Tasks puramente de configuração (`alm`, `pipeline`, `solution`, `tracker-import`, `tracker-sync`, `architecture-decision`) **pulam** o gate.
+
+O test report do `pp-test-engineer` é postado como comentário separado no card do tracker (não substitui o handoff comment do executor).
+
 ## Status Report Format (`./reports/<YYYY-MM-DD>.md`)
 
 Status report é **gerado a partir do tracker** (via `work-tracker-engineer` STATUS mode), não de backlog local:

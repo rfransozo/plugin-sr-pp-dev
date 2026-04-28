@@ -1,7 +1,7 @@
 {
   "name": "plugin-sr-pp-dev",
   "version": "1.1.0",
-  "description": "Senior Microsoft Power Platform developer — 17 agentes, 52 skills, 19 commands, 3 MCP servers (ADO/Microsoft Learn/Playwright) e hooks de workflow para Power Apps, Power Automate (com Concurrency Control), Dataverse (Elastic Tables + OData Web API + PreImage/PostImage), PCF, Power BI, Fabric, Copilot Studio, M365 (Graph + Adaptive Cards), Azure, SharePoint, Power Pages (segurança avançada), ALM (Solution Layering + DLP governance), work tracker integration (ADO/Planner/Jira/GH Projects), browser ops e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
+  "description": "Senior Microsoft Power Platform developer — 18 agentes (incluindo pp-test-engineer com test gate independente no execution loop), 52 skills, 19 commands, 3 MCP servers (ADO/Microsoft Learn/Playwright) e hooks de workflow para Power Apps, Power Automate (com Concurrency Control), Dataverse (Elastic Tables + OData Web API + PreImage/PostImage), PCF, Power BI, Fabric, Copilot Studio, M365 (Graph + Adaptive Cards), Azure, SharePoint, Power Pages (segurança avançada), ALM (Solution Layering + DLP governance), work tracker integration (ADO/Planner/Jira/GH Projects), browser ops e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
   "author": {
     "name": "Frans Rafael",
     "email": "fransozo.rafael@gmail.com"
@@ -41,7 +41,8 @@
     "./agents/azure-ai-engineer.md",
     "./agents/work-tracker-engineer.md",
     "./agents/browser-ops-engineer.md",
-    "./agents/learn-watcher.md"
+    "./agents/learn-watcher.md",
+    "./agents/pp-test-engineer.md"
   ],
   "skills": ["./skills/"],
   "commands": ["./commands/"]

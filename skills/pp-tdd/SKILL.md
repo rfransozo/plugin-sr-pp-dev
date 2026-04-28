@@ -216,3 +216,16 @@ npx jest --coverage --coverageThreshold='{"global":{"branches":80,"functions":80
 - Sem teste para edge cases (null, empty, large input)
 - Teste em produção env (use FakeXrmEasy local)
 - Coverage 100% mas sem assertions significativas
+
+## Test gate via pp-test-engineer
+
+Esta skill é referência primária do `pp-test-engineer`, que é invocado **automaticamente** pelo `pp-orchestrator` após cada executor (dataverse-plugin-engineer, pcf-engineer, etc.). O `pp-test-engineer` é a fonte da verdade que decide se a task pode ser marcada `done`:
+
+- Lê os artefatos produzidos pelo executor (paths/classes do handoff)
+- Verifica se existem tests cobrindo happy + edge + exception paths
+- Gera tests faltantes seguindo os patterns desta skill
+- Roda `dotnet test` / `npx jest` / `pac test run` end-to-end
+- Reporta verdict (`pass` / `warning` / `fail`) ao orchestrator
+- Posta sumário do test report como comentário no card do tracker via `mcp__ado__wit_add_work_item_comment`
+
+Fluxo: executor → orchestrator → **pp-test-engineer (gate)** → orchestrator → mark done + sync tracker. Sem aprovação do gate, a task **não é marcada done**.
