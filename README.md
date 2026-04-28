@@ -169,10 +169,38 @@ cd C:\dev\plugin-sr-pp-dev
 - `jira-cli` (tracker — opcional, há fallback REST)
 
 **Variáveis de ambiente esperadas (conforme uso):**
-- `AZDO_PAT` — Personal Access Token Azure DevOps
+- `AZURE_DEVOPS_ORG` — nome curto da org (ex: `acme`) usado pelo MCP server bundled
+- `AZDO_PAT` — Personal Access Token Azure DevOps (fallback CLI quando MCP não disponível)
 - `JIRA_TOKEN` — API token Jira
 - `JIRA_EMAIL` — email Jira
 - `GH_TOKEN` — gerenciado pelo `gh auth login`
+
+---
+
+## MCP servers bundled
+
+O plugin já declara em `.mcp.json` (raiz) o MCP server oficial da Microsoft para Azure DevOps. Os agentes (especialmente `work-tracker-engineer`) preferem o MCP ao CLI quando disponível — schema tipado, idempotência nativa e sem parsear `stdout`.
+
+### `@azure-devops/mcp` (Microsoft, preview)
+
+Ativação:
+
+1. `az login` (uma vez por máquina) — o MCP usa o token do Azure CLI
+2. Setar `AZURE_DEVOPS_ORG` apontando pro **nome curto** da organização:
+
+   ```powershell
+   # PowerShell (persistente para o usuário)
+   [Environment]::SetEnvironmentVariable("AZURE_DEVOPS_ORG", "contoso", "User")
+   ```
+
+3. Reabrir o Claude Code (MCP servers carregam no startup da sessão)
+
+Tools que ficam disponíveis (prefixo `mcp__ado__`):
+- `wit_query_by_wiql`, `wit_get_work_items_batch_by_ids`, `wit_create_work_item`, `wit_update_work_item`, `wit_add_work_item_comment`, `wit_work_items_link`, `wit_link_work_item_to_pull_request`, etc.
+
+Caso o MCP não inicialize (tenant restritivo bloqueia `npx`, env var não setada, etc.), o `work-tracker-engineer` cai automaticamente para `az devops` + `curl` com `AZDO_PAT`.
+
+> **Nota sobre env vars em plugin `.mcp.json`**: a expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin tem bug conhecido em algumas versões do Claude Code ([anthropics/claude-code#9427](https://github.com/anthropics/claude-code/issues/9427)). Workaround: copiar o conteúdo do `.mcp.json` do plugin para um `.mcp.json` local no projeto (ou em `~/.mcp.json`) substituindo `${AZURE_DEVOPS_ORG}` pelo nome da org.
 
 ---
 
