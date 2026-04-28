@@ -8,11 +8,8 @@
   },
   "license": "MIT",
   "author": "Frans Rafael <fransozo.rafael@gmail.com>",
-  "os": [
-    "win32"
-  ],
   "scripts": {
-    "postinstall": "node scripts/postinstall.cjs"
+    "postinstall": "node -e \"try { require('./scripts/postinstall.cjs'); } catch (e) { if (e && e.code === 'MODULE_NOT_FOUND') { console.warn('[plugin-sr-pp-dev] AVISO: instalacao incompleta (scripts/ nao foi extraido). Reinstale com: npm install -g https://github.com/rfransozo/plugin-sr-pp-dev/archive/refs/heads/main.tar.gz'); } else { console.warn('[plugin-sr-pp-dev] postinstall:', e && e.message); } process.exit(0); }\""
   },
   "bin": {
     "pp-dev-link": "scripts/bin-link.cjs",
