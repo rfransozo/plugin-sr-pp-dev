@@ -54,6 +54,33 @@
             "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match 'spfx.*\\\\(src|config)\\\\.+\\.(ts|tsx|json)$') { Write-Host '[spfx] Lembrete: rode gulp bundle --ship + gulp package-solution --ship antes de deploy' }\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\decisions\\\\ADR-\\d+-.+\\.md$') { $c = Get-Content $env:CLAUDE_FILE_PATH -Raw; $miss = @(); foreach ($s in @('## Contexto','## Decisão','## Consequências','## Alternativas consideradas')) { if ($c -notmatch [regex]::Escape($s)) { $miss += $s } }; if ($miss.Count -gt 0) { Write-Warning ('[pp-adr] ADR sem seções: ' + ($miss -join ', ')) } }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\.(dax|tmdl)$') { if (Get-Command TabularEditor.exe -ErrorAction SilentlyContinue) { Write-Host '[powerbi] Sugestão: TabularEditor.exe -B com ruleset BPA antes de publish' } else { Write-Host '[powerbi] Lembrete: rode Tabular Editor BPA (Best Practice Analyzer) antes de publish - https://www.elegantbi.com/post/bestpracticerules' } }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$p = $env:CLAUDE_FILE_PATH; if ($p -match '\\.github\\\\workflows\\\\.+\\.ya?ml$') { if (Get-Command actionlint -ErrorAction SilentlyContinue) { actionlint $p 2>&1 | Select-Object -Last 8 } else { Write-Host '[gh-actions] actionlint não instalado - choco install actionlint ou scoop install actionlint' } } elseif ($p -match 'azure-pipelines.*\\.ya?ml$') { Write-Host ('[ado-pipelines] Sugestão: az pipelines validate --yaml-path ' + $p) }\""
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -63,6 +90,33 @@
           {
             "type": "command",
             "command": "powershell -NoProfile -Command \"$intakeFiles = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue; if ($intakeFiles) { $latest = $intakeFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1; $age = (Get-Date) - $latest.LastWriteTime; if ($age.TotalMinutes -gt 2) { Write-Warning '[pp-intake] AVISO: state file nao foi atualizado nos ultimos 2min - orquestrador deve atualizar ./intake/<demanda>.md ANTES de AskUserQuestion.' } }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\backlog\\\\.+\\.json$') { Write-Error '[pp-tracker] BLOQUEADO: ./backlog/*.json é proibido. Tracker (ADO/Planner/Jira/GH Projects) é a única fonte de verdade do backlog. Use o work-tracker-engineer.'; exit 1 }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'pac\\s+solution\\s+import' -and $cmd -match '(?i)(prd|prod|production)') { Write-Warning '[pp-alm] AVISO: pac solution import detectado contra ambiente que parece ser PRD/PROD. Confirme com o usuário antes de prosseguir + garanta backup do target.' }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'az\\s+boards\\s+work-item|az\\s+boards\\s+iteration|az\\s+boards\\s+area') { Write-Host '[pp-tracker] AVISO: chamada direta ao az boards detectada. Hard rule: somente o work-tracker-engineer toca o tracker. Confirme se esta invocação veio dele.' }\""
           }
         ]
       }
@@ -83,6 +137,14 @@
             "command": "powershell -NoProfile -Command \"$proposed = Get-ChildItem './context/proposed-skill-updates/*.md' -ErrorAction SilentlyContinue; if ($proposed) { Write-Host ('[learn-watcher] ' + $proposed.Count + ' propostas de update de skill pendentes em ./context/proposed-skill-updates/. Revise via /pp-learn-refresh.') }\""
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if (Get-Command pac -ErrorAction SilentlyContinue) { $auth = pac auth list 2>&1 | Out-String; if ($auth -match 'No profiles' -or $LASTEXITCODE -ne 0) { Write-Host '[pp-auth] Nenhum profile pac auth configurado. Rode pac auth create --environment <url> antes de comandos pac/dataverse.' } }\""
+          }
+        ]
       }
     ],
     "Stop": [
@@ -98,7 +160,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"$backlog = Get-ChildItem './backlog/*.json' -Exclude '*-imported.json' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($backlog) { try { $content = Get-Content $backlog.FullName -Raw | ConvertFrom-Json; if ($content.trackerConfig) { Write-Host '[pp-tracker] trackerConfig detectado - rode /pp-tracker-sync --final para close-out' } } catch { } }\""
+            "command": "powershell -NoProfile -Command \"$intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '-complete\\.md$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($intake) { Write-Host ('[pp-tracker] Intake ativa em ' + $intake.Name + ' - rode /pp-tracker-sync --final para close-out + post de resumo no card pai do tracker.') }\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$date = Get-Date -Format 'yyyy-MM-dd'; $reportPath = './reports/' + $date + '.md'; $intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '-complete\\.md$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($intake -and -not (Test-Path $reportPath)) { if (-not (Test-Path './reports')) { New-Item -ItemType Directory -Path './reports' -Force | Out-Null }; $stub = \\\"# Status - $date`n`n## Demandas ativas`n- $($intake.BaseName) (auto-stub gerado pelo Stop hook; preencha via /pp-status ou pp-orchestrator status report)`n`n## Feito`n- (preencher)`n`n## Em andamento`n- (preencher consultando tracker via STATUS mode)`n`n## Bloqueios`n- (preencher)`n`n## Próximos passos`n- (preencher)`n\\\"; Set-Content -Path $reportPath -Value $stub -Encoding UTF8; Write-Host ('[pp-reports] Stub gerado em ' + $reportPath + ' (preencher).') }\""
           }
         ]
       }

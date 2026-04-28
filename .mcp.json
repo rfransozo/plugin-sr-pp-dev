@@ -3,6 +3,14 @@
     "ado": {
       "command": "npx",
       "args": ["-y", "@azure-devops/mcp@latest", "${AZURE_DEVOPS_ORG}"]
+    },
+    "microsoft-learn": {
+      "type": "http",
+      "url": "https://learn.microsoft.com/api/mcp"
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
     }
   }
 }
