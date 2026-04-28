@@ -9,7 +9,9 @@
 
 .NOTES
     Apenas remove o link — não toca no source. Para restaurar a cópia normal,
-    rode no Claude Code: /plugin install "<Source>".
+    rode no Claude Code:
+        /plugin marketplace add "<Source>"
+        /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev
 #>
 [CmdletBinding()]
 param(
@@ -59,5 +61,7 @@ if (-not $isReparsePoint) {
 
 Remove-Item -LiteralPath $target -Force
 Write-Ok "Junction removida: $target"
-Write-Info "Para restaurar a cópia: /plugin install `"$Source`" no Claude Code."
+Write-Info "Para restaurar a cópia, no Claude Code:"
+Write-Info "  /plugin marketplace add `"$Source`""
+Write-Info "  /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev"
 exit 0

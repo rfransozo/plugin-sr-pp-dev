@@ -17,9 +17,10 @@ const cacheRoot = path.join(os.homedir(), '.claude', 'plugins', 'cache');
 if (!fs.existsSync(cacheRoot)) {
   console.log(`${tag} Cache do Claude Code ainda não existe (${cacheRoot}).`);
   console.log(`${tag} Próximos passos por máquina:`);
-  console.log(`${tag}   1. No Claude Code: /plugin install "${packageRoot}"`);
-  console.log(`${tag}   2. No PowerShell:  pp-dev-link`);
-  console.log(`${tag}   3. No Claude Code: /reload-plugins`);
+  console.log(`${tag}   1. No Claude Code: /plugin marketplace add "${packageRoot}"`);
+  console.log(`${tag}   2. No Claude Code: /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev`);
+  console.log(`${tag}   3. No PowerShell:  pp-dev-link`);
+  console.log(`${tag}   4. No Claude Code: /reload-plugins`);
   process.exit(0);
 }
 
@@ -38,7 +39,10 @@ if (result.error) {
 
 if (result.status !== 0) {
   console.log(`${tag} dev-install.ps1 saiu com código ${result.status}.`);
-  console.log(`${tag} Se for a primeira instalação, rode /plugin install "${packageRoot}" no Claude Code e depois pp-dev-link.`);
+  console.log(`${tag} Se for a primeira instalação, no Claude Code rode:`);
+  console.log(`${tag}   /plugin marketplace add "${packageRoot}"`);
+  console.log(`${tag}   /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev`);
+  console.log(`${tag} E depois pp-dev-link no PowerShell.`);
   process.exit(0);
 }
 

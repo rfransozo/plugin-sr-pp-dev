@@ -88,7 +88,8 @@ Agrupadas em 7 categorias:
 ### Modo simples (uma máquina)
 
 ```
-/plugin install "<caminho local do plugin>"
+/plugin marketplace add <caminho local do plugin>
+/plugin install plugin-sr-pp-dev@plugin-sr-pp-dev
 ```
 
 ### Modo multi-máquina (git clone + symlink)
@@ -105,10 +106,11 @@ cd C:\dev
 git clone https://github.com/rfransozo/plugin-sr-pp-dev.git
 ```
 
-No Claude Code:
+No Claude Code (uma vez):
 
 ```
-/plugin install "C:\dev\plugin-sr-pp-dev"
+/plugin marketplace add C:\dev\plugin-sr-pp-dev
+/plugin install plugin-sr-pp-dev@plugin-sr-pp-dev
 ```
 
 No PowerShell:
