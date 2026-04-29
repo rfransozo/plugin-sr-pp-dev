@@ -47,26 +47,55 @@ Workflow:
 
 5. **Run the suite**:
 
-   ```bash
-   # Detect projects:
-   if [ -f *.sln ]; then dotnet test --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"; fi
-   if [ -f package.json ] && grep -q '"jest"' package.json; then npx jest --coverage --json --outputFile=jest-results.json; fi
-   if [ -f tests/*.test.yaml ]; then pac test run --test-plan-file ./tests/<plan>.yaml --output ./tests/output; fi
+   Use `find … | while read` (POSIX-compat, funciona em `/bin/sh` / dash). Evite bash-isms como process substitution `done < <(...)`. Globs literais em `[ -f pattern ]` expandem mas quebram quando o pattern resolve para 0 ou múltiplos arquivos — daí o uso de `find` em vez de `[ -f *.sln ]`. Isole `--output` por test plan para não sobrescrever resultados quando há múltiplos planos.
+
+   ```sh
+   # .NET solutions — roda todas as solutions encontradas
+   find . -maxdepth 2 -type f -name '*.sln' | sort | while IFS= read -r sln; do
+     dotnet test "$sln" \
+       --logger "trx;LogFileName=test-results.trx" \
+       --collect:"XPlat Code Coverage"
+   done
+
+   # PCF / Node — Jest se o package.json declarar
+   if [ -f package.json ] && grep -q '"jest"' package.json; then
+     npx jest --coverage --json --outputFile=jest-results.json
+   fi
+
+   # Power Apps Test Engine — roda cada test plan em tests/*.test.yaml
+   if [ -d ./tests ]; then
+     find ./tests -maxdepth 1 -type f -name '*.test.yaml' 2>/dev/null | sort | while IFS= read -r plan; do
+       plan_name=$(basename "$plan" .test.yaml)
+       mkdir -p "./tests/output/$plan_name"
+       pac test run --test-plan-file "$plan" --output "./tests/output/$plan_name"
+     done
+   fi
    ```
 
+   Notas:
+   - O guard `[ -d ./tests ]` evita stderr quando `./tests/` não existe (caso comum em repos sem Test Engine). Quando existe mas está vazia, o `while` não itera e a etapa é silenciosamente pulada.
+   - Cada test plan grava em `./tests/output/<plan-basename>/` para evitar overwrite entre planos. O parse na Step 6 deve agregar `test-results.xml` de todas as subpastas.
+   - Paralelizar planos é possível mas exige cuidado com tenant-side rate limit; default é sequencial.
+
 6. **Parse results**:
-   - dotnet: parse `.trx` ou stdout — `Total tests: N. Passed: K. Failed: M.`
-   - jest: parse `jest-results.json` (`numPassedTests`, `numFailedTests`, `coverageMap`)
-   - pac test: parse `./tests/output/test-results.xml` (JUnit format)
+   - **dotnet**: parse `.trx` (ou stdout) — `Total tests: N. Passed: K. Failed: M.`. Se houver múltiplas solutions, agregue os `.trx` de cada uma.
+   - **jest**: parse `jest-results.json` (`numPassedTests`, `numFailedTests`, `coverageMap`).
+   - **pac test**: parse `./tests/output/*/test-results.xml` (JUnit format) — itere pelas subpastas (`find ./tests/output -name 'test-results.xml'`) e some `<testsuite tests="N" failures="M">` de cada plano.
 
 7. **Coverage check**: para cada arquivo modificado pelo executor, exigir `coverage >= 80%` (linhas). Configurável via `./tests/.coverage-threshold` se o cliente tem outro limite.
 
 8. **Report estruturado** (return ao orchestrator):
 
+   Verdict deve ser um dos quatro valores:
+   - `pass`: todos os testes críticos passaram e todos os arquivos modificados atendem o threshold de cobertura (≥80% por padrão).
+   - `warning`: testes passaram, mas a cobertura de pelo menos um arquivo modificado ficou entre `70%` e `79%` — sinaliza risco sem bloquear automaticamente; orchestrator dispara `AskUserQuestion` antes de seguir.
+   - `fail`: um ou mais testes falharam, ou há evidência objetiva de regressão funcional.
+   - `blocked`: não foi possível concluir a validação (suite não executa, ambiente quebrado, dependência externa indisponível). Distinto de `fail` porque não atesta o estado funcional — só atesta que a verificação não rodou.
+
 ```json
 {
   "task": "T0N",
-  "verdict": "pass|fail|blocked",
+  "verdict": "pass|warning|fail|blocked",
   "tests_added": N,
   "tests_run": M,
   "passed": K,
