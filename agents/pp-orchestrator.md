@@ -205,7 +205,7 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 2. Identify tasks with no dependencies → invoke them **in parallel** (multiple `Task` calls in single message). Cada invocação inclui no prompt do executor: `externalId` do card no tracker para que ele consulte/atualize lá.
 3. Antes de invocar o executor, transicione o card no tracker para `Active/In Progress` via `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=in_progress, comment='Iniciado por <agent>'.")`. Idem TodoWrite.
 4. Wait for executor completion. Antes de marcar `done`, **rode o test gate** (Step 5). Não marque `done` sem aprovação do gate.
-5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, azure-func, logic-app}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync, foundry-rag-config-only}`):
+5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
 
    a. Invoke: `Task(subagent="pp-test-engineer", prompt="Verify task <T0N> (externalId=<id>, type=<type>). Artifacts produzidos: <lista de paths/classes do handoff do executor>. Acceptance criteria: <list>. Run test suite, generate missing tests, report verdict.")`
 

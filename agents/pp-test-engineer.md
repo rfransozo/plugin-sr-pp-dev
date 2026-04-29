@@ -47,12 +47,26 @@ Workflow:
 
 5. **Run the suite**:
 
+   Use `find` (não bash glob com `-f` — globs em `[ -f pattern ]` não expandem em shells POSIX) e itere por todos os artefatos detectados:
+
    ```bash
-   # Detect projects:
-   if [ -f *.sln ]; then dotnet test --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"; fi
-   if [ -f package.json ] && grep -q '"jest"' package.json; then npx jest --coverage --json --outputFile=jest-results.json; fi
-   if [ -f tests/*.test.yaml ]; then pac test run --test-plan-file ./tests/<plan>.yaml --output ./tests/output; fi
+   # .NET solutions — roda todas as solutions encontradas
+   while IFS= read -r sln; do
+     dotnet test "$sln" --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
+   done < <(find . -maxdepth 2 -type f -name '*.sln' | sort)
+
+   # PCF / Node — Jest se o package.json declarar
+   if [ -f package.json ] && grep -q '"jest"' package.json; then
+     npx jest --coverage --json --outputFile=jest-results.json
+   fi
+
+   # Power Apps Test Engine — roda cada test plan em tests/*.test.yaml
+   while IFS= read -r plan; do
+     pac test run --test-plan-file "$plan" --output ./tests/output
+   done < <(find ./tests -maxdepth 1 -type f -name '*.test.yaml' | sort)
    ```
+
+   Se `find ./tests` retornar nada, pule a etapa Test Engine. Múltiplos test plans são executados em sequência (paralelizar exigiria isolar `--output` por plan).
 
 6. **Parse results**:
    - dotnet: parse `.trx` ou stdout — `Total tests: N. Passed: K. Failed: M.`
@@ -63,10 +77,16 @@ Workflow:
 
 8. **Report estruturado** (return ao orchestrator):
 
+   Verdict deve ser um dos quatro valores:
+   - `pass`: todos os testes críticos passaram e todos os arquivos modificados atendem o threshold de cobertura (≥80% por padrão).
+   - `warning`: testes passaram, mas a cobertura de pelo menos um arquivo modificado ficou entre `70%` e `79%` — sinaliza risco sem bloquear automaticamente; orchestrator dispara `AskUserQuestion` antes de seguir.
+   - `fail`: um ou mais testes falharam, ou há evidência objetiva de regressão funcional.
+   - `blocked`: não foi possível concluir a validação (suite não executa, ambiente quebrado, dependência externa indisponível). Distinto de `fail` porque não atesta o estado funcional — só atesta que a verificação não rodou.
+
 ```json
 {
   "task": "T0N",
-  "verdict": "pass|fail|blocked",
+  "verdict": "pass|warning|fail|blocked",
   "tests_added": N,
   "tests_run": M,
   "passed": K,
