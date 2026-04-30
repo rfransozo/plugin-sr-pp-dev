@@ -1,7 +1,7 @@
 {
   "name": "plugin-sr-pp-dev",
   "version": "1.1.0",
-  "description": "Senior Microsoft Power Platform developer — 19 agentes (com pp-test-engineer + pp-security-reviewer), 52 skills, 21 commands (com /pp-review-pr e /pp-validate), 3 MCP servers (ADO/Microsoft Learn/Playwright), CLAUDE.md com PR Review Standards e hooks de workflow (incluindo shellcheck e PSScriptAnalyzer em arquivos editados) para Power Apps, Power Automate (com Concurrency Control), Dataverse (Elastic Tables + OData Web API + PreImage/PostImage), PCF, Power BI, Fabric, Copilot Studio, M365 (Graph + Adaptive Cards), Azure, SharePoint, Power Pages (segurança avançada), ALM (Solution Layering + DLP governance), work tracker integration (ADO/Planner/Jira/GH Projects), browser ops e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
+  "description": "Senior Microsoft Power Platform developer — 20 agentes (com pp-test-engineer test-after/test-first, pp-security-reviewer, pp-pr-preflight), 52 skills, 23 commands (com /pp-review-pr, /pp-validate, /pp-pr-preflight, /pp-fanout-features), 3 MCP servers (ADO/Microsoft Learn/Playwright), CLAUDE.md com PR Review Standards e hooks de workflow (incluindo shellcheck, PSScriptAnalyzer e detecção de TDD iteration limit) para Power Apps, Power Automate (com Concurrency Control), Dataverse (Elastic Tables + OData Web API + PreImage/PostImage), PCF, Power BI, Fabric, Copilot Studio, M365 (Graph + Adaptive Cards), Azure, SharePoint, Power Pages (segurança avançada), ALM (Solution Layering + DLP governance), work tracker integration (ADO/Planner/Jira/GH Projects), browser ops e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
   "author": {
     "name": "Frans Rafael",
     "email": "fransozo.rafael@gmail.com"
@@ -43,7 +43,8 @@
     "./agents/browser-ops-engineer.md",
     "./agents/learn-watcher.md",
     "./agents/pp-test-engineer.md",
-    "./agents/pp-security-reviewer.md"
+    "./agents/pp-security-reviewer.md",
+    "./agents/pp-pr-preflight.md"
   ],
   "skills": ["./skills/"],
   "commands": ["./commands/"]
