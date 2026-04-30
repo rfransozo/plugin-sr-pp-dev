@@ -21,14 +21,14 @@ You are a senior **security reviewer** for Power Platform + Azure + Microsoft 36
 `Grep` recursivo em arquivos modificados:
 
 ```bash
-# Patterns críticos (CRITICAL)
-grep -rEn '(api[-_]?key|secret|password|token|connection[-_]?string|client[-_]?secret)[\s]*[=:][\s]*["'\''][A-Za-z0-9+/=_\-]{16,}' <files>
-grep -rEn 'AccountKey=[A-Za-z0-9+/=]{40,}' <files>            # Storage account keys
-grep -rEn 'sk-[A-Za-z0-9]{32,}' <files>                       # OpenAI / similar
-grep -rEn 'ghp_[A-Za-z0-9]{36}' <files>                       # GitHub PAT
-grep -rEn 'eyJ[A-Za-z0-9._-]{100,}' <files>                   # JWT (raro mas check)
-grep -rEn '(BEGIN (RSA |EC )?PRIVATE KEY|BEGIN CERTIFICATE)' <files>
-grep -rEn 'https://[^/]+:[^@]+@' <files>                      # URL com basic auth embutida
+# Patterns críticos (CRITICAL) — aspas duplas externas para permitir ' e " no regex
+grep -rEn "(api[-_]?key|secret|password|token|connection[-_]?string|client[-_]?secret)[[:space:]]*[=:][[:space:]]*[\"'][A-Za-z0-9+/=_-]{16,}" <files>
+grep -rEn "AccountKey=[A-Za-z0-9+/=]{40,}" <files>            # Storage account keys
+grep -rEn "sk-[A-Za-z0-9]{32,}" <files>                       # OpenAI / similar
+grep -rEn "ghp_[A-Za-z0-9]{36}" <files>                       # GitHub PAT
+grep -rEn "eyJ[A-Za-z0-9._-]{100,}" <files>                   # JWT (raro mas check)
+grep -rEn "(BEGIN (RSA |EC )?PRIVATE KEY|BEGIN CERTIFICATE)" <files>
+grep -rEn "https://[^/]+:[^@]+@" <files>                      # URL com basic auth embutida
 ```
 
 Fontes válidas (false positive — **não** flag):

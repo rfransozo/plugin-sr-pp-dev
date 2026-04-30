@@ -1,25 +1,35 @@
 ---
 description: Review end-to-end de uma PR remota (GitHub ou Azure DevOps). Lê o diff via MCP, despacha engineers + pp-security-reviewer em paralelo, e posta o consolidado como review comments de volta no PR.
-argument-hint: <pr-url> [--no-security] [--inline]
+argument-hint: <pr-url | #N | N> [--no-security] [--inline]
 ---
 
 # /pp-review-pr
 
 **Input**: $ARGUMENTS
 
-Review estruturado de uma Pull Request remota com posting de volta. Usa MCPs bundled (`@azure-devops/mcp` ou `mcp__github__*`) para read + comment.
+Review estruturado de uma Pull Request remota com posting de volta.
+
+## Pré-requisitos (MCP)
+
+| Plataforma alvo | MCP necessário | Status no plugin |
+|-----------------|----------------|------------------|
+| **Azure DevOps** | `@azure-devops/mcp` (Microsoft) | ✅ **Bundled** em `.mcp.json` (raiz do plugin). Setup: `az login` + `AZURE_DEVOPS_ORG=<org>`. Ver README. |
+| **GitHub** | GitHub MCP server (Anthropic ou GitHub oficial) | ⚠ **NÃO bundled** — depende de host-injection ou setup do usuário. Opções: (a) Claude Code com integração GitHub habilitada injeta `mcp__github__*` automaticamente; (b) usuário adiciona `@modelcontextprotocol/server-github` no `~/.mcp.json` ou `.mcp.json` do projeto, com `GITHUB_PERSONAL_ACCESS_TOKEN` no env. |
+
+Se o ambiente não tiver os tools `mcp__github__*` (GitHub) ou `mcp__ado__*` (ADO), o comando aborta com erro acionável apontando o setup correto. Não há fallback via `gh` CLI / `curl` no flow primário (o MCP entrega schema tipado para postar review comments com `path:line` — `gh` CLI não cobre `pull_request_review_write` com array de inline comments do mesmo jeito).
 
 ## Detecção da plataforma
 
-Por URL:
+Por argumento:
 
 | Pattern | Plataforma | MCP usado |
 |---------|------------|-----------|
 | `https://github.com/<owner>/<repo>/pull/<num>` | GitHub | `mcp__github__pull_request_read` + `pull_request_review_write` |
 | `https://dev.azure.com/<org>/<project>/_git/<repo>/pullrequest/<num>` | Azure DevOps | `mcp__ado__repo_get_pull_request_by_id` + `repo_get_pull_request_changes` + `repo_create_pull_request_thread` |
 | `https://<org>.visualstudio.com/...` | Azure DevOps (legacy URL) | idem |
+| `#<num>` ou `<num>` (apenas dígitos) | Inferida do `origin` | Detecta GitHub/ADO via `git remote get-url origin` |
 
-Se o usuário passar só `#<num>` sem URL, infere o repo do `git remote get-url origin`.
+Inferência: `git remote get-url origin` → match `github.com` ou `dev.azure.com`/`visualstudio.com` → resolve owner/repo (ou org/project/repo) automaticamente. Aceita tanto `#42` quanto `42` (após o `--` se houver risco de ambiguidade com flags, mas `#` claramente identifica). Se houver múltiplos remotes, pergunta via `AskUserQuestion`.
 
 ## Flags
 
@@ -149,8 +159,14 @@ Grave summary local em `./reports/pr-reviews/<YYYY-MM-DD>-pr-<num>.md` para audi
 /pp-review-pr https://github.com/acme/contoso-portal/pull/42 --inline
 # → 12 inline review comments + review state REQUEST_CHANGES (3 CRITICAL achados)
 
-/pp-review-pr 42 --no-security
-# → infere repo de origin remote; sem security reviewer
+/pp-review-pr #42 --no-security
+# → infere repo de `git remote get-url origin`; sem security reviewer
+
+/pp-review-pr 42
+# → idêntico a #42 (ambos formatos aceitos quando o argumento é só dígitos / dígitos com prefixo #)
+
+/pp-review-pr https://dev.azure.com/contoso/PowerPlatform/_git/portal/pullrequest/123 --inline
+# → ADO PR via mcp__ado__repo_get_pull_request_changes; threads inline
 ```
 
 Skills referenciadas: `pp-tdd`, `dataverse-patterns`, `power-pages-security-patterns`, `pp-governance-dlp-patterns`, `secrets-management-patterns`, e as skills específicas que cada engineer puxar.
