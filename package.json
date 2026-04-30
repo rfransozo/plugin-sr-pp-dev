@@ -1,7 +1,7 @@
 {
   "name": "plugin-sr-pp-dev",
   "version": "1.1.0",
-  "description": "Senior Microsoft Power Platform developer plugin for Claude Code — 19 agentes (com pp-test-engineer + pp-security-reviewer), 52 skills, 21 commands (com /pp-review-pr + /pp-validate), 3 MCP servers (ADO/Learn/Playwright), CLAUDE.md com PR Review Standards, hooks de workflow incluindo shellcheck e PSScriptAnalyzer. Saída em pt-BR.",
+  "description": "Senior Microsoft Power Platform developer plugin for Claude Code — 20 agentes (com pp-test-engineer test-after/test-first, pp-security-reviewer, pp-pr-preflight), 52 skills, 23 commands (com /pp-review-pr, /pp-validate, /pp-pr-preflight, /pp-fanout-features), 3 MCP servers (ADO/Learn/Playwright), CLAUDE.md com PR Review Standards, hooks de workflow incluindo shellcheck, PSScriptAnalyzer e TDD iteration limit. Saída em pt-BR.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rfransozo/plugin-sr-pp-dev.git"
