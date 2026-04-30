@@ -119,6 +119,15 @@
             "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'az\\s+boards\\s+work-item|az\\s+boards\\s+iteration|az\\s+boards\\s+area') { Write-Host '[pp-tracker] AVISO: chamada direta ao az boards detectada. Hard rule: somente o work-tracker-engineer toca o tracker. Confirme se esta invocação veio dele.' }\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match '(gh\\s+pr\\s+create|az\\s+repos\\s+pr\\s+create)') { Write-Host '[pp-review] LEMBRETE: após criar a PR, considere rodar /pp-review-pr <pr-url> para review automático (engineers especialistas + pp-security-reviewer + post de volta no PR).' }\""
+          }
+        ]
       }
     ],
     "SessionStart": [
