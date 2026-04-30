@@ -51,7 +51,7 @@ Após **cada** executor (power-apps-engineer, dataverse-plugin-engineer, pcf-eng
 2. Identifica gaps de cobertura
 3. Gera tests faltantes (framework apropriado por task.type)
 4. Roda a suite end-to-end
-5. Retorna verdict estruturado: `pass` (segue), `warning` (coverage 70-79%, AskUserQuestion), `fail` (bloqueia + post no card)
+5. Retorna verdict estruturado nos 4 valores canônicos: `pass` (segue), `warning` (coverage 70-79%, AskUserQuestion antes de seguir), `fail` (bloqueia + post no card; em modo `test-first-green` pode vir com `action: iterate` para nova tentativa do executor, capped em 5 iterações), `blocked` (suite não roda / ambiente quebrado / dependência externa indisponível — distinto de `fail` porque não atesta o estado funcional)
 
 Tasks puramente de configuração (`alm`, `pipeline`, `solution`, `tracker-import`, `architecture-decision`) pulam o gate.
 
