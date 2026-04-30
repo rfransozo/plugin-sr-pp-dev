@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 19 sub-agentes especializados (incluindo `pp-test-engineer` com test gate independente e `pp-security-reviewer` cross-cutting), 52 skills, 20 commands (com `/pp-review-pr` para review end-to-end de PR remota com posting de volta), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright) e hooks de workflow (build/lint, validators de ADR e backlog, gates de PRD, auto-stub de status reports, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 19 sub-agentes especializados (incluindo `pp-test-engineer` com test gate independente e `pp-security-reviewer` cross-cutting), 52 skills, 21 commands (com `/pp-review-pr` para review end-to-end de PR remota e `/pp-validate` para pre-PR self-check), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (build/lint incluindo `shellcheck` e `PSScriptAnalyzer`, validators de ADR e backlog, gates de PRD, auto-stub de status reports, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -71,14 +71,15 @@ Agrupadas em 8 categorias:
 
 ---
 
-## Commands (20)
+## Commands (21)
 
 | Command | Ação |
 |---------|------|
 | `/pp-intake` | Inicia intake de demanda (12 fases auditáveis); flag `--resume <demanda>` retoma |
 | `/pp-intake-status` | Imprime estado atual da intake em curso |
 | `/pp-review <path>` | Triage local por extensão → delega ao engineer correto |
-| `/pp-review-pr <pr-url>` | **NEW**: review end-to-end de PR remota (GitHub ou ADO). Lê diff via MCP, despacha engineers + pp-security-reviewer em paralelo, posta consolidação como comment(s) de volta no PR. Flags: `--no-security`, `--inline`. |
+| `/pp-review-pr <pr-url \| #N \| N>` | Review end-to-end de PR remota (GitHub ou ADO). Lê diff via MCP, despacha engineers + pp-security-reviewer em paralelo, posta consolidação como comment(s) de volta no PR. Flags: `--no-security`, `--inline`. |
+| `/pp-validate` | **NEW**: pre-PR self-check shell-only. Roda `shellcheck`, `PSScriptAnalyzer`, valida refs de agent/skill/MCP, JSON parseable, BOM em PS1, ausência de `./backlog/*.json`, counts coerentes. Flags `--strict` (exit 1 em finding) e `--json`. |
 | `/pp-build` | Detecta tipo (.cs, pcf, teamsapp, host.json, bicep) e roda build correspondente |
 | `/pp-test` | FakeXrmEasy + Jest |
 | `/pp-test-init` | Scaffold Power Apps Test Engine + workflow CI |

@@ -1,0 +1,200 @@
+---
+description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes. Reporta findings agrupados por severidade.
+argument-hint: [--strict] [--json]
+---
+
+# /pp-validate
+
+**Input**: $ARGUMENTS
+
+Valida o estado atual do repositório do plugin antes de abrir PR. Pega bugs nas mesmas categorias que o Copilot reviewer historicamente flagga, evitando o ciclo "merge → review → fix-PR de follow-up".
+
+## Flags
+
+- `--strict` — eleva warnings para erros (exit 1 se qualquer finding). Use em CI.
+- `--json` — output como JSON estruturado em vez de markdown.
+
+## Checks
+
+### 1. Shell scripts (CRITICAL)
+
+```bash
+# Para cada .sh / .bash modificado (git diff main...HEAD --name-only):
+shellcheck <file>
+# Falha se warnings/errors. shellcheck cobre: quoting, POSIX compat, regex bash, globs.
+
+# Bash-isms proibidos (manual grep):
+grep -nE 'done\s*<\s*<\(' <files>     # process substitution non-POSIX
+grep -nE '\[\s+-f\s+\*' <files>        # glob em [ -f ]
+```
+
+### 2. PowerShell scripts (HIGH)
+
+```powershell
+foreach ($f in Get-ChildItem -Recurse -Filter "*.ps1") {
+    # Lint
+    Invoke-ScriptAnalyzer -Path $f.FullName -Severity Warning,Error
+
+    # BOM check (PS 5.1 precisa de UTF-8 BOM para acentos)
+    # Length check antes de indexar — arquivos vazios ou <3 bytes não têm BOM
+    $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+    if ($bytes.Length -lt 3 -or -not ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) {
+        Write-Warning "$($f.Name) sem UTF-8 BOM"
+    }
+}
+```
+
+### 3. Refs de agent/skill/command (CRITICAL)
+
+```bash
+# Lista os válidos — comm exige BOTH inputs ordenados (sort -u)
+ls agents/*.md | xargs -I {} basename {} .md | sort -u > /tmp/valid-agents.txt
+find skills -maxdepth 2 -name SKILL.md | sed 's|.*/skills/||;s|/SKILL.md||' | sort -u > /tmp/valid-skills.txt
+ls commands/*.md | xargs -I {} basename {} .md | sort -u > /tmp/valid-commands.txt
+
+# Para cada referência em markdown (subagent="X", `Y` skill, /command), confirme existe.
+# Pega "fictional skill name" tipo o foundry-rag-config-only do PR #7.
+grep -rEnh 'subagent="[a-z-]+"' agents/ commands/ skills/ | \
+  sed -E 's/.*subagent="([a-z-]+)".*/\1/' | sort -u > /tmp/referenced-agents.txt
+
+comm -23 /tmp/referenced-agents.txt /tmp/valid-agents.txt
+# Output: refs que apontam para agent inexistente. Deve ser vazio.
+```
+
+Aplique o mesmo pattern para skills (busca padrão `` `<skill-name>` skill `` em markdowns) e commands (busca `/<command>` que não casa com `commands/<command>.md`).
+
+### 4. MCP tool refs (HIGH)
+
+```bash
+# MCP servers bundled em .mcp.json:
+jq -r '.mcpServers | keys[]' .mcp.json
+# Esperado: ado, microsoft-learn, playwright
+
+# Cada mcp__<server>__<tool> referenciado em markdowns deve usar um <server> bundled
+# OU estar explicitamente documentado como "host-injected pre-req" (caso GitHub MCP).
+grep -rEnh 'mcp__[a-z_-]+__[a-z_]+' agents/ commands/ skills/ | \
+  sed -E 's/.*mcp__([a-z_-]+)__.*/\1/' | sort -u
+# Servers OK: ado, microsoft-learn, playwright, github (host pre-req documentado)
+# Servers desconhecidos = potencial bug; flag.
+```
+
+### 5. JSON files parseable (CRITICAL)
+
+```bash
+for f in hooks/hooks.json .mcp.json .claude-plugin/plugin.json marketplace.json; do
+  python3 -c "import json; json.load(open('$f'))" || echo "BROKEN: $f"
+done
+```
+
+### 6. Enums em fluxos (MEDIUM)
+
+Decisões baseadas em enum value devem ter o enum declared em schema. Casos conhecidos:
+
+```bash
+# pp-test-engineer return: verdict ∈ {pass, warning, fail, blocked}
+# Orchestrator decide com warning, mas schema deve listar todos:
+grep -A2 '"verdict"' agents/pp-test-engineer.md | head -20
+# Espera ver: "verdict": "pass|warning|fail|blocked" no schema
+```
+
+### 7. Anti-pattern: backlog paralelo (CRITICAL)
+
+```bash
+# Hard rule do plugin (PR #3): tracker é fonte única
+find . -path ./node_modules -prune -o -path './backlog/*.json' -print
+# Deve retornar 0 matches.
+```
+
+### 8. Counts coerentes (LOW)
+
+```bash
+N_AGENTS=$(find agents -maxdepth 1 -name '*.md' | wc -l)
+N_COMMANDS=$(find commands -maxdepth 1 -name '*.md' | wc -l)
+N_SKILLS=$(find skills -maxdepth 2 -name SKILL.md | wc -l)
+
+grep -E "[0-9]+ (agentes|sub-agentes)" README.md package.json .claude-plugin/plugin.json
+grep -E "[0-9]+ skills" README.md package.json .claude-plugin/plugin.json
+grep -E "[0-9]+ commands" README.md package.json .claude-plugin/plugin.json
+```
+
+Confirme que os números no README/package.json/plugin.json batem com o filesystem. PRs anteriores tiveram drift (ver PR #6 onde virou 47→52 sem atualizar package.json descrição inicialmente).
+
+### 9. Frontmatter sanity (LOW)
+
+```bash
+# name no frontmatter deve casar com nome da pasta/arquivo:
+for f in agents/*.md; do
+  base=$(basename "$f" .md)
+  fm_name=$(awk '/^---$/{c++; next} c==1 && /^name:/ {print $2; exit}' "$f")
+  [ "$base" != "$fm_name" ] && echo "MISMATCH: $f → frontmatter name='$fm_name'"
+done
+
+for d in skills/*/; do
+  base=$(basename "$d")
+  fm_name=$(awk '/^---$/{c++; next} c==1 && /^name:/ {print $2; exit}' "$d/SKILL.md")
+  [ "$base" != "$fm_name" ] && echo "MISMATCH: $d → frontmatter name='$fm_name'"
+done
+```
+
+## Output
+
+### Markdown (default)
+
+```markdown
+# /pp-validate report — <YYYY-MM-DD HH:MM>
+
+## Sumário
+
+| Severity | Count |
+|----------|-------|
+| 🔴 CRITICAL | N |
+| 🟠 HIGH | N |
+| 🟡 MEDIUM | N |
+| 🟢 LOW | N |
+
+## Findings
+
+### 🔴 CRITICAL — agents/foo.md:42 (categoria: ref-existence)
+Reference a `subagent="bar-engineer"` mas `agents/bar-engineer.md` não existe.
+
+**Fix**: criar o agent OU corrigir a referência.
+
+### 🟠 HIGH — scripts/install.sh (categoria: shell)
+shellcheck SC2086: Double quote to prevent globbing and word splitting.
+
+**Fix**: `"$var"` em vez de `$var` na linha 12.
+
+...
+
+## Veredicto
+
+✅ Clean — pode abrir PR
+⚠️ Warnings — abra PR mas mencione no body
+🛑 Blockers — fix antes de PR (CRITICAL count > 0)
+```
+
+Se `--strict` e há blockers: `exit 1`.
+
+### JSON (--json)
+
+```json
+{
+  "summary": { "critical": 0, "high": 1, "medium": 0, "low": 2 },
+  "findings": [
+    { "severity": "HIGH", "category": "shell", "path": "scripts/install.sh", "line": 12, "issue": "...", "fix": "..." }
+  ],
+  "verdict": "warnings"
+}
+```
+
+## Quando rodar
+
+- **Antes de cada `/pp-review-pr` ou `gh pr create`** — pega 80%+ do que o Copilot reviewer flagga
+- **Em hook PreToolUse de `mcp__github__create_pull_request`** (recomendado mas não default — adicione manualmente em `.claude/settings.json` se quiser bloqueio automático)
+- **Em CI**: `claude-code -p "/pp-validate --strict --json" > validate.json`
+
+## Reference
+
+- `CLAUDE.md` (raiz do plugin) — `## PR Review Standards` lista as categorias
+- `pp-pr-preflight` agent — versão LLM-driven mais profunda do que esta validação shell-only
+- Hooks bundled de `shellcheck` e `PSScriptAnalyzer` rodam em PostToolUse Edit|Write para feedback in-real-time
