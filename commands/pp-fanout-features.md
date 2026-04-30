@@ -22,8 +22,8 @@ Comprime dias de delivery sequencial em uma única run paralela. Cada feature ro
 ## Flags
 
 - `--max-parallel N` — limita worktrees concorrentes (default: 5). Útil em máquinas com pouca RAM.
-- `--dry-run` — só planeja (cria worktrees, define agents, mostra plano); não executa.
-- `--no-pr` — pula a etapa de abrir PRs (deixa só os branches commitados localmente).
+- `--dry-run` — **só imprime o plano** (slug + branch + worktree path + subagent escolhido por feature). **Não cria worktrees, não cria branches, não spawna agents, não abre PR.** Use para validar o plano antes de executar.
+- `--no-pr` — executa o fanout completo (cria worktrees, spawna agents, commita), **mas não abre PRs**. Deixa só os branches locais. Use quando você quer revisar os commits manualmente antes de push/PR.
 
 ## Comportamento
 
@@ -60,8 +60,7 @@ Em **uma única mensagem** com múltiplas chamadas `Task`:
 
 ```
 Task(
-  subagent_type="general-purpose",
-  description="<feature 1 short>",
+  subagent="<chosen-engineer>",
   prompt="Você está num git worktree em ../worktrees/<slug-1>. Branch: claude/fanout-<slug-1> base main.
   Feature: <description>.
   Tarefas:
@@ -72,9 +71,20 @@ Task(
   5. Retorne sumário: arquivos tocados, decisões-chave, possíveis conflitos com outras features (cite paths)
   Você NÃO abre PR (coordinator faz isso)."
 )
-Task(... feature 2 ...)
-Task(... feature 3 ...)
+Task(subagent="<chosen-engineer-2>", prompt="... feature 2 ...")
+Task(subagent="<chosen-engineer-3>", prompt="... feature 3 ...")
 ```
+
+**Subagent selection** (passo 1 do fanout, antes de spawnar): para cada feature derive o engineer apropriado pela mesma matriz do `/pp-review`:
+
+| Feature pattern | Subagent |
+|-----------------|----------|
+| Mexe em `agents/*.md`, `commands/*.md`, `skills/*/SKILL.md`, plugin metadata | qualquer engineer apropriado ao domínio (ex: `dataverse-plugin-engineer` se feature toca dataverse-* skill); cair em `pp-architect` se for cross-cutting |
+| Power Platform específico (Canvas, MDA, plugin C#, PCF, Power Automate) | engineer correspondente da delegation matrix do `pp-orchestrator` |
+| ALM / pipeline / solution | `pp-alm-engineer` |
+| MCP integration / tracker | `work-tracker-engineer` |
+
+Não use o subagent inexistente `general-purpose` (pré-edit deste fix tinha esse bug). Use sempre nomes que casem com `agents/<name>.md`. Se nenhum engineer fitar, prefira `pp-architect` (cross-cutting) em vez de inventar.
 
 Cada Task subagent é **independente**. Não falam entre si. Coordinator (você) reconcilia depois.
 

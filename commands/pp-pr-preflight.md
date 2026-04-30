@@ -11,13 +11,13 @@ Pre-flight review do diff atual contra a branch base (default `origin/main`). Fo
 
 ## Flags
 
-- `--base <branch>` — branch base para o diff. Default: `origin/main` (ou `origin/master` se main não existe)
+- `--base <branch>` — **nome local** da branch base (ex: `main`, `develop`). Sem prefixo `origin/`. O comando monta `origin/<base>` internamente. Default: `main` (cai pra `master` se `main` não existe no remote).
 - `--no-validate` — pula o `/pp-validate` shell-only (use só se já rodou recentemente)
 - `--strict` — exit 1 se veredicto for HOLD; útil em CI ou pre-commit hook
 
 ## Comportamento
 
-1. **Detect base branch**: usa `--base` ou `git remote show origin | sed -n '/HEAD branch/s/.*: //p'`
+1. **Detect base branch**: usa `--base <name>` (nome local) ou auto-detecta via `git remote show origin | sed -n '/HEAD branch/s/.*: //p'`. **Nunca** receba `origin/X` no flag — o comando sempre prefixa `origin/` ao construir `origin/<base>`.
 2. **Detect diff**: `git fetch origin <base>` + `git diff --name-status origin/<base>...HEAD`
 3. **Step 1 — Shell-only validation** (skip se `--no-validate`):
    ```
@@ -72,7 +72,7 @@ Idealmente integrado em **PreToolUse hook** (em `.claude/settings.json` do usuá
 /pp-pr-preflight
 # → diff contra origin/main, validate + preflight, veredicto
 
-/pp-pr-preflight --base origin/develop
+/pp-pr-preflight --base develop
 # → diff contra develop em vez de main
 
 /pp-pr-preflight --no-validate

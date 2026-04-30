@@ -215,13 +215,15 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 
    a'. **test-first (opt-in)**: Invoke ANTES do executor: `Task(subagent="pp-test-engineer", prompt="Mode=test-first. Task <T0N>. Acceptance criteria: <list>. Skill ref: <pp-tdd|dataverse-patterns|...>. Escreva tests RED para os casos: happy + edge + exception (+ image-based delta se plugin C# Update). Confirme RED rodando suite. Retorne paths dos test files.")` — depois passe os paths ao executor; depois invoke novamente com `mode=test-first-green` após executor.
 
-   b. Aguarde return estruturado (JSON com `verdict`, `tests_run`, `passed`, `failed`, `coverage`, `blockers`).
+   b. Aguarde return estruturado (JSON com `verdict`, `tests_run`, `passed`, `failed`, `coverage`, `blockers`, e — apenas em test-first-green — campo opcional `action`).
 
-   c. Decisão baseada em `verdict`:
+   c. Decisão baseada em `verdict` (sempre nos 4 valores canônicos `pass|warning|fail|blocked`):
       - `pass` → continue para Step 6 (mark done)
       - `warning` (coverage 70-79%) → AskUserQuestion: "Coverage abaixo de 80% em <files>. Aceitar e seguir? (Sim / Refinar tests / Bloquear)"
-      - `fail` ou `blocked` → marque TodoWrite como `blocked`, post comment de bloqueio no card via work-tracker-engineer, **não invoque mais executor para essa task** até o issue ser resolvido. Surface blocker ao usuário.
-      - `iterate` (só em modo test-first-green) → invoque executor de novo com hint estruturado retornado pelo test-engineer; incremente `task.iteration_count` no state file. Se ≥5, force `blocked` e pergunte usuário (Stop hook avisa).
+      - `fail` → checar campo `action`:
+        - Se `action == "iterate"` E modo é test-first-green E `task.iteration_count < 5` → invoque executor de novo com `hint` retornado; incremente `task.iteration_count` no state file. (Apenas em test-first-green; nunca em test-after.)
+        - Caso contrário (ou `iteration_count >= 5`) → marque TodoWrite como `blocked`, post comment de bloqueio no card via work-tracker-engineer, **não invoque mais executor para essa task** até o issue ser resolvido. Surface blocker ao usuário (Stop hook avisa do limite).
+      - `blocked` → idem `fail` sem `action` — marque TodoWrite como `blocked`, post comment, surface ao usuário.
 
    d. Independente do verdict, log a invocação na Auditoria do state file.
 
