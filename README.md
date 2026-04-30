@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 19 sub-agentes especializados (incluindo `pp-test-engineer` com test gate independente e `pp-security-reviewer` cross-cutting), 52 skills, 21 commands (com `/pp-review-pr` para review end-to-end de PR remota e `/pp-validate` para pre-PR self-check), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (build/lint incluindo `shellcheck` e `PSScriptAnalyzer`, validators de ADR e backlog, gates de PRD, auto-stub de status reports, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 20 sub-agentes especializados (incluindo `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven), 52 skills, 23 commands (com `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features` para parallel feature delivery via git worktrees), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (build/lint incluindo `shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, auto-stub de status reports, detecção de TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -16,7 +16,7 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 
 ---
 
-## Agentes incluídos (19)
+## Agentes incluídos (20)
 
 | Agente | Modelo | Função |
 |--------|--------|--------|
@@ -37,10 +37,11 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 | **work-tracker-engineer** | sonnet | Azure DevOps / Planner / Jira / GitHub Projects (inspect + provision + sync) |
 | **browser-ops-engineer** | sonnet | **Fallback UI-only**: tenants restritivos, admin centers, Copilot Studio visual, XrmToolBox, Plugin Registration Tool. Playwright MCP (preferred) / Claude in Chrome / computer-use. CLI-first sempre. |
 | **learn-watcher** | sonnet | **Continuous improvement**: pesquisa Microsoft Learn (via MCP) proativamente, cache + diff, detecta API/SKU changes, propõe updates de skills. Triggers: SessionStart, on-demand, auto por error pattern. |
-| **pp-test-engineer** | sonnet | **QA gate independente**: invocado pelo orchestrator AFTER cada executor. Verifica coverage, gera tests faltantes (FakeXrmEasy / Jest / Test Engine / Playwright E2E), roda suite e reporta verdict (pass/warning/fail) que decide se a task pode ser marcada `done`. |
+| **pp-test-engineer** | sonnet | **QA gate independente** com 2 modos: (1) **test-after** (default) invocado AFTER cada executor — verifica coverage, gera tests faltantes (FakeXrmEasy / Jest / Test Engine / Playwright E2E), roda suite, reporta verdict (pass/warning/fail/blocked); (2) **test-first** (opt-in via `task.flags`) invocado BEFORE executor — escreve tests RED primeiro, executor implementa contra tests, agent valida GREEN com cap de 5 iterações. |
 | **pp-security-reviewer** | opus | **Security review cross-cutting**: lê diff (PR ou branch), busca secrets vazados, OWASP Top 10 (especialmente IDOR/BOLA em Power Pages), DLP risks, LGPD/GDPR PII sem classification, plugin FLS bypass, Azure misconfigs (MI ausente, secrets em App Settings claro). Output: findings classificados por CRITICAL/HIGH/MEDIUM/LOW com path:line + remediation. Invocado pelo `/pp-review-pr` ou direto. |
+| **pp-pr-preflight** | sonnet | **Pre-flight LLM reviewer**: simula o Copilot reviewer ANTES do PR ser aberto. Cobre coerência semântica de markdown, fictional refs (`subagent="X"`/skill/MCP que não existe), schema vs uso (enum mismatch), antipatterns do plugin, secrets. Mais profundo que `/pp-validate` (shell-only). Use via `/pp-pr-preflight` antes de `gh pr create`. |
 
-**Distribuição:** 4 opus + 14 sonnet + 1 haiku.
+**Distribuição:** 4 opus + 15 sonnet + 1 haiku.
 
 ### Test Gate
 
@@ -71,7 +72,7 @@ Agrupadas em 8 categorias:
 
 ---
 
-## Commands (21)
+## Commands (23)
 
 | Command | Ação |
 |---------|------|
@@ -79,7 +80,9 @@ Agrupadas em 8 categorias:
 | `/pp-intake-status` | Imprime estado atual da intake em curso |
 | `/pp-review <path>` | Triage local por extensão → delega ao engineer correto |
 | `/pp-review-pr <pr-url \| #N \| N>` | Review end-to-end de PR remota (GitHub ou ADO). Lê diff via MCP, despacha engineers + pp-security-reviewer em paralelo, posta consolidação como comment(s) de volta no PR. Flags: `--no-security`, `--inline`. |
-| `/pp-validate` | **NEW**: pre-PR self-check shell-only. Roda `shellcheck`, `PSScriptAnalyzer`, valida refs de agent/skill/MCP, JSON parseable, BOM em PS1, ausência de `./backlog/*.json`, counts coerentes. Flags `--strict` (exit 1 em finding) e `--json`. |
+| `/pp-validate` | Pre-PR self-check shell-only. Roda `shellcheck`, `PSScriptAnalyzer`, valida refs de agent/skill/MCP, JSON parseable, BOM em PS1, ausência de `./backlog/*.json`, counts coerentes. Flags `--strict` (exit 1 em finding) e `--json`. |
+| `/pp-pr-preflight` | **NEW**: pre-flight LLM-driven review. Roda `/pp-validate` primeiro (shell), depois delega ao `pp-pr-preflight` agent (semantic). Reporta findings priorizados que o Copilot pegaria, deixando você corrigir antes do PR. Flags `--base <branch>`, `--no-validate`, `--strict`. |
+| `/pp-fanout-features` | **NEW**: parallel feature delivery via git worktrees + Task subagents. Recebe lista pipe-separated, cria worktree+branch por feature, spawna agents em paralelo, abre PRs draft, reconcilia conflitos. Flags `--max-parallel N`, `--dry-run`, `--no-pr`. |
 | `/pp-build` | Detecta tipo (.cs, pcf, teamsapp, host.json, bicep) e roda build correspondente |
 | `/pp-test` | FakeXrmEasy + Jest |
 | `/pp-test-init` | Scaffold Power Apps Test Engine + workflow CI |

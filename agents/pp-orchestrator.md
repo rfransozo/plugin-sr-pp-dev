@@ -207,7 +207,13 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 4. Wait for executor completion. Antes de marcar `done`, **rode o test gate** (Step 5). Não marque `done` sem aprovação do gate.
 5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
 
-   a. Invoke: `Task(subagent="pp-test-engineer", prompt="Verify task <T0N> (externalId=<id>, type=<type>). Artifacts produzidos: <lista de paths/classes do handoff do executor>. Acceptance criteria: <list>. Run test suite, generate missing tests, report verdict.")`
+   **Default = test-after**: você invoca `pp-test-engineer` DEPOIS do executor (workflow padrão).
+
+   **Opt-in test-first** quando `task.flags` inclui `test-first` (decidido em P9.3 baseado em criticality): você invoca `pp-test-engineer` ANTES do executor para escrever tests RED primeiro; passa os test paths ao executor; depois invoca de novo (mode=test-first-green) para validar GREEN. Iteração capped em 5 ciclos (Stop hook detecta e avisa). Veja `agents/pp-test-engineer.md` seção `## Mode: test-first (TDD opt-in)` para o fluxo completo.
+
+   a. **test-after (default)**: Invoke: `Task(subagent="pp-test-engineer", prompt="Verify task <T0N> (externalId=<id>, type=<type>). Artifacts produzidos: <lista de paths/classes do handoff do executor>. Acceptance criteria: <list>. Run test suite, generate missing tests, report verdict.")`
+
+   a'. **test-first (opt-in)**: Invoke ANTES do executor: `Task(subagent="pp-test-engineer", prompt="Mode=test-first. Task <T0N>. Acceptance criteria: <list>. Skill ref: <pp-tdd|dataverse-patterns|...>. Escreva tests RED para os casos: happy + edge + exception (+ image-based delta se plugin C# Update). Confirme RED rodando suite. Retorne paths dos test files.")` — depois passe os paths ao executor; depois invoke novamente com `mode=test-first-green` após executor.
 
    b. Aguarde return estruturado (JSON com `verdict`, `tests_run`, `passed`, `failed`, `coverage`, `blockers`).
 
@@ -215,6 +221,7 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
       - `pass` → continue para Step 6 (mark done)
       - `warning` (coverage 70-79%) → AskUserQuestion: "Coverage abaixo de 80% em <files>. Aceitar e seguir? (Sim / Refinar tests / Bloquear)"
       - `fail` ou `blocked` → marque TodoWrite como `blocked`, post comment de bloqueio no card via work-tracker-engineer, **não invoque mais executor para essa task** até o issue ser resolvido. Surface blocker ao usuário.
+      - `iterate` (só em modo test-first-green) → invoque executor de novo com hint estruturado retornado pelo test-engineer; incremente `task.iteration_count` no state file. Se ≥5, force `blocked` e pergunte usuário (Stop hook avisa).
 
    d. Independente do verdict, log a invocação na Auditoria do state file.
 
