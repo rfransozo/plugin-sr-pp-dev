@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 18 sub-agentes especializados (incluindo `pp-test-engineer` com test gate independente no execution loop), 52 skills, 19 commands, 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright) e hooks de workflow (build/lint, validators de ADR e backlog, gates de PRD, auto-stub de status reports). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 19 sub-agentes especializados (incluindo `pp-test-engineer` com test gate independente e `pp-security-reviewer` cross-cutting), 52 skills, 20 commands (com `/pp-review-pr` para review end-to-end de PR remota com posting de volta), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright) e hooks de workflow (build/lint, validators de ADR e backlog, gates de PRD, auto-stub de status reports, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -16,7 +16,7 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 
 ---
 
-## Agentes incluídos (18)
+## Agentes incluídos (19)
 
 | Agente | Modelo | Função |
 |--------|--------|--------|
@@ -38,8 +38,9 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 | **browser-ops-engineer** | sonnet | **Fallback UI-only**: tenants restritivos, admin centers, Copilot Studio visual, XrmToolBox, Plugin Registration Tool. Playwright MCP (preferred) / Claude in Chrome / computer-use. CLI-first sempre. |
 | **learn-watcher** | sonnet | **Continuous improvement**: pesquisa Microsoft Learn (via MCP) proativamente, cache + diff, detecta API/SKU changes, propõe updates de skills. Triggers: SessionStart, on-demand, auto por error pattern. |
 | **pp-test-engineer** | sonnet | **QA gate independente**: invocado pelo orchestrator AFTER cada executor. Verifica coverage, gera tests faltantes (FakeXrmEasy / Jest / Test Engine / Playwright E2E), roda suite e reporta verdict (pass/warning/fail) que decide se a task pode ser marcada `done`. |
+| **pp-security-reviewer** | opus | **Security review cross-cutting**: lê diff (PR ou branch), busca secrets vazados, OWASP Top 10 (especialmente IDOR/BOLA em Power Pages), DLP risks, LGPD/GDPR PII sem classification, plugin FLS bypass, Azure misconfigs (MI ausente, secrets em App Settings claro). Output: findings classificados por CRITICAL/HIGH/MEDIUM/LOW com path:line + remediation. Invocado pelo `/pp-review-pr` ou direto. |
 
-**Distribuição:** 3 opus + 14 sonnet + 1 haiku.
+**Distribuição:** 4 opus + 14 sonnet + 1 haiku.
 
 ### Test Gate
 
@@ -70,13 +71,14 @@ Agrupadas em 8 categorias:
 
 ---
 
-## Commands (19)
+## Commands (20)
 
 | Command | Ação |
 |---------|------|
 | `/pp-intake` | Inicia intake de demanda (12 fases auditáveis); flag `--resume <demanda>` retoma |
 | `/pp-intake-status` | Imprime estado atual da intake em curso |
-| `/pp-review` | Triage por extensão → delega ao engineer correto |
+| `/pp-review <path>` | Triage local por extensão → delega ao engineer correto |
+| `/pp-review-pr <pr-url>` | **NEW**: review end-to-end de PR remota (GitHub ou ADO). Lê diff via MCP, despacha engineers + pp-security-reviewer em paralelo, posta consolidação como comment(s) de volta no PR. Flags: `--no-security`, `--inline`. |
 | `/pp-build` | Detecta tipo (.cs, pcf, teamsapp, host.json, bicep) e roda build correspondente |
 | `/pp-test` | FakeXrmEasy + Jest |
 | `/pp-test-init` | Scaffold Power Apps Test Engine + workflow CI |
