@@ -5,7 +5,7 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 ## Plugin Architecture Rules
 
 - **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./intake/<slug>.md` é OK (resumability), não é backlog paralelo.
-- **Skills count vs Commands count**: o plugin tem `52 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `20 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
+- **Skills count vs Commands count**: o plugin tem `52 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `21 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
 - **Plataforma**: Windows-only por design (hooks PowerShell, junctions, `pac CLI`). Caminhos com Google Drive shortcut têm latência conhecida.
 - **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
 - **Multi-machine dev**: `git clone` + Windows directory junction é o approach oficial. Não usar npm registry (repo é privado).
@@ -79,7 +79,7 @@ GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com 
 ## Pasta-por-pasta
 
 - `agents/` — 19 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
-- `commands/` — 20 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
+- `commands/` — 21 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
 - `skills/` — 52 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
 - `hooks/hooks.json` — hooks de workflow (PreToolUse / PostToolUse / SessionStart / Stop). Ver `## MCP servers bundled` no README.
 - `.mcp.json` — MCP servers bundled.

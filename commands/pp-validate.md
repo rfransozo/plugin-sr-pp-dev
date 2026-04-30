@@ -36,8 +36,9 @@ foreach ($f in Get-ChildItem -Recurse -Filter "*.ps1") {
     Invoke-ScriptAnalyzer -Path $f.FullName -Severity Warning,Error
 
     # BOM check (PS 5.1 precisa de UTF-8 BOM para acentos)
-    $bytes = [System.IO.File]::ReadAllBytes($f.FullName) | Select-Object -First 3
-    if (-not ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) {
+    # Length check antes de indexar — arquivos vazios ou <3 bytes não têm BOM
+    $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+    if ($bytes.Length -lt 3 -or -not ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) {
         Write-Warning "$($f.Name) sem UTF-8 BOM"
     }
 }
@@ -46,10 +47,10 @@ foreach ($f in Get-ChildItem -Recurse -Filter "*.ps1") {
 ### 3. Refs de agent/skill/command (CRITICAL)
 
 ```bash
-# Lista os válidos
-ls agents/*.md | xargs -I {} basename {} .md > /tmp/valid-agents.txt
-find skills -maxdepth 2 -name SKILL.md | sed 's|.*/skills/||;s|/SKILL.md||' > /tmp/valid-skills.txt
-ls commands/*.md | xargs -I {} basename {} .md > /tmp/valid-commands.txt
+# Lista os válidos — comm exige BOTH inputs ordenados (sort -u)
+ls agents/*.md | xargs -I {} basename {} .md | sort -u > /tmp/valid-agents.txt
+find skills -maxdepth 2 -name SKILL.md | sed 's|.*/skills/||;s|/SKILL.md||' | sort -u > /tmp/valid-skills.txt
+ls commands/*.md | xargs -I {} basename {} .md | sort -u > /tmp/valid-commands.txt
 
 # Para cada referência em markdown (subagent="X", `Y` skill, /command), confirme existe.
 # Pega "fictional skill name" tipo o foundry-rag-config-only do PR #7.
