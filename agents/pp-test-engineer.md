@@ -329,11 +329,14 @@ Ativado quando o `pp-orchestrator` invocar com `mode=test-first` (ou quando `tas
    - Roda a suite end-to-end
    - Se ainda RED:
      - Captura output detalhado de quais tests falharam e por quê
-     - Retorna ao orchestrator: `{ verdict: "iterate", failing_tests: [...], hint: "executor missed: <pattern>" }`
-     - Orchestrator pode invocar executor de novo (capped em 5 iterações via Stop hook helper) com o hint
+     - Retorna ao orchestrator com `verdict` em um dos 4 valores canônicos + **campo separado** `action`:
+       ```json
+       { "verdict": "fail", "action": "iterate", "failing_tests": [...], "hint": "executor missed: <pattern>", "iteration": N }
+       ```
+     - O verdict permanece nos 4 valores documentados acima (`pass|warning|fail|blocked`); o campo `action: "iterate"` é **adicional** e válido **apenas em mode=test-first-green** — orquestrador olha esse campo para decidir se invoca o executor de novo (capped em 5 iterações via Stop hook helper) com o hint, ou se sobe `verdict=fail` final ao usuário.
    - Se GREEN:
      - Roda coverage check — se < threshold, gera tests adicionais cobrindo gaps
-     - Retorna `verdict: pass` (mesmo schema do test-after)
+     - Retorna `{ "verdict": "pass" }` (mesmo schema do test-after; sem campo `action`)
 
 4. **REFACTOR (opcional)**
    - Após GREEN, se `task.flags` incluir `refactor-pass`, executor recebe nova invocação para refactor sem mudar comportamento
