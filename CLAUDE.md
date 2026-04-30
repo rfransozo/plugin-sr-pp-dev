@@ -1,0 +1,100 @@
+# CLAUDE.md — Plugin Sr Power Platform Dev
+
+Instruções para sessões Claude Code trabalhando **neste repositório** (o plugin em si). Não afeta como o plugin se comporta em projetos de usuários.
+
+## Plugin Architecture Rules
+
+- **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./intake/<slug>.md` é OK (resumability), não é backlog paralelo.
+- **Skills count vs Commands count**: o plugin tem `52 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `20 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
+- **Plataforma**: Windows-only por design (hooks PowerShell, junctions, `pac CLI`). Caminhos com Google Drive shortcut têm latência conhecida.
+- **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
+- **Multi-machine dev**: `git clone` + Windows directory junction é o approach oficial. Não usar npm registry (repo é privado).
+- **`work-tracker-engineer` é o único agent que toca tracker** — outros agents nunca chamam `az boards`, `mcp__ado__wit_*`, `gh project` etc. Hard rule.
+
+## PR Review Standards
+
+Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review pega bug → fix-PR de follow-up". Categorias recorrentes que aparecem:
+
+### Bash / shell
+
+- **Quoting POSIX**: regex em `grep -E '...'` com aspas simples e `'` literal interno **quebra a string**. Use aspas duplas externas com `[\"']` ou `'\''` escape conforme necessidade.
+- **Process substitution `done < <(...)`** é bash-only, **não POSIX**. Falha em `/bin/sh`/dash. Use `find ... | while IFS= read -r ...; do ... done`.
+- **Globs em `[ -f *.ext ]`**: o teste `-f` espera path literal; com glob, falha quando 0 ou ≥2 arquivos. Use `find ... -name '*.ext'`.
+- **`find ./tests`** falha com stderr quando `./tests/` não existe. Sempre proteja com `[ -d ./tests ]` ou `2>/dev/null`.
+- **Output isolado por iteração**: loops que rodam ferramenta com `--output PATH` fixo sobrescrevem entre iterações; isole por basename.
+- **Rode `shellcheck` localmente** em qualquer `.sh`/`.bash` modificado antes do PR. Hook `PostToolUse` faz isso automaticamente quando configurado.
+
+### Referências em markdown
+
+- **Todo `mcp__<server>__<tool>` referenciado deve existir.** Server `ado` é bundled; `microsoft-learn` é bundled; `playwright` é bundled. **GitHub MCP NÃO é bundled** — só host-injection ou setup manual (documentado em `commands/pp-review-pr.md`).
+- **Todo `agents/<name>.md` referenciado em outro agent/skill/command deve existir como arquivo.** Antes de submeter, `grep -rEn 'subagent="[^"]+"' agents/ commands/ skills/` e cross-check com `ls agents/`.
+- **Todo `<skill-name>` referenciado** deve corresponder a uma pasta em `skills/<skill-name>/SKILL.md`. `find skills -name SKILL.md | sed 's|.*/skills/||;s|/SKILL.md||'` lista os válidos.
+- **Todo `task.type` em delegation matrices** deve aparecer em ≥2 lugares (orchestrator + agent ou skill referenciada). Tipos órfãos (mencionados só em uma lista) são geralmente bugs (ver PR #8: `foundry-rag-config-only` foi inventado e tive que remover).
+
+### Schemas e enums
+
+- **Enum value usado em decisão de fluxo deve estar declarado** no schema/contrato. Ex: orchestrator decide com base em `verdict ∈ {pass, warning, fail, blocked}` — todos os 4 devem aparecer no JSON return do `pp-test-engineer`. Mismatch = bug silencioso.
+- **JSON em `hooks/hooks.json` e `.claude-plugin/plugin.json`**: rode `python3 -c "import json; json.load(open('<file>'))"` antes de commit. JSON malformado quebra plugin loading.
+
+### Frontmatter de SKILL.md / agents / commands
+
+- **`name`** deve casar com nome da pasta (`skills/<X>/SKILL.md` → `name: <X>`).
+- **`description`**: mínimo ~80 chars, descritivo o suficiente para um agent decidir invocar a skill/agent. Nada de "padrões diversos".
+- **Agents** têm `tools: [...]` e `model: opus|sonnet|haiku`. Verifique que tools referenciadas no prompt existam (ex: agent que usa `AskUserQuestion` precisa ter no array).
+
+### Pre-PR checklist (ou rode `/pp-validate`)
+
+- [ ] `shellcheck` em todo `.sh`/`.bash` modificado (zero warnings)
+- [ ] `Invoke-ScriptAnalyzer` em todo `.ps1` modificado
+- [ ] PS1 modificado: confirma BOM UTF-8 presente
+- [ ] Refs `subagent="..."`, skills, commands, MCP tools — todas existem
+- [ ] Enums em decisões de fluxo: declared no schema
+- [ ] JSON files: parseable
+- [ ] Sem `./backlog/*.json` criado
+- [ ] Counts no README (agents / skills / commands) batem com `find ... | wc -l`
+
+## Bash Tool Usage
+
+- Se um comando Bash falhar **3 vezes com erro similar**, **PARE** e pergunte ao usuário antes de tentar de novo. Bash é a tool mais usada (top usage), e loops repetidos sem progresso são frustrantes.
+- Resuma o que foi tentado e o erro recebido. Possíveis missing context típicos: auth (gh/az/pac login), env var não setada, path errado, permissão.
+- Prefira **menos comandos bem formados** a muitos pequenos. `git status -s && git diff --stat` é melhor que 4 comandos separados.
+- Para pulls de remote falhando: tente uma vez, se erro de auth, **pergunte** em vez de retry blind.
+
+## Test Gate Conventions
+
+- O `pp-test-engineer` é invocado automaticamente pelo `pp-orchestrator` após cada executor de implementação (task.type ∈ plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app).
+- Verdict possíveis: **`pass`** | **`warning`** (coverage 70-79%) | **`fail`** | **`blocked`** (suite não roda).
+- Tasks de configuração pulam o gate: `architecture-decision`, `alm`, `pipeline`, `solution`, `tracker-import`, `tracker-sync`.
+
+## MCP Servers (bundled em `.mcp.json`)
+
+| Server | Setup |
+|--------|-------|
+| `ado` (`@azure-devops/mcp`) | `az login` + `AZURE_DEVOPS_ORG=<org>`. Conhecido bug de env var expansion em plugin `.mcp.json` (#9427) — workaround documentado no README. |
+| `microsoft-learn` (HTTP) | Sem auth, sem setup. Endpoint público. |
+| `playwright` (`@playwright/mcp`) | `npx playwright install` na primeira execução (~150MB Chromium). |
+
+GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com integração GitHub).
+
+## Pasta-por-pasta
+
+- `agents/` — 19 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
+- `commands/` — 20 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
+- `skills/` — 52 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
+- `hooks/hooks.json` — hooks de workflow (PreToolUse / PostToolUse / SessionStart / Stop). Ver `## MCP servers bundled` no README.
+- `.mcp.json` — MCP servers bundled.
+- `scripts/` — scripts de instalação (PowerShell + Node CommonJS).
+- `dev-install.cmd` / `dev-uninstall.cmd` — wrappers Windows.
+
+## Idioma
+
+- Comunicação com usuário: **português brasileiro (pt-BR)**.
+- Código, identifiers, Power Fx keywords, Microsoft API names: canonical English / camelCase.
+- Citações de docs Microsoft: resumo em pt-BR, mas product names + method signatures verbatim.
+
+## Git workflow
+
+- Branches: `claude/<short-slug-kebab>` (ex: `claude/test-engineer-and-gate`)
+- Commits: usar HEREDOC para mensagens multi-linha. Acabar com `https://claude.ai/code/session_<id>` quando aplicável.
+- PRs: criar como **draft** sempre. Testar plan listado no body.
+- **Nunca** force push em branches mergeadas. **Nunca** push direto pra `main`.

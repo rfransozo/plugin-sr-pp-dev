@@ -81,6 +81,24 @@
             "command": "powershell -NoProfile -Command \"$p = $env:CLAUDE_FILE_PATH; if ($p -match '\\.github\\\\workflows\\\\.+\\.ya?ml$') { if (Get-Command actionlint -ErrorAction SilentlyContinue) { actionlint $p 2>&1 | Select-Object -Last 8 } else { Write-Host '[gh-actions] actionlint não instalado - choco install actionlint ou scoop install actionlint' } } elseif ($p -match 'azure-pipelines.*\\.ya?ml$') { Write-Host ('[ado-pipelines] Sugestão: az pipelines validate --yaml-path ' + $p) }\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$p = $env:CLAUDE_FILE_PATH; if ($p -match '\\.(sh|bash)$') { if (Get-Command shellcheck -ErrorAction SilentlyContinue) { shellcheck $p 2>&1 | Select-Object -Last 12 } else { Write-Host '[shellcheck] não instalado - choco install shellcheck ou scoop install shellcheck. Recomendado para evitar bugs POSIX/quoting que viraram fix-PRs em sessões anteriores.' } }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"$p = $env:CLAUDE_FILE_PATH; if ($p -match '\\.ps1$') { if (Get-Module -ListAvailable -Name PSScriptAnalyzer) { Invoke-ScriptAnalyzer -Path $p -Severity Warning,Error 2>&1 | Select-Object -Last 8 } else { Write-Host '[PSScriptAnalyzer] não instalado - Install-Module -Name PSScriptAnalyzer -Scope CurrentUser. Útil para lint de PowerShell antes de PR.' }; $bytes = [System.IO.File]::ReadAllBytes($p) | Select-Object -First 3; if (-not ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) { Write-Warning ('[ps1-bom] ' + (Split-Path $p -Leaf) + ' SEM UTF-8 BOM. PS 5.1 lê como Windows-1252 e mostra mojibake em acentos. Adicione BOM (ver scripts/dev-install.ps1 como ex.).') } }\""
+          }
+        ]
       }
     ],
     "PreToolUse": [

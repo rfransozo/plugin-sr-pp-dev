@@ -1,7 +1,7 @@
 {
   "name": "plugin-sr-pp-dev",
   "version": "1.1.0",
-  "description": "Senior Microsoft Power Platform developer — 19 agentes (com pp-test-engineer + pp-security-reviewer), 52 skills, 20 commands (com /pp-review-pr para review end-to-end de PR remota), 3 MCP servers (ADO/Microsoft Learn/Playwright) e hooks de workflow para Power Apps, Power Automate (com Concurrency Control), Dataverse (Elastic Tables + OData Web API + PreImage/PostImage), PCF, Power BI, Fabric, Copilot Studio, M365 (Graph + Adaptive Cards), Azure, SharePoint, Power Pages (segurança avançada), ALM (Solution Layering + DLP governance), work tracker integration (ADO/Planner/Jira/GH Projects), browser ops e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
+  "description": "Senior Microsoft Power Platform developer — 19 agentes (com pp-test-engineer + pp-security-reviewer), 52 skills, 21 commands (com /pp-review-pr e /pp-validate), 3 MCP servers (ADO/Microsoft Learn/Playwright), CLAUDE.md com PR Review Standards e hooks de workflow (incluindo shellcheck e PSScriptAnalyzer em arquivos editados) para Power Apps, Power Automate (com Concurrency Control), Dataverse (Elastic Tables + OData Web API + PreImage/PostImage), PCF, Power BI, Fabric, Copilot Studio, M365 (Graph + Adaptive Cards), Azure, SharePoint, Power Pages (segurança avançada), ALM (Solution Layering + DLP governance), work tracker integration (ADO/Planner/Jira/GH Projects), browser ops e continuous improvement (Microsoft Learn watcher). Saída em pt-BR.",
   "author": {
     "name": "Frans Rafael",
     "email": "fransozo.rafael@gmail.com"
