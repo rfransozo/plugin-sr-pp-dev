@@ -129,6 +129,13 @@ Padrões comuns:
 
 ## Parameters and Variables
 
+**Importante distinção sintática**:
+
+- **`parameters`**: declarado no **root** da `definition` (faz parte do canonical shape). Para valores per-environment (dev/uat/prd), substituídos via `parameters` do `parameters.json` em deploy.
+- **`variables`**: **NÃO** existem no root da definition. São state temporário inicializado via ações `InitializeVariable` / `SetVariable` / `IncrementVariable` / `AppendToArrayVariable` dentro de `actions`.
+
+### Parameters (root da definition)
+
 ```json
 "parameters": {
   "apiEndpoint": {
@@ -136,14 +143,45 @@ Padrões comuns:
     "defaultValue": "https://api.dev.example.com",
     "metadata": { "description": "API base URL — override por env" }
   }
-},
-"variables": {
-  "requestId": "@{guid()}",
-  "processedItems": []
 }
 ```
 
-Use `parameters` para valores **per-environment** (dev/uat/prd). Use `variables` para state temporário dentro do workflow.
+Acesso: `@parameters('apiEndpoint')`.
+
+### Variables (via actions InitializeVariable / SetVariable)
+
+```json
+"actions": {
+  "Init_RequestId": {
+    "type": "InitializeVariable",
+    "inputs": {
+      "variables": [
+        { "name": "requestId", "type": "String", "value": "@{guid()}" }
+      ]
+    }
+  },
+  "Init_ProcessedItems": {
+    "type": "InitializeVariable",
+    "inputs": {
+      "variables": [
+        { "name": "processedItems", "type": "Array", "value": [] }
+      ]
+    },
+    "runAfter": { "Init_RequestId": ["Succeeded"] }
+  },
+  "Append_Result": {
+    "type": "AppendToArrayVariable",
+    "inputs": {
+      "name": "processedItems",
+      "value": "@body('SomeAction')"
+    }
+  }
+}
+```
+
+Acesso: `@variables('requestId')`, `@variables('processedItems')`.
+
+> Bug clássico: copiar/colar `"variables": { ... }` no root da definition. **Não compila** — o validador ADO/Logic Apps rejeita o template.
 
 ## Control Flow + Concurrency
 
@@ -186,34 +224,69 @@ Sempre que receber payload externo, **`ParseJson` com schema explícito** — fa
 
 ## Security
 
-### Managed Identity + Key Vault
+Dois cenários distintos — **não misturar** os dois mecanismos no mesmo HTTP action (MSI + header `Authorization` manual conflitam, MSI gera/insere o token automaticamente).
+
+### Cenário 1 — Managed Identity (target Azure resource)
+
+Para chamar Azure resources (Storage, Key Vault, Service Bus, Cosmos, App Configuration, Azure SQL com Entra auth, outras Functions/Logic Apps com Entra), use **MSI puro** — sem header manual:
 
 ```json
-"Get_Secret": {
+"Call_Azure_Resource": {
+  "type": "Http",
+  "inputs": {
+    "method": "GET",
+    "uri": "https://mystorage.blob.core.windows.net/container/blob.json",
+    "authentication": {
+      "type": "ManagedServiceIdentity",
+      "audience": "https://storage.azure.com/"
+    }
+  }
+}
+```
+
+`audience` (resource ID) é obrigatório para Azure resources não-Microsoft Graph. Exemplos:
+- Storage: `https://storage.azure.com/`
+- Key Vault: `https://vault.azure.net`
+- Service Bus: `https://servicebus.azure.net/`
+- Azure SQL: `https://database.windows.net/`
+- Microsoft Graph: `https://graph.microsoft.com`
+
+MSI gera o Bearer token automaticamente — **NÃO** adicione `headers.Authorization` manual.
+
+### Cenário 2 — API key / secret de KV (target third-party)
+
+Para chamar API third-party que requer key custom (não Entra ID), busque o secret no Key Vault e injete em **header próprio do serviço**:
+
+```json
+"Get_API_Key": {
   "type": "ApiConnection",
   "inputs": {
     "host": { "connection": { "name": "@parameters('$connections')['keyvault']['connectionId']" } },
     "method": "get",
-    "path": "/secrets/@{encodeURIComponent('apiKey')}/value"
+    "path": "/secrets/@{encodeURIComponent('thirdPartyApiKey')}/value"
   }
 },
-"Call_Protected_API": {
+"Call_ThirdParty_API": {
   "type": "Http",
   "inputs": {
     "method": "POST",
-    "uri": "https://api.example.com/protected",
+    "uri": "https://api.thirdparty.com/v1/process",
     "headers": {
-      "Authorization": "Bearer @{body('Get_Secret')?['value']}"
-    }
+      "Content-Type": "application/json",
+      "X-API-Key": "@{body('Get_API_Key')?['value']}"
+    },
+    "body": "@variables('payload')"
   },
-  "authentication": { "type": "ManagedServiceIdentity" },
-  "runAfter": { "Get_Secret": ["Succeeded"] }
+  "runAfter": { "Get_API_Key": ["Succeeded"] }
 }
 ```
 
+Note: aqui o connector `keyvault` em si usa MSI internamente para autenticar contra o KV; o header da chamada outbound (`X-API-Key`, `Authorization: Bearer ...` quando o service espera token custom) é setado manualmente. Não há `authentication: ManagedServiceIdentity` no `Call_ThirdParty_API` porque o destino não é Azure resource Entra-protected.
+
 Hard rules:
 - Nunca armazene secret/PAT em variável ou parameter literal — Key Vault Reference sempre
-- Auth=ManagedServiceIdentity quando target é Azure resource (Storage, KeyVault, Service Bus, Cosmos)
+- `authentication: ManagedServiceIdentity` quando target é Azure resource (com `audience` apropriado); **sem header `Authorization` manual nesse caso**
+- API key custom: header próprio do serviço (`X-API-Key`, `apikey`, etc.); **sem `authentication: ManagedServiceIdentity`** no mesmo action
 - IP restrictions em HTTP triggers expostos
 - RBAC mínimo nas connections (least-privilege)
 - Apply data encryption em sensitive parameters

@@ -71,7 +71,7 @@ Agrupadas em 9 categorias:
 - **Trackers (4)**: azure-devops, microsoft-planner, jira, github-projects
 - **Browser & Continuous Improvement (3)**: browser-automation, microsoft-learn-research, pp-knowledge-curation
 
-> Skills marcadas **NEW — awesome-copilot** foram portadas de [github/awesome-copilot](https://github.com/github/awesome-copilot) (MIT license, atribuição preservada no frontmatter `origin:` de cada SKILL.md).
+> Skills marcadas **NEW — awesome-copilot** foram portadas de [github/awesome-copilot](https://github.com/github/awesome-copilot) (MIT license, atribuição preservada no frontmatter `origin:` de cada SKILL.md). Skills marcadas **(expandido: ... — awesome-copilot)** preservam o `origin:` original do plugin e declaram a origem do delta via campo `delta:` no frontmatter (ver `m365-copilot-extensibility` como exemplo).
 
 ---
 

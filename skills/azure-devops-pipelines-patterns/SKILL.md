@@ -43,7 +43,7 @@ stages:
     jobs:
       - job: Build
         displayName: 'Build Application'
-        pool: { vmImage: 'ubuntu-latest' }
+        pool: { vmImage: 'ubuntu-22.04' }  # Pinado em PRD; ubuntu-latest aceitável só em dev/spike
         steps:
           - task: UseDotNet@2
             inputs: { version: '8.x' }

@@ -6,7 +6,7 @@ origin: awesome-copilot (MIT, Tim Hanewich, github/awesome-copilot)
 
 # Power Platform Architect Skill
 
-> **Origem**: portado de [github/awesome-copilot — power-platform-architect](https://github.com/github/awesome-copilot/tree/main/plugins/power-platform-architect) (MIT, Tim Hanewich). Adaptado pra formato `SKILL.md` deste plugin com mudanças apenas de frontmatter; conteúdo técnico preservado.
+> **Origem**: portado de [github/awesome-copilot — power-platform-architect](https://github.com/github/awesome-copilot/tree/main/plugins/power-platform-architect) (MIT, Tim Hanewich). Adaptado pra formato `SKILL.md` deste plugin: frontmatter convertido (`license`/`metadata` → `origin`); cheat sheet decisorial e component catalog preservados verbatim; **adaptação de output**: a Phase 5 (Visualization) agora orienta salvar o diagrama Mermaid em `./docs/architecture.md` (convenção do plugin via `pp-delivery-flow`) em vez de no diretório atual como no source upstream.
 
 ## Context
 This skill acts as a Senior Solution Architect specialized in the Microsoft Power Platform ecosystem (Power Apps, Power Automate, Power BI, Power Pages, Copilot Studio, and others). It excels at extracting technical requirements from unstructured data like meeting transcripts or high-level use case descriptions.

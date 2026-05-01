@@ -1,7 +1,8 @@
 ---
 name: m365-copilot-extensibility
-description: M365 Copilot extensibility — declarative agents, API plugins (OpenAPI), Graph Connectors customizados, publicação de Copilot Studio agents no M365 Copilot.
+description: M365 Copilot extensibility — declarative agents, API plugins (OpenAPI), Graph Connectors customizados, publicação de Copilot Studio agents no M365 Copilot, MCP-based agents (Model Context Protocol) com Agents Toolkit.
 origin: Plugin Sr PP Dev
+delta: awesome-copilot (MIT, github/awesome-copilot) — seção "MCP-based agents" portada de mcp-m365-copilot.instructions.md
 ---
 
 # M365 Copilot Extensibility
@@ -73,7 +74,7 @@ paths:
         - oauth2: [Project.Read]
 ```
 
-`apiPlugin.json`:
+`ai-plugin.json`:
 ```json
 {
   "schema_version": "v2.1",
@@ -135,7 +136,7 @@ Quando construir declarative agents que dependem de sistemas externos via API, o
 | Aspecto | OpenAPI / API Plugin (clássico) | MCP-based |
 |---------|--------------------------------|-----------|
 | Schema discovery | Manual (escreva OpenAPI) | Automático (servidor MCP expõe) |
-| Tool generation | Manual no `apiPlugin.json` | Auto-imported via Agents Toolkit |
+| Tool generation | Manual no `ai-plugin.json` | Auto-imported via Agents Toolkit |
 | Updates da API | Edita OpenAPI + republica | Servidor MCP atualiza, agent re-discover |
 | Auth | OAuth no plugin manifest | OAuth no MCP server config |
 | Caso de uso | API legada / OpenAPI já existe | Novo serviço; servidor MCP controlado por você |
@@ -165,29 +166,39 @@ project-root/
 
 ### Authentication examples
 
+**Importante**: nos exemplos abaixo, `client_id`/`client_secret` **nunca** vão literais no `ai-plugin.json` ou `mcp.json` versionados. O tipo `OAuthPluginVault` resolve credenciais por `reference_id` — o secret real fica em `.env.local` (gitignored) ou no plugin vault provisionado pelo Teams Toolkit. Os exemplos usam placeholders (`<from-env-local>`) para deixar isso explícito.
+
 **OAuth 2.0 static registration** (ex: GitHub):
 ```json
 {
   "type": "OAuthPluginVault",
-  "reference_id": "YOUR_AUTH_ID",
-  "client_id": "github_client_id",
-  "client_secret": "github_client_secret",
+  "reference_id": "GITHUB_OAUTH",
+  "client_id": "<from-env-local: GITHUB_CLIENT_ID>",
+  "client_secret": "<from-env-local: GITHUB_CLIENT_SECRET>",
   "authorization_url": "https://github.com/login/oauth/authorize",
   "token_url": "https://github.com/login/oauth/access_token",
   "scope": "repo read:user"
 }
 ```
 
-**SSO via Microsoft Entra ID**:
+`.env.local` (NUNCA commit):
+```
+GITHUB_CLIENT_ID=<your-github-app-client-id>
+GITHUB_CLIENT_SECRET=<your-github-app-client-secret>
+```
+
+**SSO via Microsoft Entra ID** (sem `client_secret` — `OAuthPluginVault` usa o flow SSO do tenant):
 ```json
 {
   "type": "OAuthPluginVault",
-  "reference_id": "sso_auth",
-  "authorization_url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-  "token_url": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+  "reference_id": "SSO_ENTRA",
+  "authorization_url": "https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/authorize",
+  "token_url": "https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token",
   "scope": "User.Read"
 }
 ```
+
+> No SSO Entra ID, `client_id` é resolvido pelo Teams Toolkit a partir do app registration provisionado (sem precisar de `client_secret` explícito; o flow consente via OBO).
 
 ### Multi-MCP server agent
 

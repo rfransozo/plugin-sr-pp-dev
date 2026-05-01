@@ -26,7 +26,9 @@ origin: awesome-copilot (MIT, github/awesome-copilot)
   "description": "string (max 1000 chars)",
   "instructions": "string (max 8000 chars)",
   "capabilities": ["array (1-5 items)"],
-  "conversation_starters": ["array (max 4 items, optional)"]
+  "conversation_starters": [
+    { "text": "string (max 100 chars)" }
+  ]
 }
 ```
 
