@@ -107,28 +107,71 @@ def fetch_account(account_id):
     credential = InteractiveBrowserCredential()
     client = DataverseClient("https://yourorg.crm.dynamics.com", credential)
     return client.get("account", account_id)
+```
 
-# ✅ PATTERN — singleton
-class DataverseService:
-    _instance = None
+### ✅ Padrão recomendado: module-level singleton (mais simples e correto)
 
-    def __new__(cls):
-        if cls._instance is None:
-            credential = ClientSecretCredential(
-                tenant_id=os.environ["TENANT_ID"],
-                client_id=os.environ["CLIENT_ID"],
-                client_secret=os.environ["CLIENT_SECRET"]
-            )
-            cls._instance = DataverseClient(
-                "https://yourorg.crm.dynamics.com",
-                credential
-            )
-        return cls._instance
+```python
+# dataverse_client.py
+import os
+from azure.identity import ClientSecretCredential
+from PowerPlatform.Dataverse.client import DataverseClient
+
+_client: DataverseClient | None = None
+
+def get_client() -> DataverseClient:
+    """Retorna a instância singleton do DataverseClient (lazy init)."""
+    global _client
+    if _client is None:
+        credential = ClientSecretCredential(
+            tenant_id=os.environ["TENANT_ID"],
+            client_id=os.environ["CLIENT_ID"],
+            client_secret=os.environ["CLIENT_SECRET"]
+        )
+        _client = DataverseClient(
+            "https://yourorg.crm.dynamics.com",
+            credential
+        )
+    return _client
 
 # Usage
-service = DataverseService()
-account = service.get("account", account_id)
+from dataverse_client import get_client
+client = get_client()
+account = client.get("account", account_id)
 ```
+
+### Alternativa: classe wrapper expondo `client`
+
+Se você prefere encapsular em classe (ex: para mocking em tests, ou wrapper com helpers):
+
+```python
+class DataverseService:
+    """Wrapper singleton em volta do DataverseClient."""
+    _instance: "DataverseService | None" = None
+
+    def __new__(cls) -> "DataverseService":
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._init()
+        return cls._instance
+
+    def _init(self) -> None:
+        credential = ClientSecretCredential(
+            tenant_id=os.environ["TENANT_ID"],
+            client_id=os.environ["CLIENT_ID"],
+            client_secret=os.environ["CLIENT_SECRET"]
+        )
+        self.client = DataverseClient(
+            "https://yourorg.crm.dynamics.com",
+            credential
+        )
+
+# Usage — `service` é DataverseService, `service.client` é DataverseClient
+service = DataverseService()
+account = service.client.get("account", account_id)
+```
+
+> **Não retorne `DataverseClient` de `__new__`** — `service = DataverseService()` quebra contrato (tipo retornado não casa com classe). Sempre exponha o client em atributo (`self.client`) ou use factory function (preferred).
 
 Em Azure Function: instancie no module-level (não dentro de `main()`) — reuso entre cold starts da mesma instance.
 
@@ -336,10 +379,16 @@ print(account["statuscode@OData.Community.Display.V1.FormattedValue"])  # "Activ
 # AND / OR / NOT
 filter = "creditlimit gt 50000 and (industrycode eq 1 or industrycode eq 2)"
 
-# Date functions
+# Date functions — Dataverse OData exige timestamp ISO 8601 completo (não só date)
 from datetime import datetime, timezone
-today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-filter = f"createdon ge {today}"
+since = datetime.now(timezone.utc).isoformat(timespec="seconds")  # 2026-04-30T12:00:00+00:00
+filter = f"createdon ge {since}"
+
+# Preferred: usar funções Microsoft.Dynamics.CRM.* (built-in do Dataverse OData)
+# em vez de manipular ISO timestamps manualmente:
+filter = "Microsoft.Dynamics.CRM.LastXDays(PropertyName='createdon',PropertyValue=7)"
+filter = "Microsoft.Dynamics.CRM.Today(PropertyName='createdon')"
+filter = "Microsoft.Dynamics.CRM.OnOrAfter(PropertyName='createdon',PropertyValue='2026-04-30T00:00:00Z')"
 
 # String functions
 filter = "startswith(name, 'Contoso') or contains(name, 'Ltd')"
@@ -347,8 +396,14 @@ filter = "startswith(name, 'Contoso') or contains(name, 'Ltd')"
 # Lookup field — endsuffix _value
 filter = "_primarycontactid_value eq 'contact-guid'"
 
-# In list (multiple values)
-filter = "industrycode in (1, 2, 3)"
+# Múltiplos valores — Dataverse OData NÃO suporta `in` operator com confiabilidade.
+# Use `or` clauses (verboso mas sempre funciona):
+filter = "industrycode eq 1 or industrycode eq 2 or industrycode eq 3"
+
+# Para listas grandes (>10 valores), construa programaticamente:
+codes = [1, 2, 3, 4, 5, 7, 8]
+filter = " or ".join(f"industrycode eq {c}" for c in codes)
+# → "industrycode eq 1 or industrycode eq 2 or industrycode eq 3 or ..."
 ```
 
 ### Expand (related records)
