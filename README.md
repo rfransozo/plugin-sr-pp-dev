@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 20 sub-agentes especializados (incluindo `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven), 52 skills, 23 commands (com `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features` para parallel feature delivery via git worktrees), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (build/lint incluindo `shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, auto-stub de status reports, detecção de TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 20 sub-agentes especializados (incluindo `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven), **56 skills** (4 portadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT — `power-platform-architect`, `logic-apps-wdl-patterns`, `azure-devops-pipelines-patterns`, `declarative-agents-m365`), 23 commands (com `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features` para parallel feature delivery via git worktrees), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (build/lint incluindo `shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, auto-stub de status reports, detecção de TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -57,18 +57,21 @@ Tasks puramente de configuração (`alm`, `pipeline`, `solution`, `tracker-impor
 
 ---
 
-## Skills incluídas (52)
+## Skills incluídas (56)
 
-Agrupadas em 8 categorias:
+Agrupadas em 9 categorias:
 
 - **Orchestration (2)**: pp-delivery-flow, work-tracker-sync-flow
-- **Domain PP/M365/Azure (24)**: powerfx, canvas-apps, model-driven *(expandido: formContext vs pageContext UCI, Async Business Rules, FormXml versioning, sub-grid filtering, Quick Create, Side Pane)*, ribbon, form-scripting, dataverse *(expandido: PreImage/PostImage code patterns)*, **dataverse-elastic-tables** *(novo)*, **dataverse-odata-webapi** *(novo)*, pcf, power-automate *(expandido: Concurrency Control, throttling, singleton/mutex, DLP impact)*, powerbi-dax, fabric, office-scripts, power-pages *(expandido: Web API, Web Templates, External Identity Providers, pac paportal CI/CD)*, copilot-studio, m365-copilot-extensibility, graph-api, teams-integration, **adaptive-cards** *(novo)*, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
+- **Domain PP/M365/Azure (26)**: powerfx, canvas-apps, model-driven, ribbon, form-scripting, dataverse *(expandido: PreImage/PostImage code patterns)*, **dataverse-elastic-tables**, **dataverse-odata-webapi**, pcf, power-automate *(expandido: Concurrency Control, throttling, singleton/mutex, DLP impact)*, **`logic-apps-wdl-patterns`** *(NEW — awesome-copilot)*, powerbi-dax, fabric, office-scripts, power-pages *(expandido: Web API, Web Templates, External Identity Providers, pac paportal CI/CD)*, copilot-studio, m365-copilot-extensibility *(expandido: MCP-based agents — awesome-copilot)*, **`declarative-agents-m365`** *(NEW — awesome-copilot)*, graph-api, teams-integration, adaptive-cards, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
 - **PP-native AI (2)**: ai-builder, ai-prompts
-- **Auth/Security/Compliance (4)**: dataverse-auth, secrets-management, lgpd-data-classification, **power-pages-security** *(novo)*
-- **ALM/Quality (10)**: pp-alm-verification *(expandido: Solution Layering, segmentation, multi-publisher, managed vs unmanaged)*, pp-pipelines, pp-tdd, pp-test-engine, pp-localization, xrmtoolbox, pp-migration, accessibility, pp-monitoring, coe-starter-kit
-- **Governance & Senior cross-cutting (2)**: pp-licensing-cost, **pp-governance-dlp** *(novo)*
+- **Auth/Security/Compliance (4)**: dataverse-auth, secrets-management, lgpd-data-classification, power-pages-security
+- **ALM/Quality (11)**: pp-alm-verification *(expandido: Solution Layering, segmentation, multi-publisher, managed vs unmanaged)*, pp-pipelines, **`azure-devops-pipelines-patterns`** *(NEW — awesome-copilot)*, pp-tdd, pp-test-engine, pp-localization, xrmtoolbox, pp-migration, accessibility, pp-monitoring, coe-starter-kit
+- **Governance & Senior cross-cutting (2)**: pp-licensing-cost, pp-governance-dlp
+- **Architecture (1)**: **`power-platform-architect`** *(NEW — awesome-copilot)* — 5-fase architectural decision flow + Mermaid diagrams + component catalog
 - **Trackers (4)**: azure-devops, microsoft-planner, jira, github-projects
 - **Browser & Continuous Improvement (3)**: browser-automation, microsoft-learn-research, pp-knowledge-curation
+
+> Skills marcadas **NEW — awesome-copilot** foram portadas de [github/awesome-copilot](https://github.com/github/awesome-copilot) (MIT license, atribuição preservada no frontmatter `origin:` de cada SKILL.md). Skills marcadas **(expandido: ... — awesome-copilot)** preservam o `origin:` original do plugin e declaram a origem do delta via campo `delta:` no frontmatter (ver `m365-copilot-extensibility` como exemplo).
 
 ---
 
