@@ -72,7 +72,7 @@ credential = ClientSecretCredential(
 client = DataverseClient("https://yourorg.crm.dynamics.com", credential)
 ```
 
-> **Hard rule**: client secret de Key Vault via Managed Identity (em Azure Function/Container) ou env var (`AZURE_CLIENT_SECRET`). Nunca em código. Skill `secrets-management-patterns`.
+> **Hard rule**: client secret de Key Vault via Managed Identity (em Azure Function/Container) ou env vars padrão `azure.identity` (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` — esse trio também é detectado automaticamente por `DefaultAzureCredential` para fallback). Nunca em código. Skill `secrets-management-patterns`.
 
 ### Certificate
 
@@ -114,19 +114,23 @@ def fetch_account(account_id):
 ```python
 # dataverse_client.py
 import os
+from typing import Optional
 from azure.identity import ClientSecretCredential
 from PowerPlatform.Dataverse.client import DataverseClient
 
-_client: DataverseClient | None = None
+# Optional[X] em vez de "X | None" para compat Python 3.9
+_client: Optional[DataverseClient] = None
 
 def get_client() -> DataverseClient:
     """Retorna a instância singleton do DataverseClient (lazy init)."""
     global _client
     if _client is None:
+        # Env vars seguem o padrão do azure.identity (AZURE_TENANT_ID/AZURE_CLIENT_ID/AZURE_CLIENT_SECRET)
+        # Usados também por DefaultAzureCredential para fallback automático
         credential = ClientSecretCredential(
-            tenant_id=os.environ["TENANT_ID"],
-            client_id=os.environ["CLIENT_ID"],
-            client_secret=os.environ["CLIENT_SECRET"]
+            tenant_id=os.environ["AZURE_TENANT_ID"],
+            client_id=os.environ["AZURE_CLIENT_ID"],
+            client_secret=os.environ["AZURE_CLIENT_SECRET"]
         )
         _client = DataverseClient(
             "https://yourorg.crm.dynamics.com",
@@ -157,9 +161,9 @@ class DataverseService:
 
     def _init(self) -> None:
         credential = ClientSecretCredential(
-            tenant_id=os.environ["TENANT_ID"],
-            client_id=os.environ["CLIENT_ID"],
-            client_secret=os.environ["CLIENT_SECRET"]
+            tenant_id=os.environ["AZURE_TENANT_ID"],
+            client_id=os.environ["AZURE_CLIENT_ID"],
+            client_secret=os.environ["AZURE_CLIENT_SECRET"]
         )
         self.client = DataverseClient(
             "https://yourorg.crm.dynamics.com",
