@@ -11,8 +11,8 @@
     {
       "name": "plugin-sr-pp-dev",
       "source": "./",
-      "description": "Plugin Sr PP Dev — 20 agentes especializados (pp-orchestrator, pp-architect, pp-test-engineer test-after/test-first, pp-security-reviewer, pp-pr-preflight, azure-ai-engineer, sharepoint-engineer, copilot-engineer e mais), 56 skills de conhecimento (incluindo 4 portadas do github/awesome-copilot MIT) e 23 commands para o stack completo de Power Platform + M365 + Azure. Intake estruturado de demandas, integração com trackers (ADO/Planner/Jira/GitHub Projects), 3 MCP servers bundled (ADO/Microsoft Learn/Playwright), CLAUDE.md com PR Review Standards, hooks com shellcheck/PSScriptAnalyzer/TDD iteration limit, browser-ops para tenants restritivos, continuous improvement via Microsoft Learn watcher. Saída em pt-BR.",
-      "version": "1.2.0",
+      "description": "Plugin Sr PP Dev — 21 agentes especializados (pp-orchestrator, pp-architect com WAF 5-pillars, pp-test-engineer test-after/test-first, pp-security-reviewer, pp-pr-preflight, azure-logic-apps-expert, azure-ai-engineer, sharepoint-engineer, copilot-engineer e mais), 57 skills de conhecimento (5 portadas/adaptadas do github/awesome-copilot MIT) e 23 commands para o stack completo de Power Platform + M365 + Azure. Intake estruturado de demandas, integração com trackers (ADO/Planner/Jira/GitHub Projects), 3 MCP servers bundled (ADO/Microsoft Learn/Playwright), CLAUDE.md com PR Review Standards, hooks com shellcheck/PSScriptAnalyzer/TDD iteration limit, browser-ops para tenants restritivos, continuous improvement via Microsoft Learn watcher. Saída em pt-BR.",
+      "version": "1.3.0",
       "author": {
         "name": "Frans Rafael",
         "email": "fransozo.rafael@gmail.com"
