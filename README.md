@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com 20 sub-agentes especializados (incluindo `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven), **56 skills** (4 portadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT — `power-platform-architect`, `logic-apps-wdl-patterns`, `azure-devops-pipelines-patterns`, `declarative-agents-m365`), 23 commands (com `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features` para parallel feature delivery via git worktrees), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (build/lint incluindo `shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, auto-stub de status reports, detecção de TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (incluindo `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven, `azure-logic-apps-expert` para WDL/B2B/integration), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT — `power-platform-architect`, `logic-apps-wdl-patterns`, `azure-devops-pipelines-patterns`, `declarative-agents-m365`, `dataverse-python-sdk`; `pp-architect` enriquecido com WAF 5-pillars methodology), 23 commands (com `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -16,7 +16,7 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 
 ---
 
-## Agentes incluídos (20)
+## Agentes incluídos (21)
 
 | Agente | Modelo | Função |
 |--------|--------|--------|
@@ -40,8 +40,9 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 | **pp-test-engineer** | sonnet | **QA gate independente** com 2 modos: (1) **test-after** (default) invocado AFTER cada executor — verifica coverage, gera tests faltantes (FakeXrmEasy / Jest / Test Engine / Playwright E2E), roda suite, reporta verdict (pass/warning/fail/blocked); (2) **test-first** (opt-in via `task.flags`) invocado BEFORE executor — escreve tests RED primeiro, executor implementa contra tests, agent valida GREEN com cap de 5 iterações. |
 | **pp-security-reviewer** | opus | **Security review cross-cutting**: lê diff (PR ou branch), busca secrets vazados, OWASP Top 10 (especialmente IDOR/BOLA em Power Pages), DLP risks, LGPD/GDPR PII sem classification, plugin FLS bypass, Azure misconfigs (MI ausente, secrets em App Settings claro). Output: findings classificados por CRITICAL/HIGH/MEDIUM/LOW com path:line + remediation. Invocado pelo `/pp-review-pr` ou direto. |
 | **pp-pr-preflight** | sonnet | **Pre-flight LLM reviewer**: simula o Copilot reviewer ANTES do PR ser aberto. Cobre coerência semântica de markdown, fictional refs (`subagent="X"`/skill/MCP que não existe), schema vs uso (enum mismatch), antipatterns do plugin, secrets. Mais profundo que `/pp-validate` (shell-only). Use via `/pp-pr-preflight` antes de `gh pr create`. |
+| **azure-logic-apps-expert** | sonnet | **Logic Apps expert** (portado de [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT): especialista WDL JSON, integration patterns enterprise (Mediator/B2B EDI/Saga/Claim Check), Logic Apps Consumption vs Standard vs ISE, hybrid connectivity (on-prem gateway, VNet), DevOps (ARM/Bicep, CI/CD), error handling avançado (retry policies, dead-letter, circuit breakers), cost optimization. |
 
-**Distribuição:** 4 opus + 15 sonnet + 1 haiku.
+**Distribuição:** 4 opus + 16 sonnet + 1 haiku.
 
 ### Test Gate
 
@@ -57,12 +58,12 @@ Tasks puramente de configuração (`alm`, `pipeline`, `solution`, `tracker-impor
 
 ---
 
-## Skills incluídas (56)
+## Skills incluídas (57)
 
 Agrupadas em 9 categorias:
 
 - **Orchestration (2)**: pp-delivery-flow, work-tracker-sync-flow
-- **Domain PP/M365/Azure (26)**: powerfx, canvas-apps, model-driven, ribbon, form-scripting, dataverse *(expandido: PreImage/PostImage code patterns)*, **dataverse-elastic-tables**, **dataverse-odata-webapi**, pcf, power-automate *(expandido: Concurrency Control, throttling, singleton/mutex, DLP impact)*, **`logic-apps-wdl-patterns`** *(NEW — awesome-copilot)*, powerbi-dax, fabric, office-scripts, power-pages *(expandido: Web API, Web Templates, External Identity Providers, pac paportal CI/CD)*, copilot-studio, m365-copilot-extensibility *(expandido: MCP-based agents — awesome-copilot)*, **`declarative-agents-m365`** *(NEW — awesome-copilot)*, graph-api, teams-integration, adaptive-cards, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
+- **Domain PP/M365/Azure (27)**: powerfx, canvas-apps, model-driven, ribbon, form-scripting, dataverse *(expandido: PreImage/PostImage code patterns)*, **dataverse-elastic-tables**, **dataverse-odata-webapi**, **`dataverse-python-sdk`** *(NEW — awesome-copilot, port condensado dos 2 instructions Dataverse Python)*, pcf, power-automate *(expandido: Concurrency Control, throttling, singleton/mutex, DLP impact)*, **`logic-apps-wdl-patterns`** *(awesome-copilot)*, powerbi-dax, fabric, office-scripts, power-pages *(expandido: Web API, Web Templates, External Identity Providers, pac paportal CI/CD)*, copilot-studio, m365-copilot-extensibility *(expandido: MCP-based agents — awesome-copilot)*, **`declarative-agents-m365`** *(awesome-copilot)*, graph-api, teams-integration, adaptive-cards, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
 - **PP-native AI (2)**: ai-builder, ai-prompts
 - **Auth/Security/Compliance (4)**: dataverse-auth, secrets-management, lgpd-data-classification, power-pages-security
 - **ALM/Quality (11)**: pp-alm-verification *(expandido: Solution Layering, segmentation, multi-publisher, managed vs unmanaged)*, pp-pipelines, **`azure-devops-pipelines-patterns`** *(NEW — awesome-copilot)*, pp-tdd, pp-test-engine, pp-localization, xrmtoolbox, pp-migration, accessibility, pp-monitoring, coe-starter-kit
