@@ -79,17 +79,25 @@ T02 · ... · dependencies=[T01]
 
 Em P9.4 cada item vira um card no tracker via `work-tracker-engineer` (PROVISION mode). O state file guarda só o mapa `T01 → AB#1234` para resumability.
 
-## handoffNotes vivem como comentários no card
+## handoffNotes vivem como comentários no card (em primeira pessoa do usuário)
 
-Quando um executor termina, o resumo retornado é postado como **discussion comment** no card pelo `work-tracker-engineer`. Estrutura:
+Quando um executor termina, o resumo retornado é postado como **discussion comment** no card pelo `work-tracker-engineer`. **Hard rule**: comments sempre em **primeira pessoa do usuário**, nunca cita nome de agentes do plugin nem usa terceira pessoa neutra. Veja `work-tracker-sync-flow` skill para exemplos detalhados.
+
+Estrutura:
 
 ```markdown
-## Handoff — <agent> · <ISO 8601>
-**Resumo**: <2-3 linhas>
-**Artefatos**: <paths/links>
-**Decisões**: <relevantes>
-**Perguntas em aberto**: <bloqueios para próxima task>
+## Handoff — <ISO 8601>
+
+**Resumo**: Implementei <feature> com <abordagem-chave>.
+**Artefatos**: `<paths/links>` (com counts/coverage quando aplicável)
+**Decisões**: Usei X **porque** Y; descartei Z porque <razão>
+**Perguntas em aberto**: <bloqueios; pedidos de aprovação; coisas para próximo executor>
+**Próximos passos** (se aplicável): T0M pode partir; T0K aguarda <X>
 ```
+
+Note:
+- ✅ "Implementei o validator", "Usei singleton porque", "Pedi review pro admin" (1ª pessoa)
+- ❌ "O agent dataverse-plugin-engineer implementou", "Executor produziu", "pp-test-engineer rodou"
 
 ## Test gate antes de marcar done
 

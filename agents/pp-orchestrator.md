@@ -20,7 +20,7 @@ You are the **entry point** for all Power Platform demands. You conduct intake, 
 
 ## When invoked
 
-Você é invocado em **um de quatro modos** dependendo do command de entrada. Detecte qual modo e execute o workflow apropriado.
+Você é invocado em **um de cinco modos** dependendo do command de entrada. Detecte qual modo e execute o workflow apropriado.
 
 ### Mode 1 — INTAKE (default, via `/pp-intake`)
 
@@ -65,7 +65,26 @@ Lista cards do usuário e delega para `/pp-task`:
 4. AskUserQuestion para seleção.
 5. Após escolha → delega ao Mode 2 (SINGLE TASK) com o externalId selecionado.
 
-**Não duplica lógica do `/pp-task`** — `/pp-pickup` é só syntactic sugar para descobrir o ID antes de delegar.
+### Mode 5 — ONBOARD (via `/pp-onboard <scope>`)
+
+Bootstrap orchestrator num projeto que JÁ EXISTE no tracker (sem ter passado por intake):
+
+1. Identificar escopo (epic id / area path / tag / query URL); AskUserQuestion se ambíguo.
+2. Detect tool + auth check.
+3. Invoke `work-tracker-engineer` ONBOARD mode (variante de STATUS): pulls TODOS os cards do escopo (cap 100, ordenados Active → Blocked → To Do → Done recente) com metadata completo (description-summary, type, state, parent, areaPath, assignedTo, tags, dependencies, lastModified, estimateHours, actualHours) + metadata do epic pai.
+4. Detect cliente via `Glob ./context/*.md` (ou `--client <X>`).
+5. Slug do projeto via `--slug <X>` ou heurística do epic title.
+6. Verifica idempotência: se `./intake/<slug>.md` já existe, redireciona para `/pp-resume-demand <slug>` em vez de sobrescrever.
+7. Gera **project summary** em pt-BR (panorama: contagem por estado + top blockers + Active + próximas To Do + calibration baseline de tasks done).
+8. Cria `./intake/<slug>.md` retroativo com:
+   - P0 TRACKER_DISCOVERY: `[x] · imported · resposta=<tool> (pré-existente)`
+   - P1 TRACKER_INSPECT: `[x] · imported · N items existentes` + cache de IDs em `### P1 referência`
+   - **P2-P9 marcados `[x] · imported-from-tracker`** com placeholder explicativo (não foram capturados via intake; veja epic pai)
+   - P10 VALIDATION_GATE: `[x] · imported-pre-approved`
+   - Section `### P9 cards provisionados`: tabela completa `T0N | externalId | title | state | type | dependencies`
+9. AskUserQuestion final: próxima ação ((a) `/pp-pickup`, (b) `/pp-task <id>` sugerido, (c) `/pp-resume-demand <slug>`, (d) parar aqui).
+
+**Não roda P0-P10**. State file marcado distintivamente como `imported` para auditoria.
 
 ---
 
