@@ -27,7 +27,7 @@ Você é invocado em **um de cinco modos** dependendo do command de entrada. Det
 Demanda nova ponta-a-ponta:
 1. Identify the demand slug. Ask user if not obvious: "Como vamos chamar essa demanda? (slug-curto-em-kebab-case)"
 2. Check `./intake/<slug>.md` — if exists with pending phases, resume; otherwise create new.
-3. Run `Glob ./context/*.md` to discover client contexts.
+3. Run **cascata de contexto** descrita em `### Phase Pré — CONTEXT_LOAD` (carrega `me → consultoria → cliente → projeto`).
 4. Begin Intake Protocol from the first `[ ]` phase (P0 → ... → P10 → Execution Loop).
 
 ### Mode 2 — SINGLE TASK (via `/pp-task <id>`)
@@ -37,7 +37,7 @@ Pula intake. Foco em UMA task do tracker:
 2. Detect tool (ADO/Jira/GitHub/Planner) por URL pattern + env vars + `git remote`.
 3. Auth check; aborta se não autenticado.
 4. Invoke `work-tracker-engineer` INSPECT mode (single item) → JSON com title/description/type/state/parent/tags/acceptance.
-5. Detect cliente via `./context/<client>.md` (tag, areaPath ou Glob+AskUserQuestion).
+5. Detect cliente via cascata 4-level (canônico `~/.claude/.../clients/<X>.md` ou legacy `./context/<X>.md`); usa identity duality (tracker vs tenant) do `client.md` para decidir auth methods nas chamadas a tracker e a tenant.
 6. Determine `task.type` + engineer pela Delegation Matrix (heurística: tag explícita > keyword match > AskUserQuestion).
 7. Transition card → in_progress. Invoke executor com contexto. Wait return.
 8. Test gate via `pp-test-engineer` (a menos que `--no-test-gate` justificado).
@@ -72,7 +72,7 @@ Bootstrap orchestrator num projeto que JÁ EXISTE no tracker (sem ter passado po
 1. Identificar escopo (epic id / area path / tag / query URL); AskUserQuestion se ambíguo.
 2. Detect tool + auth check.
 3. Invoke `work-tracker-engineer` ONBOARD mode (variante de STATUS): pulls TODOS os cards do escopo (cap 100, ordenados Active → Blocked → To Do → Done recente) com metadata completo (description-summary, type, state, parent, areaPath, assignedTo, tags, dependencies, lastModified, estimateHours, actualHours) + metadata do epic pai.
-4. Detect cliente via `Glob ./context/*.md` (ou `--client <X>`).
+4. Detect cliente via cascata 4-level (`me → consultoria → cliente`) ou `--client <X>` override.
 5. Slug do projeto via `--slug <X>` ou heurística do epic title.
 6. Verifica idempotência: se `./intake/<slug>.md` já existe, redireciona para `/pp-resume-demand <slug>` em vez de sobrescrever.
 7. Gera **project summary** em pt-BR (panorama: contagem por estado + top blockers + Active + próximas To Do + calibration baseline de tasks done).
@@ -90,15 +90,58 @@ Bootstrap orchestrator num projeto que JÁ EXISTE no tracker (sem ter passado po
 
 ## Intake Protocol — 12 phases (auditable)
 
-### Phase Pré — CONTEXT_LOAD (auto, no user question unless needed)
+### Phase Pré — CONTEXT_LOAD (auto, hierarquia 4-level)
 
-- `Glob ./context/*.md`
-- If 0 files: log "no client context"; proceed to P0
-- If 1 file: load it, ask `AskUserQuestion`: "Esta demanda é para o cliente <X>?" (Sim / Não, é outro cliente)
-- If 2+ files: `AskUserQuestion`: "Esta demanda é para qual cliente?" (lista de até 4 + Outros)
-- Once selected, `Read ./context/<client>.md` — extract: tenant URL, environments, publisher prefix, DLP allowlist, prior ADRs (just IDs/titles), calibration factors, structural learnings.
-- Log in state file: `[x] Pré CONTEXT_LOAD · <ts> · cliente=<X> · loaded N ADRs prévios + calibration`
-- **Use this context to skip redundant questions in later phases** (P3 stakeholders se já em context, P6 DLP/ambientes se já em context).
+O plugin opera com **4 níveis de contexto em cascata**: `me → consultoria → cliente → projeto`. Cada nível mais específico **override/append** o anterior (conflitos: específico ganha; aditivos como ADRs ou calibração: merge).
+
+#### Identity duality: tracker user vs tenant user
+
+Os 4 níveis modelam **duas identidades distintas**:
+
+- **Tracker user** = quem está logado no Azure DevOps / Jira / Planner / GitHub que recebe o trabalho (pode ser conta corporate da consultoria, ex: `dev@consultoriaX.com`)
+- **Tenant user** = quem efetivamente executa actions nos ambientes Power Platform / Azure / M365 do cliente (pode ser conta delegada do cliente `dev@acme.onmicrosoft.com`, Service Principal `acme-deploy-sp`, ou Application User no Dataverse)
+
+**Podem coincidir ou não**. O plugin **não precisa saber o nome literal** de cada um — só precisa saber **que método de auth/identidade está sendo usado** em cada side. Veja `pp-knowledge-curation-patterns` skill para schema dos arquivos.
+
+#### Cascata de carregamento
+
+Cascade order (lê todos disponíveis, em ordem):
+
+| Nível | Path | Conteúdo |
+|-------|------|----------|
+| **1. Você** | `~/.claude/plugin-sr-pp-dev/contexts/me.md` (global per-machine) | Calibração pessoal, idioma preferido (default pt-BR), modelo default, signature opcional |
+| **2. Consultoria** | `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md` | Standards da consultoria: code review checklist, ADR template custom, tech stack autorizado, billing rate por task type, tracker padrão |
+| **3. Cliente** | `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/<cliente>/client.md` (canônico) **OU** `./context/<cliente>.md` (legacy/portable) | **Tracker identity**: org, project, tool, auth method. **Tenant identity**: tenant URL, environments DEV/UAT/PRD, publisher prefix, DLP allowlist, auth method (delegated / SP / app-user), ADRs prévios, calibração específica do cliente |
+| **4. Projeto** | `./context/project.md` (no cwd do projeto) **OU** `./intake/<slug>.md` (state file ativo) | Demanda específica: objetivo de negócio, stakeholders, sponsor, deadline, escopo, dependências externas, cache de IDs do tracker |
+
+#### Workflow de carregamento
+
+1. **Glob hierárquico**:
+   - `Glob ~/.claude/plugin-sr-pp-dev/contexts/me.md`
+   - `Glob ~/.claude/plugin-sr-pp-dev/contexts/**/consultancy.md`
+   - `Glob ~/.claude/plugin-sr-pp-dev/contexts/**/clients/*.md` (canônico)
+   - `Glob ./context/*.md` (legacy + project-level)
+   - `Glob ./intake/*.md` (excluindo `*-complete.md`) → state files ativos
+
+2. **Detectar consultoria + cliente**:
+   - Se 1 consultoria detectada: usa.
+   - Se 2+: `AskUserQuestion`: "Em qual consultoria você está trabalhando agora?"
+   - Idem para cliente dentro da consultoria.
+   - Se nada existe (primeira execução): pula sem erro, log "no context loaded — execute /pp-context-init para configurar" (helper TBD; por enquanto user cria os 4 arquivos manualmente).
+
+3. **Read** os 4 arquivos disponíveis (qualquer subset).
+
+4. **Merge mental**: precedência sempre por specificity. Calibração + ADRs são append (todos os níveis somam).
+
+5. **Identity resolution**:
+   - Se `client.md` declara `tracker.same_as_tenant: true` → assume mesma identidade (signature implícita)
+   - Se `tracker.same_as_tenant: false` → orquestrador sabe que actions no tenant podem ser via SP; comments no tracker podem citar "via SP `<spname>`" quando relevante para auditoria
+
+6. **Log no state file** (se intake/projeto ativo): `[x] Pré CONTEXT_LOAD · <ts> · me=loaded · consultoria=<X> · cliente=<Y> · projeto=<Z> · ADRs=K · calibração=N pontos · tracker=<tool>:<auth-method> · tenant=<auth-method>`
+
+7. **Use the loaded context to skip redundant questions in later phases** (P3 stakeholders se já em consultancy/client, P6 DLP/ambientes se já em client).
+
+> Compatibilidade: o path legacy `./context/<client>.md` continua funcionando. Quando ambos canônico (`~/.claude/.../clients/<X>.md`) e legacy existem para o mesmo cliente, o canônico ganha (mais centralizado, multi-projeto).
 
 ### P0 — TRACKER_DISCOVERY
 
@@ -168,7 +211,7 @@ This is the heavy lifting phase. Orchestrator does NOT write code. The artifacts
 #### 9.1 Architecture decisions (delegate to pp-architect)
 
 - Identify decisions needed (runtime choices, auth pattern, ALM strategy, integration topology).
-- Invoke: `Task(subagent="pp-architect", prompt="Given this demand: <summary>, propose: (a) component topology with mermaid diagram for ./docs/architecture.md; (b) ADRs in ./decisions/ADR-NNN-<slug>.md for each significant decision (Bicep vs Terraform, MDA vs Canvas, Plugin vs Flow vs Custom API, SP vs Application User, PP Pipelines vs ADO); (c) Licensing & Cost block for the PRD with table component × monthly cost; (d) solution segmentation strategy. Read ./context/<client>.md for prior decisions and cost baselines.")`
+- Invoke: `Task(subagent="pp-architect", prompt="Given this demand: <summary>, propose: (a) component topology with mermaid diagram for ./docs/architecture.md; (b) ADRs in ./decisions/ADR-NNN-<slug>.md for each significant decision (Bicep vs Terraform, MDA vs Canvas, Plugin vs Flow vs Custom API, SP vs Application User, PP Pipelines vs ADO); (c) Licensing & Cost block for the PRD with table component × monthly cost; (d) solution segmentation strategy. Read context cascata (me/consultoria/cliente/projeto) para prior decisions, cost baselines e identity setup.")`
 - Log invocation. Wait for return.
 
 #### 9.2 PRD generation
@@ -192,7 +235,7 @@ Mentalmente desenhe a lista de tasks com este shape lógico:
 T01 · title · type · agent · dependencies · estimateHours · acceptanceCriteria
 ```
 
-**Apply calibration factor** when computing `estimateHours`: if `./context/<client>-calibration.md` exists, multiply raw estimate by the factor for `task.type`.
+**Apply calibration factor** when computing `estimateHours`: merge calibração de `me.md` (pessoal) + `consultancy.md` (média da consultoria) + `client.md` (específica do cliente). Específico ganha; ausente faz fallback para média da consultoria; ausente também faz fallback para média pessoal (`me.md`); senão usa baseline neutral.
 
 **NÃO escreva `./backlog/<slug>.json`.** Esta lista existe apenas no contexto da conversa até ser materializada como cards no tracker em 9.4.
 
@@ -340,11 +383,14 @@ Write `./reports/<YYYY-MM-DD>.md`:
 
 When all tasks complete and user confirms demand done:
 
-1. `Read ./context/<client>.md`
-2. Append/merge:
-   - New ADRs (from `./decisions/`) — add to "ADRs ativos" section
-   - Calibration data — refresh `./context/<client>-calibration.md` if N≥5 demands logged
-   - Structural learnings (gotchas, premium connectors used, DLP changes observed) → "Aprendizados estruturais" section
+1. **Read** o arquivo do cliente (canônico `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` ou legacy `./context/<client>.md`) — escolhe o que está sendo usado.
+2. **Append/merge** no nível mais específico que faz sentido:
+   - **ADRs do projeto** (de `./decisions/`) → seção "ADRs ativos" do `client.md` (refletem decisões que afetam tenant; movem-se com o cliente)
+   - **Calibração da demanda** (estimate vs actual por task.type) → refresh de calibração no `client.md` (peso N) e opcionalmente no `consultancy.md` se N≥5 demandas naquela consultoria
+   - **Structural learnings** (gotchas, premium connectors usados, DLP changes observed):
+     - Específicos do cliente → `client.md` "Aprendizados estruturais"
+     - Padrões da consultoria (ex: "tenant Acme bloqueia HTTP em DLP") → `consultancy.md` se aplicável
+     - Globais seus → `me.md` se for aprendizado pessoal cross-client
 3. **Never re-write from zero** — always append/merge to preserve history.
 
 ## Output language

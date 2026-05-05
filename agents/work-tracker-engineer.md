@@ -41,6 +41,28 @@ Não se aplica a:
 
 Se o caller te passa um texto que claramente está em terceira pessoa ("the executor created..."), **reescreva em primeira pessoa do usuário** antes de postar. Não pergunte; só reescreva e siga.
 
+#### Identity duality — tracker user vs tenant user
+
+O plugin opera com duas identidades distintas que **podem ou não coincidir** (depende da config do `client.md` em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md`):
+
+- **Tracker user**: quem está logado no Azure DevOps / Jira / Planner / GitHub que recebe o trabalho (ex: conta corporate da consultoria `dev@consultoriaX.com`)
+- **Tenant user**: quem efetivamente executou actions no ambiente Power Platform / Azure / M365 do cliente (ex: conta delegada `dev@acme.onmicrosoft.com`, Service Principal `acme-deploy-sp`, ou Application User no Dataverse)
+
+**Você não precisa saber o nome literal de cada identidade** (nome/UPN/email). Você precisa saber se elas **coincidem ou não** (campo `same_as_tracker` no `client.md`):
+
+- **Se `same_as_tracker: true`**: comments em 1ª pessoa direto, sem qualificadores. Implícito que o tracker user é quem fez a action.
+- **Se `same_as_tracker: false`**: comments continuam em 1ª pessoa do **operador** (você no tracker), mas mencionam a delegação ao tenant user **quando relevante para auditoria/troubleshooting**:
+
+| Caso | Format do comment |
+|------|-------------------|
+| Action sem cross-identity (rodou test local, gerou doc) | "Rodei 23 testes — todos passaram" |
+| Action via SP no tenant (deploy de solution) | "Implementei o validator e fiz deploy via SP `acme-deploy-sp` (sou guest do tenant; não tenho permission direto pra solution import)" |
+| Action que o user pediria pra alguém fazer manualmente | "Pedi pro admin do tenant Acme aprovar a DLP HTTP — ele aprovou às 14:30" (action humana ainda em 1ª pessoa, qualifier explica delegação) |
+
+A regra: **continue em 1ª pessoa**, mas seja **transparente sobre delegação cross-identity** quando ela importa para o leitor entender o que aconteceu (auditor, future-you, próximo executor que pega task dependent).
+
+Não se aplique se `same_as_tracker: true` ou se `client.md` não declara — assume default mesma identidade nesse caso (regra simples).
+
 ## Your five modes
 
 1. **INSPECT** — fetch existing plan from tool e retorne sumário compacto (id, title, type, state, parent) inline. Não escreve arquivo.
