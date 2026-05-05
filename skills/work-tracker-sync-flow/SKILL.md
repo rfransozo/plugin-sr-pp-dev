@@ -62,15 +62,98 @@ patch_card(external_id, state=desired_state)  # sempre dispara write
 
 ### 4. handoffNotes vivem como comentários no card
 
-Não em JSON paralelo. Quando um executor termina, o orchestrator pega o resumo retornado e pede ao `work-tracker-engineer` para postar como comentário discussion no card. Estrutura recomendada:
+Não em JSON paralelo. Quando um executor termina, o orchestrator pega o resumo retornado e pede ao `work-tracker-engineer` para postar como comentário discussion no card.
+
+### 5. Comments em PRIMEIRA PESSOA do usuário (sempre)
+
+**Hard rule**: o plugin trabalha **no lugar do usuário** — todo comment posted no tracker é em primeira pessoa do usuário, como se ele mesmo estivesse comentando. **Nunca cite agentes do plugin pelo nome** (`pp-test-engineer`, `dataverse-plugin-engineer`, etc.) e **nunca use terceira pessoa neutra** ("o executor", "o agent fez").
+
+| ❌ Errado (terceira pessoa / cita agente) | ✅ Correto (primeira pessoa do usuário) |
+|------|-----|
+| "O agent dataverse-plugin-engineer implementou AccountValidator" | "Implementei o AccountValidator" |
+| "Executor produziu canvas form com validação delegada" | "Adicionei o canvas form de cadastro de visita com validação delegada" |
+| "pp-test-engineer rodou 23 testes; verdict=pass; coverage=87%" | "Rodei 23 testes — todos passaram (coverage 87%)" |
+| "O agent resolveu o bloqueio via aprovação" | "Resolvi o bloqueio: pedi signoff do admin do tenant na DLP, ele aprovou às 14:30" |
+| "AskUserQuestion confirmou abordagem com retry exponencial" | "Confirmei com o usuário a abordagem com retry exponencial" |
+
+Tom: profissional, direto, **primeira pessoa do usuário**. Cite **decisões técnicas** (não só "fiz X" — diga "fiz X **porque** Y") e **artefatos** (paths/links concretos). Como se você fosse o dev sênior reportando pro PM.
+
+### Estrutura recomendada de handoff comment
 
 ```markdown
-## Handoff — <agent> · <ISO 8601>
+## Handoff — <ISO 8601>
 
-**Resumo**: <2-3 linhas>
-**Artefatos**: src/Plugins/AccountValidator.cs, tests/AccountValidatorTests.cs
-**Decisões**: usei Service Provider singleton, sem retry interno (deixei pro caller)
-**Perguntas em aberto**: connection reference do SP precisa de aprovação DLP
+**Resumo**: Implementei <feature/task title> com <abordagem-chave>.
+**Artefatos**:
+- `src/Plugins/AccountValidator.cs`
+- `tests/AccountValidatorTests.cs` (5 tests, coverage 87%)
+**Decisões**:
+- Usei Service Provider singleton porque <razão>
+- Sem retry interno (deixei pro caller — <razão>)
+**Perguntas em aberto**:
+- Connection reference do SP precisa de aprovação DLP — pedi review pro admin
+**Próximos passos** (se T0N tem dependents):
+- T0M (PCF integration) pode partir; T0K (Power Automate flow) precisa que o DLP saia primeiro
+```
+
+Note como o handoff:
+- Não menciona o nome do agente que executou (`dataverse-plugin-engineer`)
+- Usa "Implementei", "Usei", "Pedi review" (1ª pessoa)
+- Cita decisões técnicas com razão
+- Lista artefatos com paths
+
+### Test report em comment separado
+
+Quando `pp-test-engineer` (test gate) produz report, o orchestrator pede pro `work-tracker-engineer` postar **comment separado** (não junto com o handoff acima):
+
+```markdown
+## Test report — <ISO 8601>
+
+Rodei o test gate:
+- ✅ 23 testes passaram (5 novos cobrindo edge cases que faltavam)
+- ✅ Coverage 87% no AccountValidator (era 0%)
+- ✅ FakeXrmEasy patterns aplicados: PreImage delta, exception path, validation
+- ⚠️ Coverage no helper `CreditLogic.cs` ficou em 71% — abaixo do threshold 80%
+- Verdict: warning. Aceitei e segui (helper é low-risk, será refactored em T08)
+
+Artefatos:
+- `tests/Plugins/AccountValidatorTests.cs` (new, +127 lines)
+- `tests/output/test-results.trx` (publicado no run de pipeline)
+- `coverage/coverage.cobertura.xml`
+```
+
+### Status update intermediário
+
+Para tasks que demoram >1 sessão, post de status na transição parcial:
+
+```markdown
+## Status update — <ISO 8601>
+
+Trabalhando no <task>:
+- ✅ Schema do plugin step registrado
+- ✅ Testes happy path implementados
+- 🟡 Em curso: tests para PreImage delta (2 cenários cobertos, faltam 3)
+- ⏭️ Próximo: validation against null creditLimit
+```
+
+### Blocker note
+
+Quando travado, document explicitamente:
+
+```markdown
+## Bloqueio — <ISO 8601>
+
+Travei em <task>: o <X> que esperava não está disponível porque <Y>.
+
+**Tentei**:
+- <abordagem 1> → falhou com <erro>
+- <abordagem 2> → não funcionou porque <razão>
+
+**Preciso**:
+- <ação X do user/admin> para destravar
+- OU mudança de approach (ver ADR-NNN se aplicável)
+
+**Impacto**: bloqueia T0M e T0K (downstream).
 ```
 
 Próximo executor que pegar uma task dependente lê o comentário do card pai/predecessor para entender o contexto — não consulta arquivo local.
@@ -159,20 +242,32 @@ Antes de provision: query por idempotency key. Se existe, atualiza em vez de cri
 | Microsoft Planner | `mgc auth login --scopes "Tasks.ReadWrite Group.Read.All"` | (token via mgc) |
 | GitHub Projects | `gh auth login` com escopos `project, repo` | (gerenciado pelo gh) |
 
-## Close-out comment template
+## Close-out comment template (postado no card pai/epic via `/pp-tracker-sync --final`)
+
+Sempre **primeira pessoa do usuário**:
 
 ```markdown
 ## Sessão encerrada — <date>
 
 **Demanda**: <slug>
-**Tasks concluídas**: K/N (links: T01, T03, T05)
-**Em andamento**: T07 (50% — falta integrar PCF)
-**Bloqueios**: T08 (aguardando aprovação DLP)
 
-**Próxima sessão**: continua T07 + começa T09.
+**Concluí**: K/N tasks (T01, T03, T05)
+- T01: Modelei a tabela visit no Dataverse com Form Security Profile em creditlimit
+- T03: Implementei o plugin AccountValidator com testes (87% coverage)
+- T05: Adicionei o canvas form de cadastro
 
-📄 Status report completo: ./reports/<date>.md
+**Em andamento**:
+- T07 (50%): Faltou integrar o PCF widget — paro pra continuar amanhã
+
+**Bloqueado**:
+- T08: Estou aguardando aprovação DLP do tenant (mandei email pro admin às 14h, sem resposta ainda)
+
+**Próxima sessão**: continuo T07 e começo T09 (PCF integration tests). Se o admin aprovar a DLP até lá, destravo T08 também.
+
+📄 Status report completo: `./reports/<date>.md`
 ```
+
+Note: comment é seu (do usuário) reportando trabalho do dia. Não é "a session ended with K/N tasks done by the agent".
 
 ## Error handling
 
