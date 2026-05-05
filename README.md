@@ -204,6 +204,7 @@ O plugin opera com **4 níveis em cascata**: `me → consultoria → cliente →
 │       └── <cliente-Y>.md
 │
 └── <consultoria-B>/
+    ├── consultancy.md                           # padrões da consultoria-B (sempre presente quando há cliente nela)
     └── clients/
         └── <cliente-Z>.md
 

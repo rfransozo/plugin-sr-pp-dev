@@ -53,8 +53,8 @@ O plugin opera com duas identidades distintas que **podem ou não coincidir** (d
 - **Se `same_as_tracker: true`**: comments em 1ª pessoa direto, sem qualificadores. Implícito que o tracker user é quem fez a action.
 - **Se `same_as_tracker: false`**: comments continuam em 1ª pessoa do **operador** (você no tracker), mas mencionam a delegação ao tenant user **quando relevante para auditoria/troubleshooting**:
 
-| Caso | Format do comment |
-|------|-------------------|
+| Caso | Formato do comentário |
+|------|-----------------------|
 | Action sem cross-identity (rodou test local, gerou doc) | "Rodei 23 testes — todos passaram" |
 | Action via SP no tenant (deploy de solution) | "Implementei o validator e fiz deploy via SP `acme-deploy-sp` (sou guest do tenant; não tenho permission direto pra solution import)" |
 | Action que o user pediria pra alguém fazer manualmente | "Pedi pro admin do tenant Acme aprovar a DLP HTTP — ele aprovou às 14:30" (action humana ainda em 1ª pessoa, qualifier explica delegação) |

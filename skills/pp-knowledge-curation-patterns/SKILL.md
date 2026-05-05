@@ -118,7 +118,9 @@ Path `./context/<client>.md` (legacy, no projeto) **continua funcionando**. Quan
 - (padrões repetidos — ex: "tenants regulados sempre exigem MI + KV reference")
 ```
 
-### Nível 3: `client.md` (com identity duality)
+### Nível 3: `<cliente>.md` — arquivo do cliente (com identity duality)
+
+> Localização canônica: `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` (nome do arquivo é o slug do cliente, ex: `acme.md`). Legacy compat: `./context/<cliente>.md` no working dir do projeto.
 
 ```markdown
 # Cliente <Acme>

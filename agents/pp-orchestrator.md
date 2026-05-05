@@ -111,7 +111,7 @@ Cascade order (lê todos disponíveis, em ordem):
 |-------|------|----------|
 | **1. Você** | `~/.claude/plugin-sr-pp-dev/contexts/me.md` (global per-machine) | Calibração pessoal, idioma preferido (default pt-BR), modelo default, signature opcional |
 | **2. Consultoria** | `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md` | Standards da consultoria: code review checklist, ADR template custom, tech stack autorizado, billing rate por task type, tracker padrão |
-| **3. Cliente** | `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/<cliente>/client.md` (canônico) **OU** `./context/<cliente>.md` (legacy/portable) | **Tracker identity**: org, project, tool, auth method. **Tenant identity**: tenant URL, environments DEV/UAT/PRD, publisher prefix, DLP allowlist, auth method (delegated / SP / app-user), ADRs prévios, calibração específica do cliente |
+| **3. Cliente** | `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` (canônico) **OU** `./context/<cliente>.md` (legacy/portable) | **Tracker identity**: org, project, tool, auth method. **Tenant identity**: tenant URL, environments DEV/UAT/PRD, publisher prefix, DLP allowlist, auth method (delegated / SP / app-user), ADRs prévios, calibração específica do cliente |
 | **4. Projeto** | `./context/project.md` (no cwd do projeto) **OU** `./intake/<slug>.md` (state file ativo) | Demanda específica: objetivo de negócio, stakeholders, sponsor, deadline, escopo, dependências externas, cache de IDs do tracker |
 
 #### Workflow de carregamento
@@ -127,15 +127,16 @@ Cascade order (lê todos disponíveis, em ordem):
    - Se 1 consultoria detectada: usa.
    - Se 2+: `AskUserQuestion`: "Em qual consultoria você está trabalhando agora?"
    - Idem para cliente dentro da consultoria.
-   - Se nada existe (primeira execução): pula sem erro, log "no context loaded — execute /pp-context-init para configurar" (helper TBD; por enquanto user cria os 4 arquivos manualmente).
+   - Se nada existe (primeira execução): pula sem erro, log "no context loaded — crie manualmente `~/.claude/plugin-sr-pp-dev/contexts/me.md`, depois `<consultoria>/consultancy.md` e `<consultoria>/clients/<cliente>.md` conforme schema em `pp-knowledge-curation-patterns` skill".
 
 3. **Read** os 4 arquivos disponíveis (qualquer subset).
+   - Para o glob `./context/*.md` (legacy + project-level), **filtre**: ignore `project.md` (nível 4) e qualquer arquivo com sufixo `-changes.md` / `-calibration.md` / `learn-cache.md` / `me.md`. Apenas arquivos restantes são candidatos a `<cliente>.md` legacy.
 
 4. **Merge mental**: precedência sempre por specificity. Calibração + ADRs são append (todos os níveis somam).
 
-5. **Identity resolution**:
-   - Se `client.md` declara `tracker.same_as_tenant: true` → assume mesma identidade (signature implícita)
-   - Se `tracker.same_as_tenant: false` → orquestrador sabe que actions no tenant podem ser via SP; comments no tracker podem citar "via SP `<spname>`" quando relevante para auditoria
+5. **Identity resolution** (chave canônica `same_as_tracker` no `<cliente>.md` — ver schema em `pp-knowledge-curation-patterns`):
+   - Se `<cliente>.md` declara `same_as_tracker: true` → assume mesma identidade (signature implícita)
+   - Se `same_as_tracker: false` → orquestrador sabe que actions no tenant podem ser via SP / Application User / conta delegada; comments no tracker podem citar "via SP `<spname>`" quando relevante para auditoria
 
 6. **Log no state file** (se intake/projeto ativo): `[x] Pré CONTEXT_LOAD · <ts> · me=loaded · consultoria=<X> · cliente=<Y> · projeto=<Z> · ADRs=K · calibração=N pontos · tracker=<tool>:<auth-method> · tenant=<auth-method>`
 
