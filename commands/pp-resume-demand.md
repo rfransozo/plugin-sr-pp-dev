@@ -38,7 +38,9 @@ Lê também:
 
 ### Step 3 — Pull current state from tracker
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=tag 'demanda:<slug>'. Retorne contagem por estado + lista de tasks com (externalId, title, state, lastModified). Distinto: filter to cards efetivamente desta demanda (use a tag `demanda:<slug>` ou parent epic).")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=tag 'demanda:<slug>'. Retorne contagem por estado + lista de tasks com (externalId, title, state, lastModified, type, dependencies). Para ADO, dependencies = Predecessor links via System.LinkTypes.Dependency-Reverse; para Jira, issue links blocks/is-blocked-by; para GH Projects, sub-issue/linked refs. Distinto: filter to cards efetivamente desta demanda (use a tag `demanda:<slug>` ou parent epic).")`
+
+> Importante: `dependencies` precisam vir no return do STATUS para o TopologicalSort do Step 4 funcionar. Se a tool retornar links via segunda chamada (caso de Planner que não tem nativo), o `work-tracker-engineer` faz INSPECT por item com depth=1 para popular dependencies antes de retornar.
 
 Tracker é fonte única — não confiar no cache de IDs do state file para `state` (cache só serve para mapping T0N → externalId).
 

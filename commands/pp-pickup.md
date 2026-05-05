@@ -1,6 +1,6 @@
 ---
 description: Lista cards atribuídos ao usuário no tracker (Azure DevOps / Planner / Jira / GitHub Projects) com state Active/To Do, deixa escolher um e delega via /pp-task. Útil para sessões "qual a próxima coisa?" sem ter ID em mãos.
-argument-hint: [--tool <ado|planner|jira|github>] [--state <active|todo|all>] [--top N]
+argument-hint: [--tool <ado|planner|jira|github>] [--state <active|todo|blocked|open|all>] [--top N]
 ---
 
 # /pp-pickup
@@ -22,15 +22,17 @@ Auth check abort acionável se não autenticado.
 
 ### Step 2 — Identificar usuário
 
-Identidade do user no tracker:
-- ADO: `mcp__ado__core_get_identity_ids` (ou `az account show` para email)
-- GitHub: `mcp__github__get_me`
-- Jira: `JIRA_EMAIL` env
-- Planner: `mgc me get`
+**Delegação preferred**: passe a tarefa de identificação para o `work-tracker-engineer` no prompt do MY_QUEUE (Step 3) — ele já tem estratégia MCP-first + CLI fallback por tool. Não tente identificar diretamente aqui.
+
+Caso precise resolver identidade antes (ex: para mensagem de UX), as fontes por tool com fallback são:
+- **ADO**: `mcp__ado__core_get_identity_ids` se MCP disponível; senão `az account show` (email do tenant logado).
+- **GitHub**: GitHub MCP **NÃO é bundled** neste plugin (só host-injection). Fallback canônico: `gh api user --jq .login` (CLI). Se `mcp__github__get_me` estiver disponível por host-injection, use; senão CLI.
+- **Jira**: env `JIRA_EMAIL` ou `jira-cli me`.
+- **Planner**: `mgc me get`.
 
 ### Step 3 — Query "minha fila"
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="MY_QUEUE mode (subset de STATUS): tool=<tool>, user=<identity>. Filtre cards onde assignedTo=user AND state IN [<state-filter>]. Default state-filter: 'Active', 'To Do', 'Doing', 'Pending' (excluir done/closed/resolved). Retorne lista (max <top> items) com (externalId, title, state, type, parent, areaPath, lastModified, hasBlocked).")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="MY_QUEUE mode (subset de STATUS): tool=<tool>. Resolve identidade do user (MCP-first + CLI fallback conforme tool: az account show / gh api user / JIRA_EMAIL / mgc me get). Filtre cards onde assignedTo=user AND state IN [<state-filter>]. Default state-filter: 'Active', 'To Do', 'Doing', 'Pending', 'Blocked' (excluir done/closed/resolved). Retorne lista (max <top> items) com (externalId, title, state, type, parent, areaPath, lastModified, isBlocked, blockedReason).")`
 
 ### Step 4 — Apresentar fila
 
@@ -81,7 +83,7 @@ Após escolha, invoca o fluxo do `/pp-task <externalId>` (Step 4 onwards do `/pp
 ## Flags
 
 - `--tool <ado|planner|jira|github>` — força a ferramenta. Útil em multi-tracker setups.
-- `--state <active|todo|all>` — filtro de state. Default: `active+todo` (excluding done/closed). Use `all` para incluir blocked + recently done.
+- `--state <active|todo|blocked|open|all>` — filtro de state. **Default `open`** = `Active` + `To Do` + `Doing` + `Pending` + `Blocked` (excluindo done/closed/resolved). `active` = só Active/Doing. `todo` = só To Do/Pending. `blocked` = só blocked (útil para resolver bloqueios em batch). `all` inclui done recentes para retrospectiva.
 - `--top N` — limita quantos cards mostrar (default 10). Use `--top 30` se sua fila é grande.
 
 ## Examples

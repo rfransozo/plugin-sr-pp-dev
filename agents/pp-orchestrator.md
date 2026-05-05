@@ -59,8 +59,8 @@ Continua execução de demanda já aprovada:
 ### Mode 4 — PICKUP (via `/pp-pickup`)
 
 Lista cards do usuário e delega para `/pp-task`:
-1. Detect tool + identifica user no tracker (`mcp__ado__core_get_identity_ids` / `mcp__github__get_me` / `JIRA_EMAIL` / `mgc me get`).
-2. Invoke `work-tracker-engineer` MY_QUEUE mode com filter `assignedTo=user AND state IN [Active, To Do, Blocked]`, capped em `--top N` (default 10).
+1. Detect tool. **Identidade do user é resolvida pelo `work-tracker-engineer`** (MCP-first + CLI fallback por tool — não tente resolver no orchestrator). Para referência, fontes canônicas: ADO `mcp__ado__core_get_identity_ids` ou `az account show`; GitHub `mcp__github__get_me` se host-injected, senão `gh api user --jq .login` (GitHub MCP **não é bundled** no plugin); Jira `JIRA_EMAIL` env ou `jira-cli me`; Planner `mgc me get`.
+2. Invoke `work-tracker-engineer` MY_QUEUE mode com filter `assignedTo=user AND state IN [Active, To Do, Doing, Pending, Blocked]`, capped em `--top N` (default 10).
 3. Apresenta lista ordenada (Active → Blocked → To Do).
 4. AskUserQuestion para seleção.
 5. Após escolha → delega ao Mode 2 (SINGLE TASK) com o externalId selecionado.

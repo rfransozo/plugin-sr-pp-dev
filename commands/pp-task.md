@@ -23,12 +23,12 @@ Fluxo do dia-a-dia: "o gerente jogou a issue AB#1234 pra mim, vamos lá". Pula `
 ### Step 1 — Parse do ID
 
 Aceita:
-- ADO: `AB#1234`, `1234` (com `AZURE_DEVOPS_ORG` + `AZURE_DEVOPS_PROJECT` no env), URL completa `https://dev.azure.com/<org>/<project>/_workitems/edit/1234`
+- ADO: URL completa `https://dev.azure.com/<org>/<project>/_workitems/edit/1234` (preferred, sem ambiguidade), `AB#1234` (org/project resolvidos via `AZURE_DEVOPS_ORG` + `git remote get-url origin` se for repo ADO), ou só `1234` (org/project obrigatórios via URL completa OU detecção do remote — caso ambíguo, AskUserQuestion para confirmar org/project)
 - Jira: `ACME-123`, URL `https://acme.atlassian.net/browse/ACME-123`
 - GitHub: `acme/repo#42`, URL `https://github.com/acme/repo/issues/42`
 - Planner: task GUID ou URL
 
-Detecção da ferramenta segue a mesma lógica do `/pp-review-pr` (URL pattern + fallback para `git remote get-url origin` ou env).
+Detecção da ferramenta segue a mesma lógica do `/pp-review-pr` (URL pattern + fallback para `git remote get-url origin` ou env). Para ADO especificamente, **não** assumir env var `AZURE_DEVOPS_PROJECT` (não é convenção do repo) — se org+project não são deriváveis, AskUserQuestion.
 
 ### Step 2 — Auth check
 
