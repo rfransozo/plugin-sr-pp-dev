@@ -45,7 +45,7 @@ if ($intake -and -not (Test-Path $reportPath)) {
 ## Bloqueios
 - (preencher)
 
-## Proximos passos
+## Próximos passos
 - (preencher)
 "@
     Set-Content -Path $reportPath -Value $stub -Encoding UTF8
@@ -76,7 +76,7 @@ if (Test-Path $logDir) {
         $content = Get-Content $intake.FullName -Raw
         if ($content -match 'iteration_count.*[5-9]|iteration_count.*\d{2,}') {
             Write-Warning ('[pp-test-engineer] LIMITE: task com iteration_count >= 5 detectado. ' +
-                           'TDD loop deve parar e pedir intervencao humana — nao invoque executor de novo automaticamente.')
+                           'TDD loop deve parar e pedir intervenção humana — não invoque executor de novo automaticamente.')
         }
     }
 }

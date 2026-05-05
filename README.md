@@ -306,7 +306,7 @@ Tools disponíveis (prefixo `mcp__ado__`): `wit_query_by_wiql`, `wit_get_work_it
 
 Fallback: `az devops` + `curl` com `AZDO_PAT` quando MCP indisponível.
 
-> **Sintoma típico de env var ausente**: `/mcp` mostra `Failed to reconnect to plugin:plugin-sr-pp-dev:ado`, e qualquer command que precise do tracker (`/pp-onboard`, `/pp-pickup`, `/pp-task`) trava sem output ou aborta. Cause: o MCP é spawnado com `npx -y @azure-devops/mcp@latest ${AZURE_DEVOPS_ORG}` — sem a env var, o argumento fica vazio e o processo falha.
+> **Sintoma típico de env var ausente**: `/mcp` mostra `Failed to reconnect to plugin:plugin-sr-pp-dev:ado`, e qualquer command que precise do tracker (`/pp-onboard`, `/pp-pickup`, `/pp-task`) trava sem output ou aborta. Causa: o MCP é spawnado com `npx -y @azure-devops/mcp@latest ${AZURE_DEVOPS_ORG}` — sem a env var, o argumento fica vazio e o processo falha.
 
 > **Nota sobre env vars em plugin `.mcp.json`**: a expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin tem bug conhecido ([anthropics/claude-code#9427](https://github.com/anthropics/claude-code/issues/9427)). Se o método 2 acima não funcionar na sua versão do Claude Code, workaround: copiar o conteúdo de `.mcp.json` para um `.mcp.json` local no projeto (ou em `~/.mcp.json`) substituindo `${AZURE_DEVOPS_ORG}` pelo nome literal da org.
 
