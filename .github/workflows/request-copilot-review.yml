@@ -20,123 +20,149 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const pull_number = context.issue.number;
+            const diag = []; // log linhas pra dump no comment fallback se falhar
 
-            // Handles a tentar, em ordem. O bot Copilot Code Review é
-            // 'copilot-pull-request-reviewer' (com sufixo [bot] no payload de eventos).
-            // Em alguns repos o REST aceita silenciosamente sem efetivar — por isso
-            // verificamos via GET após cada tentativa.
             const handles = [
               'copilot-pull-request-reviewer[bot]',
               'copilot-pull-request-reviewer',
+              'github-copilot[bot]',
+              'github-copilot',
+              'copilot[bot]',
+              'copilot',
               'Copilot',
             ];
 
-            const isCopilot = (login) => login && login.toLowerCase().includes('copilot');
+            const isCopilot = (login) =>
+              login && login.toLowerCase().includes('copilot');
 
-            const checkAssigned = async () => {
+            const dumpReviewers = async (label) => {
               const { data } = await github.rest.pulls.listRequestedReviewers({
                 owner, repo, pull_number,
               });
-              const allLogins = [
-                ...(data.users || []).map(u => u.login),
-                ...(data.bots || []).map(b => b.login),
-              ];
-              core.info(`Reviewers atuais: ${allLogins.join(', ') || '(nenhum)'}`);
-              return allLogins.some(isCopilot);
+              const users = (data.users || []).map(u => u.login);
+              const teams = (data.teams || []).map(t => t.slug);
+              const bots = (data.bots || []).map(b => b.login);
+              const line = `[${label}] users=${JSON.stringify(users)} teams=${JSON.stringify(teams)} bots=${JSON.stringify(bots)}`;
+              diag.push(line);
+              core.info(line);
+              return [...users, ...bots].some(isCopilot);
             };
 
-            // Já está atribuído?
-            if (await checkAssigned()) {
-              core.info('Copilot já está como reviewer; nada a fazer.');
+            // Estado inicial
+            if (await dumpReviewers('initial')) {
+              diag.push('Copilot ja estava como reviewer.');
               core.setOutput('ok', 'true');
+              core.setOutput('diag', diag.join('\n'));
               return;
             }
 
-            // Tenta cada handle via REST + verifica o GET após cada um
+            // REST attempts
             for (const handle of handles) {
-              core.info(`Tentando reviewer handle: ${handle}`);
               try {
                 await github.rest.pulls.requestReviewers({
                   owner, repo, pull_number,
                   reviewers: [handle],
                 });
-                core.info(`POST aceito para '${handle}', verificando atribuição...`);
-                if (await checkAssigned()) {
-                  core.info(`Sucesso: Copilot atribuído via '${handle}'.`);
-                  core.setOutput('ok', 'true');
-                  return;
-                }
-                core.warning(`Handle '${handle}' aceito mas Copilot não apareceu como reviewer.`);
+                diag.push(`REST POST aceito para handle=${JSON.stringify(handle)}`);
               } catch (e) {
-                core.warning(`Falha REST com '${handle}': ${e.message}`);
+                diag.push(`REST POST FALHOU para handle=${JSON.stringify(handle)}: ${e.status || ''} ${e.message}`);
+                continue;
+              }
+              if (await dumpReviewers(`apos-REST-${handle}`)) {
+                diag.push(`SUCESSO via REST handle=${JSON.stringify(handle)}`);
+                core.setOutput('ok', 'true');
+                core.setOutput('diag', diag.join('\n'));
+                return;
               }
             }
 
-            // Fallback: GraphQL com bot ID resolvido dinamicamente
+            // GraphQL: enumera suggestedReviewers do PR + lista mentionableUsers do repo
             try {
-              core.info('Tentando GraphQL requestReviews com Bot ID resolvido dinamicamente...');
-              const prQuery = await github.graphql(`
+              const sug = await github.graphql(`
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
-                    pullRequest(number: $number) { id }
-                  }
-                }
-              `, { owner, repo, number: pull_number });
-              const prId = prQuery.repository.pullRequest.id;
-
-              // Busca o bot via search/lookup. Bots no GraphQL são tipo Bot,
-              // não User. Tentamos via REST GET /users/<login> que retorna
-              // user.id (numeric) — converter pra Node ID requer GraphQL search.
-              const botSearch = await github.graphql(`
-                query {
-                  search(query: "copilot-pull-request-reviewer in:login type:user", type: USER, first: 5) {
-                    nodes {
-                      ... on User { id login }
-                      ... on Bot { id login }
+                    pullRequest(number: $number) {
+                      id
+                      suggestedReviewers {
+                        reviewer { login }
+                      }
                     }
                   }
                 }
-              `);
-              const bot = (botSearch.search.nodes || []).find(n => isCopilot(n.login));
-              if (!bot) {
-                core.warning('Bot Copilot não encontrado via search GraphQL.');
-                core.setOutput('ok', 'false');
-                return;
-              }
-              core.info(`Bot Copilot encontrado: ${bot.login} (id=${bot.id})`);
+              `, { owner, repo, number: pull_number });
+              const sugLogins = (sug.repository.pullRequest.suggestedReviewers || [])
+                .map(s => s.reviewer && s.reviewer.login).filter(Boolean);
+              diag.push(`GraphQL suggestedReviewers logins=${JSON.stringify(sugLogins)}`);
 
-              await github.graphql(`
-                mutation($prId: ID!, $userIds: [ID!]!) {
-                  requestReviews(input: { pullRequestId: $prId, userIds: $userIds }) {
-                    pullRequest { id }
+              // Tenta achar "copilot" em mentionableUsers (paginated)
+              let cursor = null;
+              const matches = [];
+              for (let page = 0; page < 5; page++) {
+                const res = await github.graphql(`
+                  query($owner: String!, $repo: String!, $cursor: String) {
+                    repository(owner: $owner, name: $repo) {
+                      mentionableUsers(first: 100, after: $cursor) {
+                        nodes { __typename login id }
+                        pageInfo { hasNextPage endCursor }
+                      }
+                    }
                   }
+                `, { owner, repo, cursor });
+                const nodes = res.repository.mentionableUsers.nodes || [];
+                for (const n of nodes) {
+                  if (isCopilot(n.login)) matches.push(n);
                 }
-              `, { prId, userIds: [bot.id] });
-
-              if (await checkAssigned()) {
-                core.info('Sucesso: Copilot atribuído via GraphQL.');
-                core.setOutput('ok', 'true');
-                return;
+                if (!res.repository.mentionableUsers.pageInfo.hasNextPage) break;
+                cursor = res.repository.mentionableUsers.pageInfo.endCursor;
               }
-              core.warning('GraphQL não atribuiu Copilot tampouco.');
+              diag.push(`GraphQL mentionableUsers matches=${JSON.stringify(matches)}`);
+
+              // Se achou via mentionableUsers, tenta requestReviews mutation
+              if (matches.length > 0) {
+                const prId = sug.repository.pullRequest.id;
+                try {
+                  await github.graphql(`
+                    mutation($prId: ID!, $userIds: [ID!]!) {
+                      requestReviews(input: { pullRequestId: $prId, userIds: $userIds }) {
+                        pullRequest { id }
+                      }
+                    }
+                  `, { prId, userIds: matches.map(m => m.id) });
+                  diag.push(`GraphQL requestReviews mutation OK`);
+                  if (await dumpReviewers('apos-GraphQL')) {
+                    diag.push('SUCESSO via GraphQL');
+                    core.setOutput('ok', 'true');
+                    core.setOutput('diag', diag.join('\n'));
+                    return;
+                  }
+                } catch (e) {
+                  diag.push(`GraphQL mutation FALHOU: ${e.message}`);
+                }
+              }
             } catch (e) {
-              core.warning(`Falha GraphQL: ${e.message}`);
+              diag.push(`GraphQL exploration FALHOU: ${e.message}`);
             }
 
             core.setOutput('ok', 'false');
+            core.setOutput('diag', diag.join('\n'));
 
-      - name: Comment fallback if request failed
+      - name: Comment fallback with diagnostic
         if: steps.req.outputs.ok != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          DIAG: ${{ steps.req.outputs.diag }}
         run: |
-          gh pr comment "$PR" --repo "$REPO" --body "Workflow \`request-copilot-review\` não conseguiu atribuir Copilot como reviewer (REST + GraphQL falharam ou aceitaram silenciosamente sem efetivar).
-
-          **Verifique:**
-          - Settings → **Code & automation → Code review → Copilot code review** está habilitado neste repo?
-          - O plano GitHub do owner inclui Copilot Pro/Business com code review?
-          - O \`GITHUB_TOKEN\` do workflow tem permissão pra adicionar reviewer especial?
-
-          **Workaround manual:** painel direito do PR → \`Reviewers\` → clique em \`Copilot\`. Logs do run: ver Actions tab."
+          {
+            echo "Workflow \`request-copilot-review\` não conseguiu atribuir Copilot como reviewer."
+            echo
+            echo "**Diagnóstico:**"
+            echo
+            echo '```'
+            printf '%s\n' "$DIAG"
+            echo '```'
+            echo
+            echo "**Workaround manual:** painel direito do PR → \`Reviewers\` → clique em \`Copilot\`."
+          } > /tmp/comment-body.md
+          gh pr comment "$PR" --repo "$REPO" --body-file /tmp/comment-body.md
