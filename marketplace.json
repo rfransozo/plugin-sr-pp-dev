@@ -12,7 +12,7 @@
       "name": "plugin-sr-pp-dev",
       "source": "./",
       "description": "Plugin Sr PP Dev — 21 agentes especializados (pp-orchestrator com 5 entry modes + Delegation Discipline canônica via File Ownership Matrix, pp-architect com WAF 5-pillars, pp-test-engineer test-after/test-first, pp-security-reviewer, pp-pr-preflight, azure-logic-apps-expert e mais), 57 skills e 27 commands para o stack completo Power Platform + M365 + Azure. HIERARQUIA 4-LEVEL DE CONTEXTO (me/consultoria/cliente/projeto) com identity duality (tracker user vs tenant user). DELEGATION DISCIPLINE: hook PreToolUse Edit/Write/MultiEdit classifica file_path por extensão+path (.cs, .py, .bicep, .ps1, .fx.yaml, .tsx PCF, FormXml, .dax, .kql, .ipynb, .osts, manifests Teams/M365, JSON Logic Apps/Power Automate, solution.xml, pipelines YAML, DLP, SPFx/PnP, Copilot Studio) e emite warning nomeando o specialist owner; SessionStart cheat-sheet de delegação. Comments do tracker em PRIMEIRA PESSOA do usuário, 3 MCP servers bundled (ADO/Learn/Playwright), CLAUDE.md com PR Review Standards + Delegation Discipline, hooks shellcheck/PSScriptAnalyzer/TDD iteration limit, browser-ops para tenants restritivos. Saída em pt-BR.",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "author": {
         "name": "Frans Rafael",
         "email": "fransozo.rafael@gmail.com"

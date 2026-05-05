@@ -196,31 +196,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"if ((Test-Path '*.zip') -or (Test-Path 'src/Other/Solution.xml')) { pac solution check --path . 2>&1 | Select-Object -Last 10 }\""
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -Command \"$intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '-complete\\.md$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($intake) { Write-Host ('[pp-tracker] Intake ativa em ' + $intake.Name + ' - rode /pp-tracker-sync --final para close-out + post de resumo no card pai do tracker.') }\""
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -Command \"$date = Get-Date -Format 'yyyy-MM-dd'; $reportPath = './reports/' + $date + '.md'; $intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '-complete\\.md$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($intake -and -not (Test-Path $reportPath)) { if (-not (Test-Path './reports')) { New-Item -ItemType Directory -Path './reports' -Force | Out-Null }; $stub = \\\"# Status - $date`n`n## Demandas ativas`n- $($intake.BaseName) (auto-stub gerado pelo Stop hook; preencha via /pp-status ou pp-orchestrator status report)`n`n## Feito`n- (preencher)`n`n## Em andamento`n- (preencher consultando tracker via STATUS mode)`n`n## Bloqueios`n- (preencher)`n`n## Próximos passos`n- (preencher)`n\\\"; Set-Content -Path $reportPath -Value $stub -Encoding UTF8; Write-Host ('[pp-reports] Stub gerado em ' + $reportPath + ' (preencher).') }\""
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -Command \"$logDir = './tests/output'; if (Test-Path $logDir) { $latestRun = Get-ChildItem $logDir -Recurse -Filter 'test-results*.xml' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($latestRun -and ((Get-Date) - $latestRun.LastWriteTime).TotalMinutes -lt 10) { try { [xml]$results = Get-Content $latestRun.FullName -Raw -ErrorAction Stop; $failed = $results.SelectNodes('//testcase[failure or error]'); if ($failed.Count -gt 0) { Write-Host ('[pp-test-engineer] AVISO: ' + $failed.Count + ' tests falhando em ' + $latestRun.Name + '. Considere modo test-first com iteração capped (max 5) — invoke pp-test-engineer com mode=test-first-green + lista de failing tests para hint estruturado ao executor.') } } catch { } }; $intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '-complete\\.md$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($intake) { $content = Get-Content $intake.FullName -Raw; if ($content -match 'iteration_count.*[5-9]|iteration_count.*\\d{2,}') { Write-Warning '[pp-test-engineer] LIMITE: task com iteration_count >= 5 detectado. TDD loop deve parar e pedir intervenção humana — não invoque executor de novo automaticamente.' } } }\""
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"if ($env:CLAUDE_PLUGIN_ROOT) { $script = Join-Path $env:CLAUDE_PLUGIN_ROOT 'hooks\\stop-checks.ps1'; if (Test-Path $script) { & $script } }\""
           }
         ]
       }
