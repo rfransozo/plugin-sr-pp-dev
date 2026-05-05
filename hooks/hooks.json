@@ -121,6 +121,15 @@
         ]
       },
       {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"if ($env:CLAUDE_PLUGIN_ROOT) { $script = Join-Path $env:CLAUDE_PLUGIN_ROOT 'hooks\\delegation-warn.ps1'; if (Test-Path $script) { & $script } }\""
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
@@ -170,6 +179,14 @@
           {
             "type": "command",
             "command": "powershell -NoProfile -Command \"if (Get-Command pac -ErrorAction SilentlyContinue) { $auth = pac auth list 2>&1 | Out-String; if ($auth -match 'No profiles' -or $LASTEXITCODE -ne 0) { Write-Host '[pp-auth] Nenhum profile pac auth configurado. Rode pac auth create --environment <url> antes de comandos pac/dataverse.' } }\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"Write-Host '[pp-delegation] Cheat-sheet: orchestrator SO delega. Owners por dominio: Canvas/MDA/PowerPages -> power-apps-engineer | PCF -> pcf-engineer | Plugin/CWA/CustomAPI (.cs) -> dataverse-plugin-engineer | Cloud/Desktop Flow -> power-automate-engineer | DAX/PBI -> powerbi-dax-engineer | Fabric/Notebooks/KQL -> fabric-engineer | Bicep/Functions -> azure-integration-engineer | Logic Apps WDL -> azure-logic-apps-expert | AI/Foundry/OpenAI -> azure-ai-engineer | Teams/Graph/AdaptiveCards -> m365-integration-engineer | SPFx/PnP -> sharepoint-engineer | Copilot Studio/DeclarativeAgent -> copilot-engineer | Solution/Pipelines/DLP -> pp-alm-engineer | ADRs -> pp-architect | Tests -> pp-test-engineer | Tracker (sempre) -> work-tracker-engineer.'\""
           }
         ]
       }

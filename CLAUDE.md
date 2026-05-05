@@ -18,6 +18,29 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
   - **Compatibilidade**: legacy `./context/<client>.md` no projeto continua funcionando; canônico ganha em conflito.
 - **Identity duality (tracker user vs tenant user)**: o plugin reconhece que **quem está logado no tracker** (ADO/Jira/etc) pode **não ser** o mesmo que **executa actions no tenant do cliente** (Power Platform / Azure / M365). Pode ser SP, Application User, ou conta delegada. `client.md` declara `same_as_tracker: true|false`. Comments no tracker em 1ª pessoa do **operador** (tracker user); citam delegação cross-identity ("via SP X") só quando relevante para auditoria.
 
+## Delegation Discipline
+
+**Hard rule**: o `pp-orchestrator` (e qualquer agent não-owner) **NUNCA** cria/edita arquivos de domínio. Apenas **delega** via `Task` tool ao specialist correto. **Specialists criam scripts, código, IaC, configs** — sejam `.cs`, `.py`, `.bicep`, `.ps1`, `.tsx` PCF, `.fx.yaml`, JSON de Logic Apps, manifest Teams, `.kql`, etc.
+
+Em sessões longas o LLM tende a **esquecer disso** (instruction decay) e começa a editar direto. Reforços ativos:
+
+1. **Hook `PreToolUse Edit|Write|MultiEdit`** (`hooks/delegation-warn.ps1`) classifica o file_path e emite warning nomeando o specialist correto.
+2. **Hook `SessionStart`** printa cheat-sheet inicial com a matriz top-level.
+3. **Esta seção** + `agents/pp-orchestrator.md` → seção "File ownership matrix" (canônico).
+
+**O orchestrator pode editar SOMENTE**:
+
+- `./intake/<slug>.md` (state files de demanda)
+- `./context/project.md` e `./context/<cliente>.md` (legacy compat)
+- `./reports/<YYYY-MM-DD>.md`
+- `~/.claude/plugin-sr-pp-dev/contexts/**` (config global hierárquica)
+- `./context/proposed-skill-updates/*.md`
+- `./CLAUDE.md` (project-level rules — só com confirmação)
+
+Para **TUDO O MAIS**, consulta a tabela em `pp-orchestrator.md` (File Ownership Matrix) ou `hooks/delegation-warn.ps1` (regex-driven matrix mantida em código).
+
+> Os specialists, por sua vez, são livres para editar arquivos do seu domínio. O hook é informativo (não bloqueia) — sua função é treinar disciplina, não impedir trabalho legítimo.
+
 ## PR Review Standards
 
 Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review pega bug → fix-PR de follow-up". Categorias recorrentes que aparecem:
