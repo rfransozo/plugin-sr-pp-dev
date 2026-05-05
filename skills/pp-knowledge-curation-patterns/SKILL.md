@@ -13,26 +13,193 @@ origin: Plugin Sr PP Dev
 - Sessão completa + observações estruturais → append em observed-changes
 - User aprova skill update → aplicar + log
 
-## Storage layout
+## Storage layout — hierarquia 4-level
+
+O plugin operates com **4 níveis de contexto em cascata**: `me → consultoria → cliente → projeto`. Veja `pp-orchestrator` Phase Pré CONTEXT_LOAD para mecanismo de carregamento.
 
 ```
-./context/                                         # per-projeto/cliente
-├── <client>.md                                    # contexto cliente persistente
-├── <client>-changes.md                            # observed-changes tenant-específicas
-├── <client>-calibration.md                        # calibração estimate vs actual
-├── learn-cache.md                                 # cache learn-watcher per-cliente
-├── error-patterns.md                              # log de error patterns repetidos
-├── proposed-skill-updates/                        # propostas pendentes
-│   ├── copilot-studio-patterns-2026-04-26.md
-│   └── pp-licensing-cost-patterns-2026-04-25.md
-└── applied-updates/                               # propostas aplicadas (arquivo)
-    └── ai-builder-patterns-2026-03-15.md
+~/.claude/plugin-sr-pp-dev/contexts/                   # GLOBAL per-machine (canônico)
+├── me.md                                              # NÍVEL 1: VOCÊ
+│
+├── <consultoria-A>/                                   # NÍVEL 2: CONSULTORIA
+│   ├── consultancy.md
+│   └── clients/
+│       ├── <cliente-X>.md                             # NÍVEL 3: CLIENTE
+│       └── <cliente-Y>.md
+│
+└── <consultoria-B>/
+    ├── consultancy.md
+    └── clients/
+        └── <cliente-Z>.md
 
-~/.claude/plugin-data/sr-pp-dev/                   # global compartilhado
-├── observed-changes.md                            # mudanças MS-globais
-├── learn-cache-index.md                           # índice de pesquisas globais
-└── skill-update-history.md                        # histórico de updates aplicados
+~/.claude/plugin-data/sr-pp-dev/                       # GLOBAL — caches/logs operacionais (não versionados pessoalmente)
+├── observed-changes.md                                # mudanças MS-globais cross-cliente
+├── learn-cache-index.md                               # índice de pesquisas globais learn-watcher
+└── skill-update-history.md                            # histórico de updates aplicados em skills do plugin
+
+C:\dev\<consultoria>\<cliente>\<projeto>\              # PER-PROJETO (working dir)
+├── .mcp.json                                          # config MCP per-projeto (ex: tracker org hardcoded)
+├── context/
+│   ├── project.md                                     # NÍVEL 4: PROJETO (objetivo, stakeholders, scope)
+│   ├── <client>.md                                    # LEGACY (compat) — equivalente ao canônico em ~/.claude/.../clients/
+│   ├── <client>-changes.md                            # observed-changes tenant-específicas
+│   ├── <client>-calibration.md                        # calibração estimate vs actual (legacy; preferred no client.md canônico)
+│   ├── learn-cache.md                                 # cache learn-watcher per-projeto
+│   ├── error-patterns.md                              # log de error patterns repetidos
+│   ├── proposed-skill-updates/                        # propostas pendentes
+│   │   └── copilot-studio-patterns-2026-04-26.md
+│   └── applied-updates/                               # propostas aplicadas (arquivo)
+├── intake/
+│   └── <slug>.md                                      # state file da demanda atual
+├── decisions/
+│   └── ADR-NNN-<slug>.md                              # ADRs do projeto
+├── plans/
+│   └── <slug>.md                                      # PRD
+├── docs/
+│   └── architecture.md                                # diagrama mermaid
+└── reports/
+    └── <YYYY-MM-DD>.md                                # status reports
 ```
+
+### Cascata de leitura
+
+Plugin lê na ordem `me → consultoria → cliente → projeto` em todo entry mode. Conflitos: específico ganha. Aditivos (ADRs, calibração, structural learnings): merge.
+
+### Compatibilidade legacy
+
+Path `./context/<client>.md` (legacy, no projeto) **continua funcionando**. Quando ambos canônico e legacy existem para o mesmo cliente, **canônico ganha** (mais centralizado, multi-projeto). Recomendação: usar canônico em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<X>.md` como source of truth; deixar `./context/<client>.md` apenas se você quer versionar com o repo do projeto.
+
+## Schema dos 4 arquivos de contexto
+
+### Nível 1: `me.md`
+
+```markdown
+# Você (cross-consultoria)
+
+## Calibração pessoal (estimate × actual)
+- dataverse-schema: você é em média +20% sobre baseline
+- pcf: você é -10% (mais rápido que baseline)
+- (atualizado automaticamente após N≥10 demandas)
+
+## Preferências
+- **Idioma**: pt-BR
+- **Modelo default**: opus (o orchestrator pode override por agent)
+- **Saída em PRs**: draft sempre
+
+## Aprendizados pessoais cross-cliente
+- (lições gerais, ex: "sempre validar DLP antes de prometer integração HTTP")
+```
+
+### Nível 2: `consultancy.md`
+
+```markdown
+# Consultoria <Nome>
+
+## Standards
+- **Code review checklist**: <link ou inline>
+- **ADR template**: usa o do plugin OU custom em `<path>`
+- **Tech stack autorizado**:
+  - Power Apps Premium / Power Automate Premium / Dataverse permitido
+  - Azure: Functions, Logic Apps Standard, Bicep AVM, Cosmos DB SQL API
+  - Não-autorizado: <X>, <Y>
+- **Tracker padrão**: Azure DevOps (org default `<consultoria-org>` se nada específico)
+
+## Billing
+- Rate por task.type (USD/h):
+  - dataverse-schema: 150
+  - plugin-cs: 180
+  - pcf: 200
+  - architecture-decision: 250
+
+## Calibração da consultoria
+- (média entre todos clientes; usado como fallback quando client.md não tem)
+
+## Aprendizados estruturais cross-cliente
+- (padrões repetidos — ex: "tenants regulados sempre exigem MI + KV reference")
+```
+
+### Nível 3: `<cliente>.md` — arquivo do cliente (com identity duality)
+
+> Localização canônica: `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` (nome do arquivo é o slug do cliente, ex: `acme.md`). Legacy compat: `./context/<cliente>.md` no working dir do projeto.
+
+```markdown
+# Cliente <Acme>
+
+## Identity duality
+
+### Tracker (quem está logado no sistema de gestão)
+- **Tool**: azure-devops | jira | planner | github-projects
+- **Org/Project**: dev.azure.com/contoso → projeto "PowerPlatform"
+- **Auth method**: az login (Entra ID corporate) | PAT | Service Principal
+- **Identity source**: `mcp__ado__core_get_identity_ids` resolve em runtime (não armazene email/UPN aqui)
+
+### Tenant (quem executa actions nos ambientes do cliente)
+- **Tenant URL**: acme.crm.dynamics.com
+- **Auth method**: delegated (sua conta corporate é guest) | service-principal | application-user
+- **SP details (se aplicável)**: name=`acme-deploy-sp`, app-id em `~/.claude/.../secrets/<sp-config>`, KV ref se houver
+- **Application User no Dataverse**: `acme-deploy-sp` registrado com role System Customizer
+
+### Mesma identidade?
+- `same_as_tracker: true | false`
+  - **true**: assume mesma conta no tracker e no tenant — comments no tracker em 1ª pessoa direto
+  - **false**: tracker é uma conta, tenant é outra (ex: SP) — comments podem citar "via SP `<name>`" quando relevante para auditoria, mas continuam em 1ª pessoa do operador
+
+## Ambientes Power Platform
+- DEV: acme-dev.crm.dynamics.com — solution import permitido
+- UAT: acme-uat.crm.dynamics.com — solution import via pipeline
+- PRD: acme-prd.crm.dynamics.com — solution import via pipeline com approval gate
+
+## Publisher prefix
+- `acme_`
+
+## DLP
+- Business: Dataverse, SharePoint, Outlook, Teams, OneDrive, Office 365 Users
+- Non-business: Twitter, RSS, Notify
+- Blocked: HTTP (sem allowlist), Custom AcmeApi (não aprovado ainda)
+
+## ADRs ativos (de demandas anteriores)
+- ADR-001 — Bicep AVM em vez de Terraform (2026-03-12)
+- ADR-002 — Cosmos DB SQL API para audit log (high-volume)
+- ADR-003 — Cloud Flows com Concurrency Control = 1 para flow X (race condition reportada)
+
+## Calibração específica do cliente
+- pcf: +30% sobre baseline da consultoria (designs do cliente são complexos)
+- dataverse-schema: matches consultancy avg
+
+## Aprendizados estruturais (acumulados)
+- 2026-04-30: tenant bloqueia outbound HTTP exceto allowlist específica
+- 2026-04-15: SP "acme-deploy-sp" não tem permission em Custom API publish; usar conta delegada
+```
+
+### Nível 4: `project.md` (per-projeto)
+
+```markdown
+# Projeto <visitas-obra-acme>
+
+## Objetivo de negócio
+Reduzir 70% retrabalho em relatórios de visita técnica.
+
+## Stakeholders
+- Sponsor: João Silva (Diretor Operações Acme)
+- Users: Equipe de campo (~40 usuários, mobile-first)
+- Consumidores do output: Engenheiros (web/desktop)
+
+## Sponsor + tracker
+- Tracker query: tag `demanda:visitas-obra` no ADO contoso/PowerPlatform
+- Parent epic: AB#100 "Visitas de Obra"
+
+## Deadline / scope cobrado
+- Go-live: 2026-06-15
+- Fora-de-scope: integração com sistema X (fase 2)
+
+## Dependências externas
+- API Acme Trabalhadores (custom connector aprovado em 2026-04-20)
+- DLP signoff pendente para premium connector Y
+```
+
+### Legacy formats (mantidos para compatibilidade)
+
+Os arquivos abaixo continuam suportados quando aparecem em `./context/`:
 
 ## File formats
 

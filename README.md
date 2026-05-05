@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / **onboard**, `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven, `azure-logic-apps-expert` para WDL/B2B/integration), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` enriquecido com WAF 5-pillars methodology), **27 commands** (`/pp-intake` demanda nova, `/pp-task <id>` single card, `/pp-resume-demand <slug>` continuar projeto, `/pp-pickup` escolher da fila, `/pp-onboard <scope>` bootstrap em projeto pré-existente no tracker, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards, **`work-tracker-engineer` posta comments no tracker em PRIMEIRA PESSOA do usuário** (não cita nome de agentes; o plugin trabalha no lugar do usuário), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake` demanda nova, `/pp-task <id>` single card, `/pp-resume-demand <slug>` continuar, `/pp-pickup` fila, `/pp-onboard <scope>` projeto pré-existente, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto` em cascata, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user — podem ser SP, Application User, conta delegada ou coincidir), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário** (cita delegação cross-identity "via SP X" quando relevante para auditoria), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -183,6 +183,66 @@ cd C:\dev\plugin-sr-pp-dev
 - Se um futuro update do Claude Code resetar a junction, basta rodar `.\scripts\dev-install.ps1` de novo.
 - Windows-only (junction + PowerShell).
 - Caso o repo se torne público no futuro, `npm install -g <tarball-url>` passa a funcionar como alternativa (e os comandos `pp-dev-link` / `pp-dev-unlink` ficam disponíveis globalmente via npm bin shims).
+
+---
+
+## Hierarquia 4-level de contexto (multi-consultoria, multi-cliente)
+
+O plugin opera com **4 níveis em cascata**: `me → consultoria → cliente → projeto`. Permite trabalhar com múltiplas consultorias e clientes na mesma máquina sem mistura de contexto.
+
+### Estrutura
+
+```
+~/.claude/plugin-sr-pp-dev/contexts/             # GLOBAL per-machine (canônico)
+├── me.md                                        # NÍVEL 1: VOCÊ
+│   # idioma, modelo default, calibração pessoal cross-cliente
+│
+├── <consultoria-A>/                             # NÍVEL 2: CONSULTORIA
+│   ├── consultancy.md                           # standards, ADR template, billing rate
+│   └── clients/
+│       ├── <cliente-X>.md                       # NÍVEL 3: CLIENTE (canônico)
+│       └── <cliente-Y>.md
+│
+└── <consultoria-B>/
+    ├── consultancy.md                           # padrões da consultoria-B (sempre presente quando há cliente nela)
+    └── clients/
+        └── <cliente-Z>.md
+
+C:\dev\<consultoria>\<cliente>\<projeto>\        # PER-PROJETO (working dir)
+├── .mcp.json                                    # config MCP per-projeto (ex: tracker org hardcoded)
+├── context\
+│   ├── project.md                               # NÍVEL 4: PROJETO
+│   └── <client>.md                              # LEGACY (compat) — equivalente ao canônico
+├── intake\<slug>.md                             # state file da demanda
+├── decisions\ADR-NNN-*.md
+└── reports\<YYYY-MM-DD>.md
+```
+
+### Identity duality (tracker user vs tenant user)
+
+O `client.md` declara **duas identidades distintas**:
+
+- **Tracker user** = quem está logado no Azure DevOps / Jira / Planner / GitHub que recebe o trabalho (ex: conta corporate da consultoria)
+- **Tenant user** = quem efetivamente executa actions nos ambientes Power Platform / Azure / M365 do cliente (Service Principal, Application User no Dataverse, ou conta delegada)
+
+Podem coincidir (`same_as_tracker: true`) ou não (`false`). O plugin não precisa do nome literal das identidades — só precisa saber se elas coincidem para decidir o tom dos comments postados:
+
+- Mesma identidade: comments em 1ª pessoa direto
+- Identidades diferentes: comments em 1ª pessoa do operador, citando delegação cross-identity quando relevante (ex: "Implementei o validator e fiz deploy via SP `acme-deploy-sp`")
+
+Veja skill `pp-knowledge-curation-patterns` para schema completo dos 4 arquivos.
+
+### Cascata de carregamento
+
+Plugin carrega em ordem `me → consultoria → cliente → projeto`. Específico ganha em conflitos. Aditivos (ADRs, calibração, learnings) são merged.
+
+### Compatibilidade legacy
+
+Path `./context/<client>.md` no projeto continua funcionando. Quando ambos canônico (`~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<X>.md`) e legacy existem para o mesmo cliente, **canônico ganha**.
+
+### Multi-cliente per-MCP-server
+
+Combine com `.mcp.json` per-projeto (ex: `AZURE_DEVOPS_ORG=acme` hardcoded em `C:\dev\consultoriaX\acme\portal\.mcp.json`) para isolar tracker org por cliente.
 
 ---
 

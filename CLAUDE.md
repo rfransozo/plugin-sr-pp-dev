@@ -10,6 +10,13 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 - **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
 - **Multi-machine dev**: `git clone` + Windows directory junction é o approach oficial. Não usar npm registry (repo é privado).
 - **`work-tracker-engineer` é o único agent que toca tracker** — outros agents nunca chamam `az boards`, `mcp__ado__wit_*`, `gh project` etc. Hard rule.
+- **Hierarquia 4-level de contexto**: o plugin opera com cascata `me → consultoria → cliente → projeto`:
+  - `~/.claude/plugin-sr-pp-dev/contexts/me.md` (você, cross-consultoria — calibração pessoal, idioma)
+  - `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md` (standards da empresa)
+  - `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` (canônico — tenant + DLP + ADRs + identity duality)
+  - `./context/project.md` ou `./intake/<slug>.md` no working dir (projeto/demanda específica)
+  - **Compatibilidade**: legacy `./context/<client>.md` no projeto continua funcionando; canônico ganha em conflito.
+- **Identity duality (tracker user vs tenant user)**: o plugin reconhece que **quem está logado no tracker** (ADO/Jira/etc) pode **não ser** o mesmo que **executa actions no tenant do cliente** (Power Platform / Azure / M365). Pode ser SP, Application User, ou conta delegada. `client.md` declara `same_as_tracker: true|false`. Comments no tracker em 1ª pessoa do **operador** (tracker user); citam delegação cross-identity ("via SP X") só quando relevante para auditoria.
 
 ## PR Review Standards
 
