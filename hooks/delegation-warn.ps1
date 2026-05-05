@@ -17,9 +17,7 @@ $orchestratorAllowed = @(
     '/context/project\.md$',
     '/context/[^/]+\.md$',
     '/reports/\d{4}-\d{2}-\d{2}\.md$',
-    '/contexts/me\.md$',
-    '/contexts/[^/]+/consultancy\.md$',
-    '/contexts/[^/]+/clients/[^/]+\.md$',
+    '/\.claude/plugin-sr-pp-dev/contexts/',
     '/proposed-skill-updates/[^/]+\.md$',
     '\.claude/plugins?/.+',
     '\.claude-plugin/.+',
@@ -65,15 +63,21 @@ $matrix = @(
     @{ rx = '\.cs$';                                                                   sp = 'dataverse-plugin-engineer'; dm = 'C# (provavelmente Dataverse plugin/CustomAPI; se for Azure Function → azure-integration-engineer)' }
     @{ rx = '\.py$';                                                                   sp = 'azure-integration-engineer'; dm = 'Python (azure-integration-engineer / dataverse-plugin-engineer / fabric-engineer / azure-ai-engineer conforme contexto)' }
     @{ rx = '\.tsx?$';                                                                  sp = 'pcf-engineer';              dm = 'TypeScript (provavelmente PCF; se for SPFx → sharepoint-engineer; se for Teams app → m365-integration-engineer)' }
-    @{ rx = '\.json$';                                                                  sp = '<contexto>';                dm = 'JSON genérico — classifique pelo path antes de editar (orchestrator nunca edita JSON de domínio direto)' }
+    @{ rx = '\.json$';                                                                  sp = $null;                       dm = 'JSON genérico — classifique pelo path/contexto antes de editar e delegue ao specialist correto da matriz' }
 )
 
 foreach ($entry in $matrix) {
     if ($np -match $entry.rx) {
         $leaf = Split-Path $p -Leaf
-        $msg = '[pp-delegation] Arquivo de dominio: ' + $leaf + ' -> owner: ' + $entry.sp + ' (' + $entry.dm + '). ' +
-               'Se voce e o orchestrator (ou outro agent nao-owner), DELEGUE via Task tool ao ' + $entry.sp + '. ' +
-               'Se voce JA e o ' + $entry.sp + ', ignore este aviso.'
+        if ($entry.sp) {
+            $msg = '[pp-delegation] Arquivo de dominio: ' + $leaf + ' -> owner: ' + $entry.sp + ' (' + $entry.dm + '). ' +
+                   'Se voce e o orchestrator (ou outro agent nao-owner), DELEGUE via Task tool ao ' + $entry.sp + '. ' +
+                   'Se voce JA e o ' + $entry.sp + ', ignore este aviso.'
+        } else {
+            $msg = '[pp-delegation] Arquivo possivelmente de dominio: ' + $leaf + ' (' + $entry.dm + '). ' +
+                   'Se voce e o orchestrator, identifique o owner pelo path/contexto e DELEGUE via Task tool. ' +
+                   'Se voce e um specialist editando arquivo do seu dominio, ignore.'
+        }
         Write-Warning $msg
         break
     }

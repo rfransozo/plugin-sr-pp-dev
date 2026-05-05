@@ -125,7 +125,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$script = if ($env:CLAUDE_PLUGIN_ROOT) { Join-Path $env:CLAUDE_PLUGIN_ROOT 'hooks\\delegation-warn.ps1' } else { (Get-ChildItem -Path (Join-Path $HOME '.claude\\plugins\\cache') -Recurse -Filter 'delegation-warn.ps1' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }; if ($script -and (Test-Path $script)) { & $script }\""
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"if ($env:CLAUDE_PLUGIN_ROOT) { $script = Join-Path $env:CLAUDE_PLUGIN_ROOT 'hooks\\delegation-warn.ps1'; if (Test-Path $script) { & $script } }\""
           }
         ]
       },
