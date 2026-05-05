@@ -1,7 +1,7 @@
 {
   "name": "plugin-sr-pp-dev",
   "version": "1.7.0",
-  "description": "Senior Microsoft Power Platform developer plugin for Claude Code — 21 agentes (pp-orchestrator com 5 entry modes + Delegation Discipline canônica), 57 skills, 27 commands, 3 MCP servers (ADO/Learn/Playwright), CLAUDE.md com PR Review Standards + Delegation Discipline, hierarquia 4-level de contexto com identity duality, hook PreToolUse Edit/Write/MultiEdit que classifica file_path por extensão+path e nomeia o specialist owner (mitiga decay de delegação em sessões longas), GH Actions request-copilot-review (auto-add Copilot reviewer em todo PR aberto), hooks de workflow incluindo shellcheck, PSScriptAnalyzer e TDD iteration limit. Saída em pt-BR.",
+  "description": "Senior Microsoft Power Platform developer plugin for Claude Code — 21 agentes (pp-orchestrator com 5 entry modes + Delegation Discipline canônica), 57 skills, 27 commands, 3 MCP servers (ADO/Learn/Playwright), CLAUDE.md com PR Review Standards + Delegation Discipline, hierarquia 4-level de contexto com identity duality, hook PreToolUse Edit/Write/MultiEdit que classifica file_path por extensão+path e nomeia o specialist owner (mitiga decay de delegação em sessões longas), hooks de workflow incluindo shellcheck, PSScriptAnalyzer e TDD iteration limit. Saída em pt-BR.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rfransozo/plugin-sr-pp-dev.git"
