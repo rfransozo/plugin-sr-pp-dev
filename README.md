@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (incluindo `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven, `azure-logic-apps-expert` para WDL/B2B/integration), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT — `power-platform-architect`, `logic-apps-wdl-patterns`, `azure-devops-pipelines-patterns`, `declarative-agents-m365`, `dataverse-python-sdk`; `pp-architect` enriquecido com WAF 5-pillars methodology), 23 commands (com `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com 4 entry modes: intake / single-task / resume-demand / pickup, `pp-test-engineer` test-after/test-first, `pp-security-reviewer` cross-cutting, `pp-pr-preflight` LLM-driven, `azure-logic-apps-expert` para WDL/B2B/integration), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` enriquecido com WAF 5-pillars methodology), **26 commands** (`/pp-intake` demanda nova, `/pp-task <id>` single card, `/pp-resume-demand <slug>` continuar projeto, `/pp-pickup` escolher da fila, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, TDD iteration limit, lembrete de review pós `gh pr create`). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -76,12 +76,22 @@ Agrupadas em 9 categorias:
 
 ---
 
-## Commands (23)
+## Commands (26)
+
+### Entry points (4 modos diferentes de iniciar trabalho)
+
+| Command | Quando usar |
+|---------|-------------|
+| `/pp-intake` | **Demanda nova** ponta-a-ponta — 12 fases auditáveis (P0 TRACKER_DISCOVERY → ... → P10 VALIDATION_GATE); flag `--resume <demanda>` retoma intake interrompida |
+| `/pp-task <id>` | **NEW**: single card do tracker — pula intake completo, fetch via MCP, contextualiza, delega ao engineer correto, test gate, sync close-out. Aceita ID puro (`AB#1234`, `ACME-456`) ou URL completa |
+| `/pp-resume-demand <slug>` | **NEW**: continuar demanda **já aprovada** (P10 OK em sessão anterior) — lista tasks pendentes do tracker, AskUserQuestion, executa próximas; flag `--max-tasks N` (default 3) |
+| `/pp-pickup` | **NEW**: lista cards Active/To Do atribuídos a você no tracker (cap default 10), AskUserQuestion para escolher → delega ao `/pp-task <id>`. Flags `--tool`, `--state`, `--top` |
+| `/pp-intake-status` | Imprime estado atual da intake em curso |
+
+### Code review
 
 | Command | Ação |
 |---------|------|
-| `/pp-intake` | Inicia intake de demanda (12 fases auditáveis); flag `--resume <demanda>` retoma |
-| `/pp-intake-status` | Imprime estado atual da intake em curso |
 | `/pp-review <path>` | Triage local por extensão → delega ao engineer correto |
 | `/pp-review-pr <pr-url \| #N \| N>` | Review end-to-end de PR remota (GitHub ou ADO). Lê diff via MCP, despacha engineers + pp-security-reviewer em paralelo, posta consolidação como comment(s) de volta no PR. Flags: `--no-security`, `--inline`. |
 | `/pp-validate` | Pre-PR self-check shell-only. Roda `shellcheck`, `PSScriptAnalyzer`, valida refs de agent/skill/MCP, JSON parseable, BOM em PS1, ausência de `./backlog/*.json`, counts coerentes. Flags `--strict` (exit 1 em finding) e `--json`. |
