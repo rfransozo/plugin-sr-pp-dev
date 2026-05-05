@@ -25,7 +25,7 @@ Caso típico: você herdou um projeto que já está totalmente lançado no Azure
 `<scope>` aceita:
 
 - **Epic ID** (ADO `AB#100`, Jira `ACME-1`, GH issue) → usa o epic como root, pulls children/linked
-- **Area path** (`Acme/Visitas/Obra`) → ADO query por areaPath
+- **Area path** (`Acme\Visitas\Obra` — backslash literal, ADO matcha string exata) → ADO query por areaPath
 - **Tag** (`demanda:visitas-obra`) → ADO/Jira query por tag/label
 - **Query/board URL** → executa query como source-of-truth
 - **Project name + filter** → Jira project ACME + JQL custom
@@ -110,9 +110,29 @@ Grava `./intake/<slug>.md` com a estrutura padrão do `pp-orchestrator`, mas:
 - P0 TRACKER_DISCOVERY: marcado `[x] · imported · resposta=<tool> (pré-existente)`
 - P1 TRACKER_INSPECT: marcado `[x] · imported · org=X project=Y · N items existentes` + cache de IDs em `### P1 referência`
 - **P2 a P9 marcados `[x] · imported-from-tracker`** com placeholder explicativo: "Demanda pré-existente; objetivo/stakeholders/inputs/outputs/constraints/acceptance/artefatos não foram capturados via intake estruturada. Veja epic pai no tracker para o contexto original."
-- P10 VALIDATION_GATE: `[x] · imported-pre-approved · <ts>` (assume que o fato de já estar no tracker = aprovado)
+- **P10 VALIDATION_GATE: `[x] · Aprovar (imported-pre-approved) · <ts>`** — formato dual com `Aprovar` literal **garante compatibilidade com o validator do `/pp-resume-demand`** (que checa P10 = "Aprovar"). O sufixo `(imported-pre-approved)` preserva audit trail de que a aprovação veio via onboarding e não via P10 GATE explícito do `/pp-intake`.
 
 Section `### P9 cards provisionados`: tabela `T0N | externalId | title | state | type | dependencies` com todos os cards retornados.
+
+**Section `### Onboard scope` (NOVO — específico para demandas onboarded)**: persiste o filtro original usado no Step 3 para que `/pp-resume-demand <slug>` saiba como re-pesquisar os cards. Sem isso, demandas onboarded por areaPath/tag/query não são recuperáveis (cards não têm tag `demanda:<slug>` automaticamente — onboarding não modifica os cards existentes para evitar intrusão).
+
+```markdown
+### Onboard scope
+
+**Tipo**: epic | areaPath | tag | query
+**Valor**: <conteúdo>
+**Tracker**: <tool>
+**Org/Project**: <X>/<Y>
+**Onboarded em**: <ISO 8601>
+
+# Exemplos:
+# - epic: AB#100 (parent epic ID — re-fetch via children/linked)
+# - areaPath: Acme\Visitas\Obra (re-query: System.AreaPath under this path)
+# - tag: demanda:visitas-obra (re-query: tag exists)
+# - query: <ADO query GUID> ou <Jira JQL string>
+```
+
+`/pp-resume-demand` lê esta seção e usa o `Tipo + Valor` como filter no STATUS mode (em vez de assumir tag-based default). Para demandas criadas via `/pp-intake` (não-onboarded), a seção não existe e o validator usa o default `tag:demanda:<slug>`.
 
 Section `Auditoria`: log inicial `<ts> · /pp-onboard executado · imported N cards de <scope>`.
 

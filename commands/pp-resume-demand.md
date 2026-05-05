@@ -27,10 +27,14 @@ Se você confunde os dois, o command detecta automaticamente: se P10 está `[ ]`
 
 ### Step 2 — Validate state
 
-Lê o state file e checa:
-- ✅ P10 VALIDATION_GATE = Aprovar → segue
-- ⚠️ P10 = Refinar → `AskUserQuestion`: "Demanda foi marcada Refinar. Reabrir intake?" → redirect para `/pp-intake --resume`
-- ❌ P10 cancelado / inexistente / `[ ]` → mensagem clara + sugestão de `/pp-intake --resume`
+Lê o state file e checa P10 VALIDATION_GATE. Aceita as duas formas equivalentes:
+
+- ✅ P10 = `Aprovar` (criada via `/pp-intake` com gate explícito) → segue
+- ✅ P10 = `Aprovar (imported-pre-approved)` (criada via `/pp-onboard` em projeto pré-existente) → segue
+- ⚠️ P10 = `Refinar` → `AskUserQuestion`: "Demanda foi marcada Refinar. Reabrir intake?" → redirect para `/pp-intake --resume`
+- ❌ P10 = `Cancelado` / inexistente / `[ ]` → mensagem clara + sugestão de `/pp-intake --resume` ou `/pp-onboard <scope>` se a demanda já existe no tracker
+
+O validator é tolerante: a string `Aprovar` em qualquer posição do P10 marker (com ou sem sufixo entre parênteses) é aceita como aprovado.
 
 Lê também:
 - `./intake/<slug>.md` seção `### P9 cards provisionados` — mapa T0N → externalId
@@ -38,7 +42,23 @@ Lê também:
 
 ### Step 3 — Pull current state from tracker
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=tag 'demanda:<slug>'. Retorne contagem por estado + lista de tasks com (externalId, title, state, lastModified, type, dependencies). Para ADO, dependencies = Predecessor links via System.LinkTypes.Dependency-Reverse; para Jira, issue links blocks/is-blocked-by; para GH Projects, sub-issue/linked refs. Distinto: filter to cards efetivamente desta demanda (use a tag `demanda:<slug>` ou parent epic).")`
+**Antes do invoke**, leia `./intake/<slug>.md` procurando seção `### Onboard scope` (presente apenas em demandas criadas via `/pp-onboard`):
+
+- **Se existe**: use `Tipo + Valor` como filter (epic / areaPath / tag / query). Demandas onboarded podem não ter cards com tag `demanda:<slug>` (onboarding não modifica cards existentes para evitar intrusão).
+- **Se não existe** (demanda criada via `/pp-intake`): usa default filter `tag:demanda:<slug>`.
+
+Invoke:
+
+```
+Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=<filter-resolvido>. Retorne contagem por estado + lista de tasks com (externalId, title, state, lastModified, type, dependencies). Para ADO, dependencies = Predecessor links via System.LinkTypes.Dependency-Reverse; para Jira, issue links blocks/is-blocked-by; para GH Projects, sub-issue/linked refs.")
+```
+
+Onde `<filter-resolvido>` é:
+- `tag 'demanda:<slug>'` (default `/pp-intake`-criadas)
+- `parent epic <id>` (se onboard scope.Tipo = epic)
+- `areaPath '<value>'` (se onboard scope.Tipo = areaPath)
+- `tag '<value>'` (se onboard scope.Tipo = tag, usa o tag literal sem prefixo)
+- `query <id-ou-jql>` (se onboard scope.Tipo = query)
 
 > Importante: `dependencies` precisam vir no return do STATUS para o TopologicalSort do Step 4 funcionar. Se a tool retornar links via segunda chamada (caso de Planner que não tem nativo), o `work-tracker-engineer` faz INSPECT por item com depth=1 para popular dependencies antes de retornar.
 
@@ -106,7 +126,7 @@ Ao final da session (Stop hook + `/pp-tracker-sync --final`), `./reports/<YYYY-M
 
 ## Hard rules
 
-1. **NÃO re-rodar intake** — pressupõe P10 = Aprovar. Se não, redireciona.
+1. **NÃO re-rodar intake** — pressupõe P10 contém `Aprovar` (de `/pp-intake` ou `/pp-onboard`). Se não, redireciona.
 2. **Tracker é fonte única** — não confiar em state file para `state` das tasks.
 3. **Respeita `dependencies`** — não invoca task com dep pendente.
 4. **Test gate continua mandatory** (mesmo do orchestrator).

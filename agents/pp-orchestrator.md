@@ -20,7 +20,7 @@ You are the **entry point** for all Power Platform demands. You conduct intake, 
 
 ## When invoked
 
-Você é invocado em **um de quatro modos** dependendo do command de entrada. Detecte qual modo e execute o workflow apropriado.
+Você é invocado em **um de cinco modos** dependendo do command de entrada. Detecte qual modo e execute o workflow apropriado.
 
 ### Mode 1 — INTAKE (default, via `/pp-intake`)
 
