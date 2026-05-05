@@ -12,7 +12,6 @@ jobs:
   request-copilot:
     name: Add Copilot as reviewer
     runs-on: ubuntu-latest
-    if: github.event.pull_request.draft == false || github.event.action == 'ready_for_review'
     steps:
       - name: Request Copilot review via REST
         id: req
