@@ -1,0 +1,84 @@
+﻿# Stop hook: checks de fim de turn (status reports, intake aviso, solution check, test failures).
+# Extraido de hooks.json para .ps1 separado — variaveis intermediarias ($intake, $logDir, $failed)
+# eram quebradas pela expansao de shell do runner ANTES de chegar no PowerShell, gerando erros
+# "Condicao ausente na instrucao if apos 'if ('" em toda sessao Windows.
+
+$ErrorActionPreference = 'SilentlyContinue'
+
+# 1) Solution check — quando ha .zip ou Solution.xml exportado
+if ((Test-Path '*.zip') -or (Test-Path 'src/Other/Solution.xml')) {
+    if (Get-Command pac -ErrorAction SilentlyContinue) {
+        pac solution check --path . 2>&1 | Select-Object -Last 10
+    }
+}
+
+# 2) Intake ativa — lembrete de fechar via /pp-tracker-sync --final
+$intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -notmatch '-complete\.md$' } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+
+if ($intake) {
+    Write-Host ('[pp-tracker] Intake ativa em ' + $intake.Name +
+                ' - rode /pp-tracker-sync --final para close-out + post de resumo no card pai do tracker.')
+}
+
+# 3) Stub diario de status report — gera ./reports/<YYYY-MM-DD>.md se ha intake ativa
+$date = Get-Date -Format 'yyyy-MM-dd'
+$reportPath = './reports/' + $date + '.md'
+if ($intake -and -not (Test-Path $reportPath)) {
+    if (-not (Test-Path './reports')) {
+        New-Item -ItemType Directory -Path './reports' -Force | Out-Null
+    }
+    $stub = @"
+# Status - $date
+
+## Demandas ativas
+- $($intake.BaseName) (auto-stub gerado pelo Stop hook; preencha via /pp-status ou pp-orchestrator status report)
+
+## Feito
+- (preencher)
+
+## Em andamento
+- (preencher consultando tracker via STATUS mode)
+
+## Bloqueios
+- (preencher)
+
+## Proximos passos
+- (preencher)
+"@
+    Set-Content -Path $reportPath -Value $stub -Encoding UTF8
+    Write-Host ('[pp-reports] Stub gerado em ' + $reportPath + ' (preencher).')
+}
+
+# 4) Test failures + TDD iteration limit
+$logDir = './tests/output'
+if (Test-Path $logDir) {
+    $latestRun = Get-ChildItem $logDir -Recurse -Filter 'test-results*.xml' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+
+    if ($latestRun -and ((Get-Date) - $latestRun.LastWriteTime).TotalMinutes -lt 10) {
+        try {
+            [xml]$results = Get-Content $latestRun.FullName -Raw -ErrorAction Stop
+            $failed = $results.SelectNodes('//testcase[failure or error]')
+            if ($failed.Count -gt 0) {
+                Write-Host ('[pp-test-engineer] AVISO: ' + $failed.Count + ' tests falhando em ' +
+                            $latestRun.Name +
+                            '. Considere modo test-first com iteracao capped (max 5) — invoke pp-test-engineer ' +
+                            'com mode=test-first-green + lista de failing tests para hint estruturado ao executor.')
+            }
+        } catch { }
+    }
+
+    if ($intake) {
+        $content = Get-Content $intake.FullName -Raw
+        if ($content -match 'iteration_count.*[5-9]|iteration_count.*\d{2,}') {
+            Write-Warning ('[pp-test-engineer] LIMITE: task com iteration_count >= 5 detectado. ' +
+                           'TDD loop deve parar e pedir intervencao humana — nao invoque executor de novo automaticamente.')
+        }
+    }
+}
+
+exit 0

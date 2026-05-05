@@ -282,20 +282,33 @@ Usado por: `work-tracker-engineer` (modos INSPECT/PROVISION/SYNC/STATUS).
 Ativação:
 
 1. `az login` (uma vez por máquina) — o MCP usa o token do Azure CLI
-2. Setar `AZURE_DEVOPS_ORG` apontando pro **nome curto** da organização:
+2. Setar `AZURE_DEVOPS_ORG` apontando pro **nome curto** da organização (sufixo após `dev.azure.com/`):
 
    ```powershell
-   # PowerShell (persistente para o usuário)
+   # PowerShell (persistente para o usuário — afeta novos terminais)
    [Environment]::SetEnvironmentVariable("AZURE_DEVOPS_ORG", "contoso", "User")
+
+   # OU só na sessão atual (efêmero)
+   $env:AZURE_DEVOPS_ORG = "contoso"
    ```
 
-3. Reabrir o Claude Code
+3. **Reabrir o Claude Code dessa shell** (env vars são lidas no spawn do MCP)
+
+Verificação rápida — em qualquer sessão Claude Code:
+
+```
+/mcp        # deve listar 'ado' como connected; se "Failed to reconnect", env var não tá presente
+```
+
+No PowerShell: `echo $env:AZURE_DEVOPS_ORG` deve retornar o nome da org.
 
 Tools disponíveis (prefixo `mcp__ado__`): `wit_query_by_wiql`, `wit_get_work_items_batch_by_ids`, `wit_create_work_item`, `wit_update_work_item`, `wit_add_work_item_comment`, `wit_work_items_link`, `wit_link_work_item_to_pull_request`, etc.
 
 Fallback: `az devops` + `curl` com `AZDO_PAT` quando MCP indisponível.
 
-> **Nota sobre env vars em plugin `.mcp.json`**: a expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin tem bug conhecido ([anthropics/claude-code#9427](https://github.com/anthropics/claude-code/issues/9427)). Workaround: copiar o conteúdo para um `.mcp.json` local no projeto (ou em `~/.mcp.json`) substituindo `${AZURE_DEVOPS_ORG}` pelo nome literal da org.
+> **Sintoma típico de env var ausente**: `/mcp` mostra `Failed to reconnect to plugin:plugin-sr-pp-dev:ado`, e qualquer command que precise do tracker (`/pp-onboard`, `/pp-pickup`, `/pp-task`) trava sem output ou aborta. Cause: o MCP é spawnado com `npx -y @azure-devops/mcp@latest ${AZURE_DEVOPS_ORG}` — sem a env var, o argumento fica vazio e o processo falha.
+
+> **Nota sobre env vars em plugin `.mcp.json`**: a expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin tem bug conhecido ([anthropics/claude-code#9427](https://github.com/anthropics/claude-code/issues/9427)). Se o método 2 acima não funcionar na sua versão do Claude Code, workaround: copiar o conteúdo de `.mcp.json` para um `.mcp.json` local no projeto (ou em `~/.mcp.json`) substituindo `${AZURE_DEVOPS_ORG}` pelo nome literal da org.
 
 ### 2. Microsoft Learn Docs MCP (Microsoft, GA — remoto HTTP)
 
