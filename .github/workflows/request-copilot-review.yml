@@ -1,0 +1,58 @@
+name: Request Copilot Review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  request-copilot:
+    name: Add Copilot as reviewer
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.draft == false || github.event.action == 'ready_for_review'
+    steps:
+      - name: Request Copilot review via REST
+        id: req
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        continue-on-error: true
+        run: |
+          set +e
+          ok=false
+          for handle in "copilot-pull-request-reviewer" "Copilot"; do
+            echo "Tentando reviewer handle: $handle"
+            response=$(gh api --method POST \
+              "repos/${REPO}/pulls/${PR}/requested_reviewers" \
+              -f "reviewers[]=${handle}" 2>&1)
+            status=$?
+            if [ $status -eq 0 ]; then
+              echo "OK — Copilot review solicitado via '${handle}'"
+              ok=true
+              break
+            else
+              echo "Falha com '${handle}': ${response}"
+            fi
+          done
+          echo "ok=${ok}" >> "$GITHUB_OUTPUT"
+          if [ "$ok" = "true" ]; then exit 0; else exit 1; fi
+
+      - name: Comment fallback if request failed
+        if: steps.req.outputs.ok != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --repo "$REPO" --body "Não consegui solicitar Copilot review automaticamente via API (\`/repos/.../requested_reviewers\` não aceitou os handles \`copilot-pull-request-reviewer\` nem \`Copilot\`).
+
+          **Possíveis causas:**
+          - Copilot Code Review não está habilitado para este repo (Settings → Code & automation → Code review → **Copilot code review** → habilitar auto-request).
+          - Plano GitHub do owner não inclui Copilot Pro/Business com code review.
+          - Token sem permissão de adicionar reviewer especial.
+
+          **Workaround:** clique em \"Reviewers\" → \"Copilot\" no painel direito do PR, ou habilite auto-request nas settings do repo (mais durável)."

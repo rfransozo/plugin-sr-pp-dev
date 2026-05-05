@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake` demanda nova, `/pp-task <id>` single card, `/pp-resume-demand <slug>` continuar, `/pp-pickup` fila, `/pp-onboard <scope>` projeto pré-existente, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto` em cascata, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user — podem ser SP, Application User, conta delegada ou coincidir), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário** (cita delegação cross-identity "via SP X" quando relevante para auditoria), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/backlog/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), **GitHub Actions `request-copilot-review`** (auto-add Copilot reviewer em todo PR aberto), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -342,6 +342,7 @@ Em `hooks/hooks.json` (registrados automaticamente ao instalar o plugin):
 **PreToolUse**:
 - `AskUserQuestion` → warning se intake state file não foi atualizado nos últimos 2min
 - `Edit|Write` em `./backlog/*.json` → **BLOQUEADO** com `exit 1` (tracker é fonte única; ver work-tracker-engineer)
+- `Edit|Write|MultiEdit` em arquivo de domínio (`.cs`, `.py`, `.bicep`, `.ps1`, `.fx.yaml`, `.tsx` PCF, FormXml, `.dax`, `.kql`, `.ipynb`, `.osts`, manifests Teams/M365, JSON Logic Apps/Power Automate, `solution.xml`, pipelines YAML, DLP, SPFx/PnP, Copilot Studio, etc.) → warning `[pp-delegation]` nomeando o specialist owner e pedindo para o orchestrator delegar via `Task` tool. Implementado em `hooks/delegation-warn.ps1` com matriz regex exaustiva.
 - `Bash` com `pac solution import` apontando para PRD/PROD → warning explícito
 - `Bash` com `az boards work-item|iteration|area` → warning (hard rule: só work-tracker-engineer toca o tracker)
 
@@ -349,6 +350,7 @@ Em `hooks/hooks.json` (registrados automaticamente ao instalar o plugin):
 - learn-watcher cache > 1d → sugere `/pp-learn-refresh`
 - propostas pendentes em `./context/proposed-skill-updates/` → notifica
 - `pac auth list` sem profile → orienta `pac auth create --environment <url>`
+- **Delegation cheat-sheet** — printa one-liner com a matriz top-level de owners por domínio (Canvas → power-apps-engineer, PCF → pcf-engineer, etc.) para reforçar a disciplina no início de cada sessão.
 
 **Stop**:
 - Solution presente → `pac solution check` final, últimas 10 linhas
