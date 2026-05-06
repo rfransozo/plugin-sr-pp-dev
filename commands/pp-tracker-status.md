@@ -1,6 +1,6 @@
 ---
 description: Pull de status atualizado do tracker → reconcilia com state file local + reports; mostra divergências e propaga snapshot pros artefatos pertinentes.
-argument-hint: [demanda-slug]
+argument-hint: "[demanda-slug]"
 ---
 
 # /pp-tracker-status

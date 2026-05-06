@@ -1,6 +1,6 @@
 ---
 description: Parallel feature delivery via git worktrees + Task subagents. Recebe lista de features, cria 1 worktree+branch por feature, spawna agent específico em cada um trabalhando em isolamento, abre PRs draft em paralelo. Coordinator (este command) reconcilia conflitos e sequencia merges. Use para entregar 3-8 features independentes numa única run supervisionada.
-argument-hint: <feature1> | <feature2> | <feature3> [...] [--max-parallel N] [--dry-run] [--no-pr]
+argument-hint: "<feature1> | <feature2> | <feature3> [...] [--max-parallel N] [--dry-run] [--no-pr]"
 ---
 
 # /pp-fanout-features

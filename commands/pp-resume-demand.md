@@ -1,6 +1,6 @@
 ---
 description: Continua execução de demanda já APROVADA (P10 GATE OK em sessão anterior). Lê ./_LLM/intake/<slug>.md, identifica próximas tasks pendentes no tracker e retoma o Execution Loop. Distinto de `/pp-intake --resume <slug>` que é para intake INTERROMPIDA (P0-P10 incompletos).
-argument-hint: [<demanda-slug>] [--max-tasks N]
+argument-hint: "[<demanda-slug>] [--max-tasks N]"
 ---
 
 # /pp-resume-demand

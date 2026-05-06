@@ -1,6 +1,6 @@
 ---
 description: Avança UMA task/issue específica do tracker (Azure DevOps / Planner / Jira / GitHub Projects) sem rodar intake completo. Lê o card pelo ID, contextualiza com ./_LLM/context/<client>.md, delega ao engineer correto, passa pelo test gate e sincroniza de volta.
-argument-hint: <externalId> [--no-test-gate]
+argument-hint: "<externalId> [--no-test-gate]"
 ---
 
 # /pp-task

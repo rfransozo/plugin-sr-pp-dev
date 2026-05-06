@@ -1,6 +1,6 @@
 ---
 description: Bootstrap o orquestrador num projeto que JÁ EXISTE no tracker externo (sem ter passado por /pp-intake). Pulls todos os cards do escopo (epic/area/query/tag), gera summary do projeto, cria ./_LLM/intake/<slug>.md retroativo com P10 marcado como imported-pre-approved + cache de IDs T0N→externalId. Após isso, /pp-pickup e /pp-resume-demand funcionam normalmente.
-argument-hint: <scope> [--slug <name>] [--client <client>]
+argument-hint: "<scope> [--slug <name>] [--client <client>]"
 ---
 
 # /pp-onboard

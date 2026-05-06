@@ -1,6 +1,6 @@
 ---
 description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes. Reporta findings agrupados por severidade.
-argument-hint: [--strict] [--json]
+argument-hint: "[--strict] [--json]"
 ---
 
 # /pp-validate

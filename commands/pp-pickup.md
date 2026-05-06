@@ -1,6 +1,6 @@
 ---
 description: Lista cards atribuídos ao usuário no tracker (Azure DevOps / Planner / Jira / GitHub Projects) com state Active/To Do, deixa escolher um e delega via /pp-task. Útil para sessões "qual a próxima coisa?" sem ter ID em mãos.
-argument-hint: [--tool <ado|planner|jira|github>] [--state <active|todo|blocked|open|all>] [--top N]
+argument-hint: "[--tool <ado|planner|jira|github>] [--state <active|todo|blocked|open|all>] [--top N]"
 ---
 
 # /pp-pickup

@@ -1,6 +1,6 @@
 ---
 description: Review end-to-end de uma PR remota (GitHub ou Azure DevOps). Lê o diff via MCP, despacha engineers + pp-security-reviewer em paralelo, e posta o consolidado como review comments de volta no PR.
-argument-hint: <pr-url | #N | N> [--no-security] [--inline]
+argument-hint: "<pr-url | #N | N> [--no-security] [--inline]"
 ---
 
 # /pp-review-pr

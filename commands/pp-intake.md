@@ -1,6 +1,6 @@
 ---
 description: Inicia entrevista estruturada de demanda Power Platform (12 fases auditáveis). Aceita --resume <demanda> para retomar intake interrompida.
-argument-hint: [--resume <demanda-slug> | blank for new intake]
+argument-hint: "[--resume <demanda-slug> | blank for new intake]"
 ---
 
 # /pp-intake

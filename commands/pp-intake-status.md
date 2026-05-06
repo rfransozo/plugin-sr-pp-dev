@@ -1,6 +1,6 @@
 ---
 description: Imprime estado atual da intake em curso — fase, artefatos gerados, auditoria de invocações.
-argument-hint: [demanda-slug | blank for most recent]
+argument-hint: "[demanda-slug | blank for most recent]"
 ---
 
 # /pp-intake-status

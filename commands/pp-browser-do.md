@@ -1,6 +1,6 @@
 ---
 description: Delega tarefa UI-only para browser-ops-engineer (web ou desktop). Para tenants restritivos (CLI bloqueado) ou features exclusivas de UI.
-argument-hint: <descrição da tarefa em pt-BR>
+argument-hint: "<descrição da tarefa em pt-BR>"
 ---
 
 # /pp-browser-do

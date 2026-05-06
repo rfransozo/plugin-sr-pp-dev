@@ -1,6 +1,6 @@
 ---
 description: Solution export + unpack para versionar diff em git.
-argument-hint: [solution-name]
+argument-hint: "[solution-name]"
 ---
 
 # /pp-solution-export

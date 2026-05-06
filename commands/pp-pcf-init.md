@@ -1,6 +1,6 @@
 ---
 description: Scaffold PCF control via pac pcf init + npm install + abre index.ts.
-argument-hint: <ControlName>
+argument-hint: "<ControlName>"
 ---
 
 # /pp-pcf-init

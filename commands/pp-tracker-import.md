@@ -1,6 +1,6 @@
 ---
 description: Inspeciona plano existente em Azure DevOps / Planner / Jira / GitHub Projects e traz o sumário para o contexto da sessão (NÃO escreve arquivo local).
-argument-hint: <tool-url-or-query>
+argument-hint: "<tool-url-or-query>"
 ---
 
 # /pp-tracker-import

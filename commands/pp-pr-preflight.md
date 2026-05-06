@@ -1,6 +1,6 @@
 ---
 description: Pre-flight LLM-driven review do diff atual antes de abrir PR. Roda /pp-validate primeiro (shell-only) e depois delega ao pp-pr-preflight agent (semantic review). Reporta findings priorizados que o Copilot reviewer provavelmente pegaria, deixando o usuário corrigir localmente em vez de virar fix-PR.
-argument-hint: [--base <branch>] [--no-validate] [--strict]
+argument-hint: "[--base <branch>] [--no-validate] [--strict]"
 ---
 
 # /pp-pr-preflight
