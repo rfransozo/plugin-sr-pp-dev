@@ -110,7 +110,7 @@ Agrupadas em 9 categorias:
 | `/pp-copilot-init <nome>` | Scaffold agente Copilot Studio |
 | `/pp-tracker-import <url>` | Importa plano de Azure DevOps / Planner / Jira / GitHub Projects |
 | `/pp-tracker-sync` | Push do backlog para a ferramenta; flag `--final` close-out |
-| `/pp-tracker-status` | Pull de status atualizado da ferramenta |
+| `/pp-tracker-status` | Pull de status atualizado da ferramenta + atualiza `./intake/<slug>.md` (P9 + Auditoria) e `./reports/<YYYY-MM-DD>.md` (Em andamento + Bloqueios) |
 | `/pp-browser-do <task>` | **NEW**: delega tarefa UI-only para browser-ops-engineer (web ou desktop). Útil quando CLI bloqueado ou feature exclusiva de UI |
 | `/pp-learn-check <topic>` | **NEW**: pesquisa pontual no Microsoft Learn (invoca learn-watcher). Cache em `./context/learn-cache.md` |
 | `/pp-learn-refresh` | **NEW**: refresh global do learn-cache + propostas de skill update |
