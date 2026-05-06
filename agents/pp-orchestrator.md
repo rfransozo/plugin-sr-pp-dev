@@ -43,11 +43,22 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
    ```bash
    mkdir -p ./_LLM
    for d in intake context reports decisions; do
-     [ -d "./$d" ] && mv "./$d" "./_LLM/$d"
+     [ -d "./$d" ] || continue
+     mkdir -p "./_LLM/$d"
+     for f in "./$d"/*; do
+       [ -e "$f" ] || continue
+       base=$(basename "$f")
+       if [ -e "./_LLM/$d/$base" ]; then
+         echo "SKIP (já existe em destino): $f"
+       else
+         mv "$f" "./_LLM/$d/$base"
+       fi
+     done
+     rmdir "./$d" 2>/dev/null || echo "Restaram itens em ./$d (conflitos com destino — resolva manualmente)"
    done
    ```
 
-   Reporta ao usuário: "Migrei N pastas para ./_LLM/. Continuando."
+   Move arquivo a arquivo, pulando conflitos com destino (proteção contra estado misto: quando `./_LLM/<dir>/` já tem conteúdo prévio, `mv` simples colide e cria `./_LLM/<dir>/<dir>/`). Reporta ao usuário: "Migrei N arquivos para ./_LLM/. M conflitos encontrados (preservados em legacy para resolução manual). Continuando."
 
 6. **Se (b) Não nesta sessão**: prossegue com paths legacy, mas internamente trata `./intake/` como o canônico desta sessão. Hooks (`delegation-warn.ps1`) cobrem ambos os layouts via regex `(_LLM/)?<path>`.
 
@@ -59,7 +70,11 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
    To re-enable migration check, delete this file.
    ```
 
-8. **Auditoria**: a decisão (a/b/c + timestamp) é logada na próxima sessão de intake, na seção `### Auditoria` do state file ativo (se houver).
+8. **Auditoria** (logada na sessão CORRENTE que tomou a decisão, não próxima):
+
+   - **Se há intake ativa** (`./_LLM/intake/<slug>.md` ou `./intake/<slug>.md`): append na seção `### Auditoria` linha `<ISO 8601> · pre-flight legacy migration · decision=<a|b|c> · <N arquivos movidos | M conflitos | skip permanente>`.
+   - **Se não há intake ativa**: append em `./_LLM/.migration-history.md` (gitignored junto com `_LLM/`) — log linear cross-sessão, independe de intake. Cria `_LLM/` se necessário (no caso (c), respeita o marker e NÃO cria — só reporta ao user).
+   - Reporta ao usuário em qualquer caso ("decisão registrada em <path>").
 
 ## File Ownership Matrix (canônica)
 
