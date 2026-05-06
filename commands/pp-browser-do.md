@@ -41,6 +41,6 @@ Resumo em pt-BR:
 - ✅/❌ status
 - Path do log: `./browser-ops-logs/<task-id>/`
 - Screenshots count
-- Próximas ações sugeridas (e.g., "atualize ./context/<client>-changes.md")
+- Próximas ações sugeridas (e.g., "atualize ./_LLM/context/<client>-changes.md")
 
 Skill: `browser-automation-patterns`.

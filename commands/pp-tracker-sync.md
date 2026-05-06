@@ -24,18 +24,18 @@ Adicional ao incremental:
 - Tasks `done` → fecha (state=Closed/Resolved)
 - Tasks `in_progress` → comment com snapshot de progresso
 - Tasks `blocked` → tag `blocked` + comment com razão
-- Comentário de sumário no card pai (epic/feature) com link para `./reports/<date>.md`
+- Comentário de sumário no card pai (epic/feature) com link para `./_LLM/reports/<date>.md`
 
 ## Comportamento
 
-1. Identifica demanda: argumento ou intake mais recente em `./intake/`
-2. Lê do `./intake/<slug>.md` o cache de IDs (`task T0N → externalId`) e o state da sessão (TodoWrite atual)
+1. Identifica demanda: argumento ou intake mais recente em `./_LLM/intake/`
+2. Lê do `./_LLM/intake/<slug>.md` o cache de IDs (`task T0N → externalId`) e o state da sessão (TodoWrite atual)
 3. Se cache de IDs estiver vazio: orienta o usuário a rodar `/pp-intake` primeiro (P1/P9 popula a referência) ou `/pp-tracker-import` para inspecionar o tracker
 4. Invoca: `Task(subagent="work-tracker-engineer", prompt="SYNC mode (--final?), tool=<tool>, items=[{externalId, newState, actualHours?, comment?}, ...]. Aplique idempotente. Sem leitura/escrita de arquivo de backlog.")`
 5. Mostra resumo: N tasks atualizadas, K comentários postados
 
 ## Output
 
-Atualiza state file `./intake/<slug>.md` na seção Auditoria com timestamp do sync. Nenhum `./backlog/*.json` envolvido.
+Atualiza state file `./_LLM/intake/<slug>.md` na seção Auditoria com timestamp do sync. Nenhum `./backlog/*.json` envolvido.
 
 Skills: `work-tracker-sync-flow`.

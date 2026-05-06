@@ -19,14 +19,14 @@ Invoca `learn-watcher` para pesquisar Microsoft Learn sobre um tópico e atualiz
 ## Comportamento
 
 1. Recebe tópico em texto livre
-2. Invoca: `Task(subagent="learn-watcher", prompt="Mode 1 ON-DEMAND. Topic: <argument>. WebSearch + WebFetch top results, summarize em pt-BR, append to ./context/learn-cache.md, compare com cache anterior se existe, generate proposal if breaking change detected.")`
+2. Invoca: `Task(subagent="learn-watcher", prompt="Mode 1 ON-DEMAND. Topic: <argument>. WebSearch + WebFetch top results, summarize em pt-BR, append to ./_LLM/context/learn-cache.md, compare com cache anterior se existe, generate proposal if breaking change detected.")`
 3. learn-watcher faz:
    - `WebSearch site:learn.microsoft.com <topic>`
    - `WebFetch` top 3-5 results
    - Resume em pt-BR + cita sources
    - Diff vs cache anterior
-   - Append em `./context/learn-cache.md` + entry global
-   - Se mudança crítica: gera `./context/proposed-skill-updates/<skill>-<date>.md`
+   - Append em `./_LLM/context/learn-cache.md` + entry global
+   - Se mudança crítica: gera `./_LLM/context/proposed-skill-updates/<skill>-<date>.md`
 4. Mostra resumo ao usuário em pt-BR
 
 ## Output
@@ -48,7 +48,7 @@ Invoca `learn-watcher` para pesquisar Microsoft Learn sobre um tópico e atualiz
 - copilot-studio-patterns
 
 ## Propostas geradas
-- ./context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md (revise via /pp-learn-refresh ou edição manual)
+- ./_LLM/context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md (revise via /pp-learn-refresh ou edição manual)
 ```
 
 Skill: `microsoft-learn-research-patterns`.

@@ -35,7 +35,7 @@ WebSearch acelera + reduz cost (não precisa fetch de 20 pages).
 ### 3. Cache aggressively
 
 Cada query consolidada vai pra cache:
-- Per-cliente: `./context/learn-cache.md`
+- Per-cliente: `./_LLM/context/learn-cache.md`
 - Global: `~/.claude/plugin-data/sr-pp-dev/learn-cache-index.md`
 
 Cache index contém:
@@ -86,7 +86,7 @@ Lista de tópicos que `/pp-learn-refresh` cobre por padrão:
 
 ## Cache file format
 
-`./context/learn-cache.md` (per-cliente):
+`./_LLM/context/learn-cache.md` (per-cliente):
 
 ```markdown
 # Learn Cache — Acme

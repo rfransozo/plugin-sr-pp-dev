@@ -26,7 +26,10 @@ obj/
 *.zip
 SolutionPackagerLog.txt
 
-# Context files (per-projeto, gerados em runtime pelo pp-orchestrator)
+# State files do pp-orchestrator (canônico — todos os fluxos de entrada gravam aqui)
+_LLM/
+
+# Legacy paths — pré-migração para _LLM/ (gitignored para compat com projetos antigos)
 context/
 intake/
 plans/

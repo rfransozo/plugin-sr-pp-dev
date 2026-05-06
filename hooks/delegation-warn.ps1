@@ -11,19 +11,22 @@ if (-not $p) { exit 0 }
 # Normaliza separadores para regex (aceita \ e /)
 $np = $p -replace '\\', '/'
 
-# Whitelist do orchestrator/work-tracker — silencioso, allow imediato
+# Whitelist do orchestrator/work-tracker — silencioso, allow imediato.
+# Cobre tanto paths novos (_LLM/...) quanto legacy (raiz) durante período de migração.
 $orchestratorAllowed = @(
-    '/intake/[^/]+\.md$',
-    '/context/project\.md$',
-    '/context/[^/]+\.md$',
-    '/reports/\d{4}-\d{2}-\d{2}\.md$',
+    '/(_LLM/)?intake/[^/]+\.md$',
+    '/(_LLM/)?context/project\.md$',
+    '/(_LLM/)?context/[^/]+\.md$',
+    '/(_LLM/)?reports/\d{4}-\d{2}-\d{2}\.md$',
     '/\.claude/plugin-sr-pp-dev/contexts/',
-    '/proposed-skill-updates/[^/]+\.md$',
+    '/(_LLM/)?(context/)?proposed-skill-updates/[^/]+\.md$',
     '\.claude/plugins?/.+',
     '\.claude-plugin/.+',
     '/CLAUDE\.md$',
     '^[^/]*\.gitignore$',
-    '/\.gitignore$'
+    '/\.gitignore$',
+    '^[^/]*\.no-llm-migrate$',
+    '/\.no-llm-migrate$'
 )
 foreach ($rx in $orchestratorAllowed) {
     if ($np -match $rx) { exit 0 }
@@ -32,7 +35,7 @@ foreach ($rx in $orchestratorAllowed) {
 # Matriz de file ownership: regex → @{specialist; domain}
 # Ordem importa: regras mais específicas primeiro.
 $matrix = @(
-    @{ rx = '/decisions/ADR-\d+-.+\.md$';                                            sp = 'pp-architect';              dm = 'ADR (Architecture Decision Record)' }
+    @{ rx = '/(_LLM/)?decisions/ADR-\d+-.+\.md$';                                    sp = 'pp-architect';              dm = 'ADR (Architecture Decision Record)' }
     @{ rx = '/(__tests__|tests?|Tests?)/.+\.(cs|tsx?|spec\.ts|test\.ts|py)$';        sp = 'pp-test-engineer';          dm = 'Tests (FakeXrmEasy / Jest / Pytest)' }
     @{ rx = 'playwright\.config\.(ts|js|mjs|cjs)$|/e2e/';                              sp = 'pp-test-engineer';          dm = 'E2E tests (Playwright)' }
     @{ rx = '\.fx\.yaml$|/CanvasApps/|/Apps/Source/|/Src/Canvas/';                    sp = 'power-apps-engineer';       dm = 'Canvas Apps (PASOPA / fx.yaml)' }

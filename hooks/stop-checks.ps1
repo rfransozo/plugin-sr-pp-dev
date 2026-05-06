@@ -13,7 +13,7 @@ if ((Test-Path '*.zip') -or (Test-Path 'src/Other/Solution.xml')) {
 }
 
 # 2) Intake ativa — lembrete de fechar via /pp-tracker-sync --final
-$intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue |
+$intake = Get-ChildItem './_LLM/intake/*.md' -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -notmatch '-complete\.md$' } |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
@@ -23,12 +23,12 @@ if ($intake) {
                 ' - rode /pp-tracker-sync --final para close-out + post de resumo no card pai do tracker.')
 }
 
-# 3) Stub diario de status report — gera ./reports/<YYYY-MM-DD>.md se ha intake ativa
+# 3) Stub diario de status report — gera ./_LLM/reports/<YYYY-MM-DD>.md se ha intake ativa
 $date = Get-Date -Format 'yyyy-MM-dd'
-$reportPath = './reports/' + $date + '.md'
+$reportPath = './_LLM/reports/' + $date + '.md'
 if ($intake -and -not (Test-Path $reportPath)) {
-    if (-not (Test-Path './reports')) {
-        New-Item -ItemType Directory -Path './reports' -Force | Out-Null
+    if (-not (Test-Path './_LLM/reports')) {
+        New-Item -ItemType Directory -Path './_LLM/reports' -Force | Out-Null
     }
     $stub = @"
 # Status - $date

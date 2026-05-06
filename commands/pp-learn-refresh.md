@@ -25,7 +25,7 @@ Invoca `learn-watcher` em modo REFRESH (Mode 2) — scan completo dos tópicos c
      - 🔴 Mudanças críticas (Z — list)
    - Para mudanças críticas: gera proposed-skill-updates
    - Atualiza `~/.claude/plugin-data/sr-pp-dev/learn-cache-index.md`
-3. Lista propostas pendentes em `./context/proposed-skill-updates/`
+3. Lista propostas pendentes em `./_LLM/context/proposed-skill-updates/`
 4. Para cada proposta, pergunta `AskUserQuestion`: Apply / Discard / Manual / Skip-decide-later
 5. Aprovações → invoca learn-watcher para Edit do skill no plugin install dir + log em history
 
@@ -50,8 +50,8 @@ Invoca `learn-watcher` em modo REFRESH (Mode 2) — scan completo dos tópicos c
 - Azure OpenAI: novo modelo gpt-4o-2024-11-20 (proposta para azure-ai-foundry-patterns + pp-licensing-cost-patterns)
 
 ## Propostas de skill update: 2 pendentes
-- ./context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md
-- ./context/proposed-skill-updates/azure-ai-foundry-patterns-2026-04-26.md
+- ./_LLM/context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md
+- ./_LLM/context/proposed-skill-updates/azure-ai-foundry-patterns-2026-04-26.md
 
 Revise + aprove cada proposta? (y/n)
 ```

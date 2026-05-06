@@ -13,13 +13,13 @@ Template usado pelo `pp-orchestrator` para conduzir intake estruturado, gerar ar
 - Início de uma nova demanda Power Platform via `/pp-intake`
 - Retomada de intake interrompida (`/pp-intake --resume <demanda>`)
 - Geração de status report (`/pp-status`)
-- Encerramento de demanda — atualização do `./context/<client>.md`
+- Encerramento de demanda — atualização do `./_LLM/context/<client>.md`
 
 ## Core Principles
 
 ### 1. State file é fonte de verdade
 
-Todo intake escreve `./intake/<demanda>.md` ANTES de cada `AskUserQuestion` e atualiza IMEDIATAMENTE após cada resposta.
+Todo intake escreve `./_LLM/intake/<demanda>.md` ANTES de cada `AskUserQuestion` e atualiza IMEDIATAMENTE após cada resposta.
 
 **Good:**
 ```markdown
@@ -116,7 +116,7 @@ Tasks puramente de configuração (`alm`, `pipeline`, `solution`, `tracker-impor
 
 O test report do `pp-test-engineer` é postado como comentário separado no card do tracker (não substitui o handoff comment do executor).
 
-## Status Report Format (`./reports/<YYYY-MM-DD>.md`)
+## Status Report Format (`./_LLM/reports/<YYYY-MM-DD>.md`)
 
 Status report é **gerado a partir do tracker** (via `work-tracker-engineer` STATUS mode), não de backlog local:
 
@@ -149,10 +149,10 @@ Status report é **gerado a partir do tracker** (via `work-tracker-engineer` STA
 
 Ao concluir demanda (todas tasks done + usuário confirma):
 
-1. `Read ./context/<client>.md`
+1. `Read ./_LLM/context/<client>.md`
 2. Append/merge:
-   - Novos ADRs (de `./decisions/`) → seção "ADRs ativos"
-   - Calibração → recompute `./context/<client>-calibration.md` se N≥5 demandas
+   - Novos ADRs (de `./_LLM/decisions/`) → seção "ADRs ativos"
+   - Calibração → recompute `./_LLM/context/<client>-calibration.md` se N≥5 demandas
    - Aprendizados (gotchas, premium connectors usados, mudanças de DLP) → "Aprendizados estruturais"
 3. **Nunca** re-escrever do zero — preservar histórico.
 
@@ -162,6 +162,6 @@ Ao concluir demanda (todas tasks done + usuário confirma):
 - Esquecer de atualizar state file antes de uma pergunta
 - Invocar executores antes do P10 GATE
 - Acumular updates do state file pra o final
-- Modificar `./context/<client>.md` em meio de demanda (só ao concluir)
+- Modificar `./_LLM/context/<client>.md` em meio de demanda (só ao concluir)
 - **Criar `./backlog/<slug>.json` ou `<slug>-imported.json`** — backlog paralelo é proibido; tracker é a única fonte de verdade
 - Persistir handoffNotes em arquivo local em vez de comentário no card

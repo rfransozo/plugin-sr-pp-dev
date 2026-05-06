@@ -1,5 +1,5 @@
 ---
-description: Avança UMA task/issue específica do tracker (Azure DevOps / Planner / Jira / GitHub Projects) sem rodar intake completo. Lê o card pelo ID, contextualiza com ./context/<client>.md, delega ao engineer correto, passa pelo test gate e sincroniza de volta.
+description: Avança UMA task/issue específica do tracker (Azure DevOps / Planner / Jira / GitHub Projects) sem rodar intake completo. Lê o card pelo ID, contextualiza com ./_LLM/context/<client>.md, delega ao engineer correto, passa pelo test gate e sincroniza de volta.
 argument-hint: <externalId> [--no-test-gate]
 ---
 
@@ -48,10 +48,10 @@ Resultado entra no contexto da sessão (NÃO grava em `./backlog/*.json` — har
 
 ### Step 4 — Contexto cliente
 
-Detecta `./context/<client>.md`:
+Detecta `./_LLM/context/<client>.md`:
 - Por tag no card (`client:acme`)
 - Por areaPath/project (mapeamento heurístico)
-- Senão: `Glob ./context/*.md` + `AskUserQuestion` se >1
+- Senão: `Glob ./_LLM/context/*.md` + `AskUserQuestion` se >1
 
 Lê tenant URL, ambientes, DLP, ADRs prévios, calibração — para o executor ter contexto. Distinto de `/pp-intake` que questiona o usuário; aqui só lê o que existe.
 
@@ -133,6 +133,6 @@ Sempre logue justificativa se usar `--no-test-gate`.
 
 - TodoWrite com 1 item (a task) que evolui pending → in_progress → done/blocked
 - Card no tracker atualizado (state, completedWork, comments)
-- Logs em `./reports/<YYYY-MM-DD>.md` (Stop hook consolida no final da sessão)
+- Logs em `./_LLM/reports/<YYYY-MM-DD>.md` (Stop hook consolida no final da sessão)
 
 Skills: `pp-delivery-flow`, `work-tracker-sync-flow`, `pp-tdd`. Reference: `pp-orchestrator` Execution Loop section + Delegation Matrix.

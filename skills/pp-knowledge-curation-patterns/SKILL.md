@@ -67,7 +67,7 @@ Plugin lê na ordem `me → consultoria → cliente → projeto` em todo entry m
 
 ### Compatibilidade legacy
 
-Path `./context/<client>.md` (legacy, no projeto) **continua funcionando**. Quando ambos canônico e legacy existem para o mesmo cliente, **canônico ganha** (mais centralizado, multi-projeto). Recomendação: usar canônico em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<X>.md` como source of truth; deixar `./context/<client>.md` apenas se você quer versionar com o repo do projeto.
+Path `./_LLM/context/<client>.md` (legacy, no projeto) **continua funcionando**. Quando ambos canônico e legacy existem para o mesmo cliente, **canônico ganha** (mais centralizado, multi-projeto). Recomendação: usar canônico em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<X>.md` como source of truth; deixar `./_LLM/context/<client>.md` apenas se você quer versionar com o repo do projeto.
 
 ## Schema dos 4 arquivos de contexto
 
@@ -120,7 +120,7 @@ Path `./context/<client>.md` (legacy, no projeto) **continua funcionando**. Quan
 
 ### Nível 3: `<cliente>.md` — arquivo do cliente (com identity duality)
 
-> Localização canônica: `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` (nome do arquivo é o slug do cliente, ex: `acme.md`). Legacy compat: `./context/<cliente>.md` no working dir do projeto.
+> Localização canônica: `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` (nome do arquivo é o slug do cliente, ex: `acme.md`). Legacy compat: `./_LLM/context/<cliente>.md` no working dir do projeto.
 
 ```markdown
 # Cliente <Acme>
@@ -199,7 +199,7 @@ Reduzir 70% retrabalho em relatórios de visita técnica.
 
 ### Legacy formats (mantidos para compatibilidade)
 
-Os arquivos abaixo continuam suportados quando aparecem em `./context/`:
+Os arquivos abaixo continuam suportados quando aparecem em `./_LLM/context/`:
 
 ## File formats
 
@@ -292,7 +292,7 @@ Global é para mudanças **MS-cross-tenant**:
 # Skill Update History — Plugin Sr PP Dev
 
 ## 2026-04-26 14:42 — copilot-studio-patterns updated
-- Source proposal: ./context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md
+- Source proposal: ./_LLM/context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md
 - Approved by: <user>
 - Diff summary: pac copilot list flag rename --environment → --env-id
 - Files touched: <plugin-install-dir>/skills/copilot-studio-patterns/SKILL.md
@@ -340,14 +340,14 @@ Exceção: typo fix óbvio (sem mudança semântica). Ainda assim, log em skill-
 
 ## Workflow de aprovação
 
-1. learn-watcher gera `./context/proposed-skill-updates/<skill>-<date>.md`
+1. learn-watcher gera `./_LLM/context/proposed-skill-updates/<skill>-<date>.md`
 2. SessionStart hook ou /pp-intake-status notifica usuário
 3. Usuário lê proposta → marca checkbox (Apply / Discard / Manual)
 4. Se Apply:
    - Notifica orchestrator
    - Orchestrator invoca learn-watcher: "Apply proposal X"
    - learn-watcher faz Edit no skill file (plugin install dir)
-   - Move proposal: `./context/proposed-skill-updates/` → `./context/applied-updates/`
+   - Move proposal: `./_LLM/context/proposed-skill-updates/` → `./_LLM/context/applied-updates/`
    - Append entry em `~/.claude/plugin-data/sr-pp-dev/skill-update-history.md`
 5. Se Discard: move proposal para applied-updates/ com header "DISCARDED"
 6. Se Manual: usuário edita; learn-watcher re-checa após próxima session se aplicado

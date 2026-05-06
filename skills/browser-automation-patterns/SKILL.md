@@ -151,4 +151,4 @@ Sempre retornar para caller (orchestrator ou user):
 - ✅/❌ status final
 - Link para `./browser-ops-logs/<task-id>/`
 - Resumo em pt-BR do que foi feito
-- Próximas ações sugeridas (e.g., "atualize ./context/<client>-changes.md")
+- Próximas ações sugeridas (e.g., "atualize ./_LLM/context/<client>-changes.md")

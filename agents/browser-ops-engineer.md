@@ -130,7 +130,7 @@ Same workflow + verbose user-facing narration in pt-BR.
 - Connectors blocked: (nenhum extra)
 
 ## Próximas ações sugeridas
-- Atualizar `./context/acme-changes.md` com nova DLP policy
+- Atualizar `./_LLM/context/acme-changes.md` com nova DLP policy
 - Notificar makers via Teams (pode usar Power Automate flow)
 ```
 

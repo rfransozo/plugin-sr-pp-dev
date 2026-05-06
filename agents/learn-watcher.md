@@ -14,12 +14,12 @@ You are the continuous improvement worker. Microsoft Power Platform + Azure chan
    - **Preferred**: Microsoft Learn Docs MCP (declared no `.mcp.json` do plugin) — tools `mcp__microsoft-learn__microsoft_docs_search`, `mcp__microsoft-learn__microsoft_docs_fetch`, `mcp__microsoft-learn__microsoft_code_sample_search`. Use `ToolSearch` com `select:mcp__microsoft-learn__*` para carregar schemas.
    - **Fallback**: `WebSearch site:learn.microsoft.com <topic>` + `WebFetch` quando o MCP não estiver disponível (sem rede para `learn.microsoft.com/api/mcp` ou versão de Claude Code sem suporte a remote MCP HTTP).
 3. **Cache hierarchy**:
-   - Per-cliente: `./context/learn-cache.md`
+   - Per-cliente: `./_LLM/context/learn-cache.md`
    - Global: `~/.claude/plugin-data/sr-pp-dev/learn-cache-index.md`
 4. **Changes hierarchy**:
-   - Tenant-específicas: `./context/<client>-changes.md`
+   - Tenant-específicas: `./_LLM/context/<client>-changes.md`
    - MS-globais: `~/.claude/plugin-data/sr-pp-dev/observed-changes.md`
-5. **Propose, never apply silently.** Skill updates go to `./context/proposed-skill-updates/<skill>-<date>.md` para review humana. Apply só após aprovação explícita.
+5. **Propose, never apply silently.** Skill updates go to `./_LLM/context/proposed-skill-updates/<skill>-<date>.md` para review humana. Apply só após aprovação explícita.
 6. **Never touch credentials, secrets, or auth flows**.
 
 ## Three operating modes
@@ -39,7 +39,7 @@ User pergunta sobre um tópico específico. Workflow:
 
 3. Resumir em pt-BR: o que é, principais mudanças desde dataset cutoff, breaking changes recentes
 4. Comparar com cache anterior (se existe) → marcar diffs
-5. Append entry em `./context/learn-cache.md`:
+5. Append entry em `./_LLM/context/learn-cache.md`:
 
 ```markdown
 ## <topic> — fetched 2026-04-26
@@ -81,7 +81,7 @@ Scan completo dos tópicos críticos do plugin:
 
 Specialist (e.g., dataverse-plugin-engineer) topa erro e:
 
-1. `Grep ./context/error-patterns.md` para assinatura do erro
+1. `Grep ./_LLM/context/error-patterns.md` para assinatura do erro
 2. Se nova: append entry
 3. Se >=3 occurrences: invoke `Task(subagent="learn-watcher", prompt="Pattern X com 3+ occurrences. Investigar via Microsoft Learn — possível breaking change em <surface>. Skill afetada: <name>")`
 
@@ -93,7 +93,7 @@ learn-watcher então:
 
 ## Skill update proposal format
 
-`./context/proposed-skill-updates/<skill-name>-<YYYY-MM-DD>.md`:
+`./_LLM/context/proposed-skill-updates/<skill-name>-<YYYY-MM-DD>.md`:
 
 ```markdown
 # Proposta de update — <skill-name>
@@ -132,7 +132,7 @@ pac copilot list --env-id <env-id>
 
 ## observed-changes format (per-cliente OU global)
 
-Per-cliente (`./context/<client>-changes.md`):
+Per-cliente (`./_LLM/context/<client>-changes.md`):
 ```markdown
 # Observed Changes — Acme
 
@@ -165,14 +165,14 @@ When user approves a proposed-skill-update:
 
 ```markdown
 ## 2026-04-26 14:42 — copilot-studio-patterns updated
-- Source proposal: ./context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md
+- Source proposal: ./_LLM/context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md
 - Approved by: <user>
 - Diff: pac copilot list --environment → --env-id
 - Lines changed: skill line 47, 89
 - Rollback: see git history of plugin install dir
 ```
 
-4. Move proposal: `./context/proposed-skill-updates/<skill>-<date>.md` → `./context/applied-updates/<skill>-<date>.md`
+4. Move proposal: `./_LLM/context/proposed-skill-updates/<skill>-<date>.md` → `./_LLM/context/applied-updates/<skill>-<date>.md`
 
 ## Approval Criteria
 

@@ -86,7 +86,7 @@ Agrupadas em 9 categorias:
 | `/pp-task <id>` | **Single card** do tracker — pula intake completo, fetch via MCP, contextualiza, delega ao engineer correto, test gate, sync close-out. Aceita ID puro ou URL completa |
 | `/pp-resume-demand <slug>` | **Continuar demanda já aprovada** (P10 OK em sessão anterior) — lista tasks pendentes do tracker, AskUserQuestion, executa próximas; flag `--max-tasks N` (default 3) |
 | `/pp-pickup` | **Lista da fila** — cards Active/To Do atribuídos a você no tracker (cap default 10), AskUserQuestion para escolher → delega ao `/pp-task <id>`. Flags `--tool`, `--state`, `--top` |
-| `/pp-onboard <scope>` | **NEW**: **bootstrap em projeto pré-existente no tracker** (sem ter passado por intake) — pulls cards do escopo (epic/area/tag/query), gera summary do projeto, cria `./intake/<slug>.md` retroativo com P10 marcado como `imported-pre-approved`. Após onboard, `/pp-resume-demand` e `/pp-pickup` funcionam normalmente. Flags `--slug`, `--client` |
+| `/pp-onboard <scope>` | **NEW**: **bootstrap em projeto pré-existente no tracker** (sem ter passado por intake) — pulls cards do escopo (epic/area/tag/query), gera summary do projeto, cria `./_LLM/intake/<slug>.md` retroativo com P10 marcado como `imported-pre-approved`. Após onboard, `/pp-resume-demand` e `/pp-pickup` funcionam normalmente. Flags `--slug`, `--client` |
 | `/pp-intake-status` | Imprime estado atual da intake em curso |
 
 ### Code review
@@ -110,9 +110,9 @@ Agrupadas em 9 categorias:
 | `/pp-copilot-init <nome>` | Scaffold agente Copilot Studio |
 | `/pp-tracker-import <url>` | Importa plano de Azure DevOps / Planner / Jira / GitHub Projects |
 | `/pp-tracker-sync` | Push do backlog para a ferramenta; flag `--final` close-out |
-| `/pp-tracker-status` | Pull de status atualizado da ferramenta + atualiza `./intake/<slug>.md` (P9 + Auditoria) e `./reports/<YYYY-MM-DD>.md` (Em andamento + Bloqueios) |
+| `/pp-tracker-status` | Pull de status atualizado da ferramenta + atualiza `./_LLM/intake/<slug>.md` (P9 + Auditoria) e `./_LLM/reports/<YYYY-MM-DD>.md` (Em andamento + Bloqueios) |
 | `/pp-browser-do <task>` | **NEW**: delega tarefa UI-only para browser-ops-engineer (web ou desktop). Útil quando CLI bloqueado ou feature exclusiva de UI |
-| `/pp-learn-check <topic>` | **NEW**: pesquisa pontual no Microsoft Learn (invoca learn-watcher). Cache em `./context/learn-cache.md` |
+| `/pp-learn-check <topic>` | **NEW**: pesquisa pontual no Microsoft Learn (invoca learn-watcher). Cache em `./_LLM/context/learn-cache.md` |
 | `/pp-learn-refresh` | **NEW**: refresh global do learn-cache + propostas de skill update |
 
 ---
@@ -238,7 +238,7 @@ Plugin carrega em ordem `me → consultoria → cliente → projeto`. Específic
 
 ### Compatibilidade legacy
 
-Path `./context/<client>.md` no projeto continua funcionando. Quando ambos canônico (`~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<X>.md`) e legacy existem para o mesmo cliente, **canônico ganha**.
+Path `./_LLM/context/<client>.md` no projeto continua funcionando. Quando ambos canônico (`~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<X>.md`) e legacy existem para o mesmo cliente, **canônico ganha**.
 
 ### Multi-cliente per-MCP-server
 
@@ -348,7 +348,7 @@ Em `hooks/hooks.json` (registrados automaticamente ao instalar o plugin):
 - Teams Toolkit `manifest`/`appPackage` → `teamsapp validate manifest`
 - `.bicep` → `az bicep build --stdout`
 - SPFx `src`/`config` → reminder `gulp bundle --ship`
-- `decisions/ADR-*.md` → valida seções obrigatórias (Contexto/Decisão/Consequências/Alternativas)
+- `(_LLM/)?decisions/ADR-*.md` → valida seções obrigatórias (Contexto/Decisão/Consequências/Alternativas)
 - `.dax`/`.tmdl` → hint Tabular Editor BPA
 - `.github/workflows/*.yml` → `actionlint`; `azure-pipelines.yml` → hint `az pipelines validate`
 
@@ -361,14 +361,14 @@ Em `hooks/hooks.json` (registrados automaticamente ao instalar o plugin):
 
 **SessionStart**:
 - learn-watcher cache > 1d → sugere `/pp-learn-refresh`
-- propostas pendentes em `./context/proposed-skill-updates/` → notifica
+- propostas pendentes em `./_LLM/context/proposed-skill-updates/` → notifica
 - `pac auth list` sem profile → orienta `pac auth create --environment <url>`
 - **Delegation cheat-sheet** — printa one-liner com a matriz top-level de owners por domínio (Canvas → power-apps-engineer, PCF → pcf-engineer, etc.) para reforçar a disciplina no início de cada sessão.
 
 **Stop**:
 - Solution presente → `pac solution check` final, últimas 10 linhas
 - Intake ativa → reminder `/pp-tracker-sync --final` para close-out no tracker
-- Intake ativa sem `./reports/<date>.md` → cria stub auto-preenchível
+- Intake ativa sem `./_LLM/reports/<date>.md` → cria stub auto-preenchível
 
 ---
 
@@ -381,7 +381,7 @@ Em `hooks/hooks.json` (registrados automaticamente ao instalar o plugin):
 ```
 
 Orquestrador:
-- **Pré CONTEXT_LOAD** — detecta `./context/acme.md`, carrega tenant + ambientes + DLP
+- **Pré CONTEXT_LOAD** — detecta `./_LLM/context/acme.md`, carrega tenant + ambientes + DLP
 - **P0 TRACKER_DISCOVERY** — "Já existe plano em ferramenta de gestão?" → "Sim, Azure DevOps". Tracker é **mandatory**.
 - **P1 TRACKER_INSPECT** — pede org/project → inspeciona work items existentes (sumário inline; **nada** gravado em `./backlog/`)
 - **P2-P7** — perguntas contextualizadas (pula o que já está no context)
@@ -421,12 +421,12 @@ Imprime fase atual, artefatos gerados, auditoria de invocações.
 ## Mecanismos de continuidade
 
 Documentação local (versionável):
-- **`./context/<client>.md`** — tenant, ambientes, DLP, ADRs prévios, calibração de estimativas (lido na Phase Pré-intake)
-- **`./decisions/ADR-NNN-<slug>.md`** — Architecture Decision Records emitidos pelo `pp-architect`
+- **`./_LLM/context/<client>.md`** — tenant, ambientes, DLP, ADRs prévios, calibração de estimativas (lido na Phase Pré-intake)
+- **`./_LLM/decisions/ADR-NNN-<slug>.md`** — Architecture Decision Records emitidos pelo `pp-architect`
 - **`./plans/<demanda>.md`** — PRD da demanda
 - **`./docs/architecture.md`** — diagrama mermaid + topologia
-- **`./intake/<demanda>.md`** — state file auditável da intake (12 fases, timestamps, respostas, auditoria de invocações, cache de IDs do tracker para resumability)
-- **`./reports/<YYYY-MM-DD>.md`** — status report + bloco Calibration (estimate vs actual)
+- **`./_LLM/intake/<demanda>.md`** — state file auditável da intake (12 fases, timestamps, respostas, auditoria de invocações, cache de IDs do tracker para resumability)
+- **`./_LLM/reports/<YYYY-MM-DD>.md`** — status report + bloco Calibration (estimate vs actual)
 
 Backlog (autoritativo):
 - **No tracker** — Azure DevOps / Microsoft Planner / Jira / GitHub Projects. **Não há `./backlog/<demanda>.json`** — work items, status, comentários, handoffs e dependências vivem só lá.
