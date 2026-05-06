@@ -158,7 +158,7 @@ Convencional do plugin: salve o diagrama em `./docs/architecture.md` (não num `
 ## Reference (deste plugin)
 
 - `pp-architect` agent — invocador típico em P9.1
-- `pp-delivery-flow` skill — convencao de output (`./docs/architecture.md`, `./decisions/ADR-NNN-*.md`)
+- `pp-delivery-flow` skill — convencao de output (`./docs/architecture.md`, `./_LLM/decisions/ADR-NNN-*.md`)
 - `pp-licensing-cost-patterns` skill — para o bloco Licensing & Cost que pp-architect injeta no PRD
 - `dataverse-elastic-tables-patterns` — quando arquitetura inclui high-volume / IoT
 - `pp-governance-dlp-patterns` — para ADR de DLP / connector classification

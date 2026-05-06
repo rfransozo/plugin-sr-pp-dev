@@ -1,6 +1,6 @@
 ---
 description: Imprime estado atual da intake em curso — fase, artefatos gerados, auditoria de invocações.
-argument-hint: [demanda-slug | blank for most recent]
+argument-hint: "[demanda-slug | blank for most recent]"
 ---
 
 # /pp-intake-status
@@ -11,8 +11,8 @@ Imprime o state file da intake em curso para auditoria.
 
 ## Comportamento
 
-1. Se argumento dado: `Read ./intake/<slug>.md`
-2. Se sem argumento: `Glob ./intake/*.md` → ordene por modified date desc → pegue o mais recente
+1. Se argumento dado: `Read ./_LLM/intake/<slug>.md`
+2. Se sem argumento: `Glob ./_LLM/intake/*.md` → ordene por modified date desc → pegue o mais recente
 3. Imprima:
    - Fase atual (estado `[ ]` em curso)
    - Próxima ação esperada

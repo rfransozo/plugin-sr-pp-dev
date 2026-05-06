@@ -1,6 +1,6 @@
 ---
 description: Scaffold de agente Copilot Studio + opção de declarative agent (M365 Copilot) + MCP bridge opcional.
-argument-hint: <AgentName>
+argument-hint: "<AgentName>"
 ---
 
 # /pp-copilot-init

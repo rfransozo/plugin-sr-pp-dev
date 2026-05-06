@@ -1,6 +1,6 @@
 ---
-description: Continua execução de demanda já APROVADA (P10 GATE OK em sessão anterior). Lê ./intake/<slug>.md, identifica próximas tasks pendentes no tracker e retoma o Execution Loop. Distinto de `/pp-intake --resume <slug>` que é para intake INTERROMPIDA (P0-P10 incompletos).
-argument-hint: [<demanda-slug>] [--max-tasks N]
+description: Continua execução de demanda já APROVADA (P10 GATE OK em sessão anterior). Lê ./_LLM/intake/<slug>.md, identifica próximas tasks pendentes no tracker e retoma o Execution Loop. Distinto de `/pp-intake --resume <slug>` que é para intake INTERROMPIDA (P0-P10 incompletos).
+argument-hint: "[<demanda-slug>] [--max-tasks N]"
 ---
 
 # /pp-resume-demand
@@ -22,8 +22,8 @@ Se você confunde os dois, o command detecta automaticamente: se P10 está `[ ]`
 
 ### Step 1 — Localizar demanda
 
-- Com `<slug>`: lê `./intake/<slug>.md` direto
-- Sem args: `Glob ./intake/*.md` exclui `*-complete.md` → mais recente por `LastWriteTime`. Se múltiplas com idade similar, `AskUserQuestion` ("Qual demanda continuar? acme-visitas-obra · acme-rfp-portal")
+- Com `<slug>`: lê `./_LLM/intake/<slug>.md` direto
+- Sem args: `Glob ./_LLM/intake/*.md` exclui `*-complete.md` → mais recente por `LastWriteTime`. Se múltiplas com idade similar, `AskUserQuestion` ("Qual demanda continuar? acme-visitas-obra · acme-rfp-portal")
 
 ### Step 2 — Validate state
 
@@ -37,12 +37,12 @@ Lê o state file e checa P10 VALIDATION_GATE. Aceita as duas formas equivalentes
 O validator é tolerante: a string `Aprovar` em qualquer posição do P10 marker (com ou sem sufixo entre parênteses) é aceita como aprovado.
 
 Lê também:
-- `./intake/<slug>.md` seção `### P9 cards provisionados` — mapa T0N → externalId
-- `./intake/<slug>.md` seção `Auditoria` — última invocação de executor / sync
+- `./_LLM/intake/<slug>.md` seção `### P9 cards provisionados` — mapa T0N → externalId
+- `./_LLM/intake/<slug>.md` seção `Auditoria` — última invocação de executor / sync
 
 ### Step 3 — Pull current state from tracker
 
-**Antes do invoke**, leia `./intake/<slug>.md` procurando seção `### Onboard scope` (presente apenas em demandas criadas via `/pp-onboard`):
+**Antes do invoke**, leia `./_LLM/intake/<slug>.md` procurando seção `### Onboard scope` (presente apenas em demandas criadas via `/pp-onboard`):
 
 - **Se existe**: use `Tipo + Valor` como filter (epic / areaPath / tag / query). Demandas onboarded podem não ter cards com tag `demanda:<slug>` (onboarding não modifica cards existentes para evitar intrusão).
 - **Se não existe** (demanda criada via `/pp-intake`): usa default filter `tag:demanda:<slug>`.
@@ -100,7 +100,7 @@ Loop por `--max-tasks N` (default: 3 — evita rodar 20 tasks numa session sem c
 
 ### Step 7 — Status report incremental
 
-Ao final da session (Stop hook + `/pp-tracker-sync --final`), `./reports/<YYYY-MM-DD>.md` lista:
+Ao final da session (Stop hook + `/pp-tracker-sync --final`), `./_LLM/reports/<YYYY-MM-DD>.md` lista:
 - Tasks completadas hoje
 - Tasks pendentes restantes
 - Bloqueios novos / resolvidos
@@ -118,7 +118,7 @@ Ao final da session (Stop hook + `/pp-tracker-sync --final`), `./reports/<YYYY-M
 #   pra escolher próxima task, executa até max-tasks=3
 
 /pp-resume-demand
-# → infere demanda mais recente em ./intake/
+# → infere demanda mais recente em ./_LLM/intake/
 
 /pp-resume-demand acme-rfp-portal --max-tasks 5
 # → mais agressivo, vai até 5 tasks na mesma session
@@ -135,6 +135,6 @@ Ao final da session (Stop hook + `/pp-tracker-sync --final`), `./reports/<YYYY-M
 
 - TodoWrite atualizado com tasks da session atual
 - Cards no tracker atualizados (state, completedWork, comments)
-- `./reports/<YYYY-MM-DD>.md` consolidado pelo Stop hook
+- `./_LLM/reports/<YYYY-MM-DD>.md` consolidado pelo Stop hook
 
 Skills: `pp-delivery-flow`, `work-tracker-sync-flow`. Reference: `pp-orchestrator` Execution Loop + Status Reporting + Calibration.

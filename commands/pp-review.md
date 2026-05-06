@@ -1,6 +1,6 @@
 ---
 description: Triage de review por extensão — delega ao engineer especialista correto.
-argument-hint: <file-path | blank for git diff>
+argument-hint: "<file-path | blank for git diff>"
 ---
 
 # /pp-review

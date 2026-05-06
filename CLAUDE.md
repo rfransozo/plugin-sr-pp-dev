@@ -4,7 +4,8 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 
 ## Plugin Architecture Rules
 
-- **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./intake/<slug>.md` é OK (resumability), não é backlog paralelo.
+- **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./_LLM/intake/<slug>.md` é OK (resumability), não é backlog paralelo.
+- **State files dos fluxos de entrada vivem em `./_LLM/`** (canônico desde v1.8.0) — pasta gitignored na raiz do projeto que agrupa `intake/`, `context/`, `reports/`, `decisions/`, `proposed-skill-updates/`, etc. Tudo que o orchestrator escreve no working dir vai para lá. **Auto-migrate**: na primeira sessão num projeto que ainda tem paths legacy (`./intake/`, `./context/`, …), o orchestrator detecta e oferece mover para `./_LLM/` via `AskUserQuestion`. Hooks (`delegation-warn.ps1`) cobrem ambos os layouts durante a transição.
 - **Skills count vs Commands count**: o plugin tem `52 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `21 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
 - **Plataforma**: Windows-only por design (hooks PowerShell, junctions, `pac CLI`). Caminhos com Google Drive shortcut têm latência conhecida.
 - **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
@@ -14,8 +15,8 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
   - `~/.claude/plugin-sr-pp-dev/contexts/me.md` (você, cross-consultoria — calibração pessoal, idioma)
   - `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md` (standards da empresa)
   - `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<cliente>.md` (canônico — tenant + DLP + ADRs + identity duality)
-  - `./context/project.md` ou `./intake/<slug>.md` no working dir (projeto/demanda específica)
-  - **Compatibilidade**: legacy `./context/<client>.md` no projeto continua funcionando; canônico ganha em conflito.
+  - `./_LLM/context/project.md` ou `./_LLM/intake/<slug>.md` no working dir (projeto/demanda específica)
+  - **Compatibilidade**: legacy `./_LLM/context/<client>.md` no projeto continua funcionando; canônico ganha em conflito.
 - **Identity duality (tracker user vs tenant user)**: o plugin reconhece que **quem está logado no tracker** (ADO/Jira/etc) pode **não ser** o mesmo que **executa actions no tenant do cliente** (Power Platform / Azure / M365). Pode ser SP, Application User, ou conta delegada. `client.md` declara `same_as_tracker: true|false`. Comments no tracker em 1ª pessoa do **operador** (tracker user); citam delegação cross-identity ("via SP X") só quando relevante para auditoria.
 
 ## Delegation Discipline
@@ -30,11 +31,11 @@ Em sessões longas o LLM tende a **esquecer disso** (instruction decay) e começ
 
 **O orchestrator pode editar SOMENTE**:
 
-- `./intake/<slug>.md` (state files de demanda)
-- `./context/project.md` e `./context/<cliente>.md` (legacy compat)
-- `./reports/<YYYY-MM-DD>.md`
+- `./_LLM/intake/<slug>.md` (state files de demanda)
+- `./_LLM/context/project.md` e `./_LLM/context/<cliente>.md` (legacy compat)
+- `./_LLM/reports/<YYYY-MM-DD>.md`
 - `~/.claude/plugin-sr-pp-dev/contexts/**` (config global hierárquica)
-- `./context/proposed-skill-updates/*.md`
+- `./_LLM/context/proposed-skill-updates/*.md`
 - `./CLAUDE.md` (project-level rules — só com confirmação)
 
 Para **TUDO O MAIS**, consulta a tabela em `pp-orchestrator.md` (File Ownership Matrix) ou `hooks/delegation-warn.ps1` (regex-driven matrix mantida em código).

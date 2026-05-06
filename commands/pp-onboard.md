@@ -1,6 +1,6 @@
 ---
-description: Bootstrap o orquestrador num projeto que JÁ EXISTE no tracker externo (sem ter passado por /pp-intake). Pulls todos os cards do escopo (epic/area/query/tag), gera summary do projeto, cria ./intake/<slug>.md retroativo com P10 marcado como imported-pre-approved + cache de IDs T0N→externalId. Após isso, /pp-pickup e /pp-resume-demand funcionam normalmente.
-argument-hint: <scope> [--slug <name>] [--client <client>]
+description: Bootstrap o orquestrador num projeto que JÁ EXISTE no tracker externo (sem ter passado por /pp-intake). Pulls todos os cards do escopo (epic/area/query/tag), gera summary do projeto, cria ./_LLM/intake/<slug>.md retroativo com P10 marcado como imported-pre-approved + cache de IDs T0N→externalId. Após isso, /pp-pickup e /pp-resume-demand funcionam normalmente.
+argument-hint: "<scope> [--slug <name>] [--client <client>]"
 ---
 
 # /pp-onboard
@@ -15,7 +15,7 @@ Caso típico: você herdou um projeto que já está totalmente lançado no Azure
 |------|-----|
 | Projeto novo, ainda não há nada no tracker | `/pp-intake` (12 fases) |
 | **Projeto inteiro já no tracker, primeira sessão minha** | **`/pp-onboard <scope>`** |
-| Projeto já onboarded (`./intake/<slug>.md` existe), continuar execução | `/pp-resume-demand <slug>` |
+| Projeto já onboarded (`./_LLM/intake/<slug>.md` existe), continuar execução | `/pp-resume-demand <slug>` |
 | Cards isolados, não-vinculados a projeto | `/pp-task <id>` (single) ou `/pp-pickup` |
 
 ## Comportamento
@@ -42,8 +42,8 @@ Invoca: `Task(subagent="work-tracker-engineer", prompt="ONBOARD mode (variante d
 
 ### Step 4 — Detect cliente
 
-`Glob ./context/*.md`:
-- 0 arquivos: pergunta se quer criar `./context/<client>.md` agora (skill `pp-knowledge-curation-patterns`) ou seguir sem contexto cliente
+`Glob ./_LLM/context/*.md`:
+- 0 arquivos: pergunta se quer criar `./_LLM/context/<client>.md` agora (skill `pp-knowledge-curation-patterns`) ou seguir sem contexto cliente
 - 1 arquivo: confirma `AskUserQuestion` "Esta demanda é para o cliente <X>?"
 - 2+ arquivos: lista, pergunta qual
 
@@ -53,7 +53,7 @@ Permite override via `--client <name>`.
 
 `--slug <name>` ou heurística do epic title / scope (ex: epic "Visitas de Obra Acme" → `visitas-obra-acme`). Confirma com `AskUserQuestion` se não confiante.
 
-Verifica que `./intake/<slug>.md` não existe ainda (senão sugere `/pp-resume-demand <slug>` em vez deste command).
+Verifica que `./_LLM/intake/<slug>.md` não existe ainda (senão sugere `/pp-resume-demand <slug>` em vez deste command).
 
 ### Step 6 — Gerar project summary
 
@@ -104,7 +104,7 @@ Tasks done com estimateHours/actualHours diferentes de zero:
 
 ### Step 7 — Criar state file retroativo
 
-Grava `./intake/<slug>.md` com a estrutura padrão do `pp-orchestrator`, mas:
+Grava `./_LLM/intake/<slug>.md` com a estrutura padrão do `pp-orchestrator`, mas:
 
 - Phase Pré CONTEXT_LOAD: marcado `[x] · imported · cliente=<X> · loaded N ADRs prévios + calibration` (se context existia)
 - P0 TRACKER_DISCOVERY: marcado `[x] · imported · resposta=<tool> (pré-existente)`
@@ -155,7 +155,7 @@ Projeto contextualizado. Próximo passo?
 
 ```
 /pp-onboard AB#100
-# → epic ADO 100, pulls children/linked, gera summary, cria ./intake/visitas-obra.md
+# → epic ADO 100, pulls children/linked, gera summary, cria ./_LLM/intake/visitas-obra.md
 
 /pp-onboard "Acme\\Visitas\\Obra"
 # → query por areaPath ADO
@@ -171,13 +171,13 @@ Projeto contextualizado. Próximo passo?
 
 1. **Não roda intake** — todas as fases P0-P10 são marcadas como `imported`
 2. **Tracker é a fonte única** — não cria `./backlog/*.json` (hook bloqueia mesmo)
-3. **Idempotente em re-execução** — se `./intake/<slug>.md` já existe, NÃO sobrescreve; sugere `/pp-resume-demand <slug>` em vez disso
+3. **Idempotente em re-execução** — se `./_LLM/intake/<slug>.md` já existe, NÃO sobrescreve; sugere `/pp-resume-demand <slug>` em vez disso
 4. **State file marcado claramente como imported** — distintive das demandas que passaram por intake real (importante para auditoria + decisões de revisar P2-P7 manualmente depois)
 
 ## Output
 
 - Project summary em pt-BR exibido ao usuário
-- `./intake/<slug>.md` criado com fases marcadas `imported`
+- `./_LLM/intake/<slug>.md` criado com fases marcadas `imported`
 - AskUserQuestion final com 4 próximas ações sugeridas
 
 Skills: `pp-delivery-flow`, `work-tracker-sync-flow`. Reference: `pp-orchestrator` Mode 5 (ONBOARD).

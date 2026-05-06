@@ -1,6 +1,6 @@
 ---
 description: Scaffold Power Apps Test Engine YAML + workflow CI (GitHub Actions ou Azure DevOps).
-argument-hint: [app-name]
+argument-hint: "[app-name]"
 ---
 
 # /pp-test-init

@@ -60,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\decisions\\\\ADR-\\d+-.+\\.md$') { $c = Get-Content $env:CLAUDE_FILE_PATH -Raw; $miss = @(); foreach ($s in @('## Contexto','## Decisão','## Consequências','## Alternativas consideradas')) { if ($c -notmatch [regex]::Escape($s)) { $miss += $s } }; if ($miss.Count -gt 0) { Write-Warning ('[pp-adr] ADR sem seções: ' + ($miss -join ', ')) } }\""
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\(_LLM\\\\)?decisions\\\\ADR-\\d+-.+\\.md$') { $c = Get-Content $env:CLAUDE_FILE_PATH -Raw; $miss = @(); foreach ($s in @('## Contexto','## Decisão','## Consequências','## Alternativas consideradas')) { if ($c -notmatch [regex]::Escape($s)) { $miss += $s } }; if ($miss.Count -gt 0) { Write-Warning ('[pp-adr] ADR sem seções: ' + ($miss -join ', ')) } }\""
           }
         ]
       },
@@ -107,7 +107,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"$intakeFiles = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue; if ($intakeFiles) { $latest = $intakeFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1; $age = (Get-Date) - $latest.LastWriteTime; if ($age.TotalMinutes -gt 2) { Write-Warning '[pp-intake] AVISO: state file nao foi atualizado nos ultimos 2min - orquestrador deve atualizar ./intake/<demanda>.md ANTES de AskUserQuestion.' } }\""
+            "command": "powershell -NoProfile -Command \"$intakeFiles = Get-ChildItem './_LLM/intake/*.md' -ErrorAction SilentlyContinue; if ($intakeFiles) { $latest = $intakeFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1; $age = (Get-Date) - $latest.LastWriteTime; if ($age.TotalMinutes -gt 2) { Write-Warning '[pp-intake] AVISO: state file nao foi atualizado nos ultimos 2min - orquestrador deve atualizar ./_LLM/intake/<demanda>.md ANTES de AskUserQuestion.' } }\""
           }
         ]
       },
@@ -170,7 +170,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"$proposed = Get-ChildItem './context/proposed-skill-updates/*.md' -ErrorAction SilentlyContinue; if ($proposed) { Write-Host ('[learn-watcher] ' + $proposed.Count + ' propostas de update de skill pendentes em ./context/proposed-skill-updates/. Revise via /pp-learn-refresh.') }\""
+            "command": "powershell -NoProfile -Command \"$proposed = Get-ChildItem './_LLM/context/proposed-skill-updates/*.md' -ErrorAction SilentlyContinue; if ($proposed) { Write-Host ('[learn-watcher] ' + $proposed.Count + ' propostas de update de skill pendentes em ./_LLM/context/proposed-skill-updates/. Revise via /pp-learn-refresh.') }\""
           }
         ]
       },

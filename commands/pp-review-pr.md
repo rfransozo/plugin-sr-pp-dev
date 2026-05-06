@@ -1,6 +1,6 @@
 ---
 description: Review end-to-end de uma PR remota (GitHub ou Azure DevOps). Lê o diff via MCP, despacha engineers + pp-security-reviewer em paralelo, e posta o consolidado como review comments de volta no PR.
-argument-hint: <pr-url | #N | N> [--no-security] [--inline]
+argument-hint: "<pr-url | #N | N> [--no-security] [--inline]"
 ---
 
 # /pp-review-pr
@@ -135,7 +135,7 @@ Após postar:
 
 ### Step 6 — Local artifact
 
-Grave summary local em `./reports/pr-reviews/<YYYY-MM-DD>-pr-<num>.md` para auditoria. Esse arquivo é doc, não substitui o tracker (não viola hard rule do orchestrator — não é backlog).
+Grave summary local em `./_LLM/reports/pr-reviews/<YYYY-MM-DD>-pr-<num>.md` para auditoria. Esse arquivo é doc, não substitui o tracker (não viola hard rule do orchestrator — não é backlog).
 
 ## Hard rules
 
@@ -147,7 +147,7 @@ Grave summary local em `./reports/pr-reviews/<YYYY-MM-DD>-pr-<num>.md` para audi
 ## Output
 
 - Comentário(s) postado(s) na PR
-- `./reports/pr-reviews/<YYYY-MM-DD>-pr-<num>.md` local
+- `./_LLM/reports/pr-reviews/<YYYY-MM-DD>-pr-<num>.md` local
 - Resumo em pt-BR ao usuário com link clicável para a PR + counts por severity
 
 ## Examples

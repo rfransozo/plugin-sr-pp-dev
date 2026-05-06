@@ -1,6 +1,6 @@
 ---
 description: Delega tarefa UI-only para browser-ops-engineer (web ou desktop). Para tenants restritivos (CLI bloqueado) ou features exclusivas de UI.
-argument-hint: <descrição da tarefa em pt-BR>
+argument-hint: "<descrição da tarefa em pt-BR>"
 ---
 
 # /pp-browser-do
@@ -41,6 +41,6 @@ Resumo em pt-BR:
 - ✅/❌ status
 - Path do log: `./browser-ops-logs/<task-id>/`
 - Screenshots count
-- Próximas ações sugeridas (e.g., "atualize ./context/<client>-changes.md")
+- Próximas ações sugeridas (e.g., "atualize ./_LLM/context/<client>-changes.md")
 
 Skill: `browser-automation-patterns`.

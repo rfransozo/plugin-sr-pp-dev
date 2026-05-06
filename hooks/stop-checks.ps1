@@ -12,8 +12,8 @@ if ((Test-Path '*.zip') -or (Test-Path 'src/Other/Solution.xml')) {
     }
 }
 
-# 2) Intake ativa — lembrete de fechar via /pp-tracker-sync --final
-$intake = Get-ChildItem './intake/*.md' -ErrorAction SilentlyContinue |
+# 2) Intake ativa — cobre layout novo (_LLM/) E legacy durante transição (pré-migração)
+$intake = Get-ChildItem './_LLM/intake/*.md', './intake/*.md' -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -notmatch '-complete\.md$' } |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
@@ -23,12 +23,20 @@ if ($intake) {
                 ' - rode /pp-tracker-sync --final para close-out + post de resumo no card pai do tracker.')
 }
 
-# 3) Stub diario de status report — gera ./reports/<YYYY-MM-DD>.md se ha intake ativa
+# 3) Stub diario de status report — destino dinamico:
+#    _LLM/reports/ se layout novo ja existe; senao reports/ se legacy populado; senao default novo.
 $date = Get-Date -Format 'yyyy-MM-dd'
-$reportPath = './reports/' + $date + '.md'
+if (Test-Path './_LLM') {
+    $reportsDir = './_LLM/reports'
+} elseif (Test-Path './reports') {
+    $reportsDir = './reports'
+} else {
+    $reportsDir = './_LLM/reports'
+}
+$reportPath = Join-Path $reportsDir ($date + '.md')
 if ($intake -and -not (Test-Path $reportPath)) {
-    if (-not (Test-Path './reports')) {
-        New-Item -ItemType Directory -Path './reports' -Force | Out-Null
+    if (-not (Test-Path $reportsDir)) {
+        New-Item -ItemType Directory -Path $reportsDir -Force | Out-Null
     }
     $stub = @"
 # Status - $date

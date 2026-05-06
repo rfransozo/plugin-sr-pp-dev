@@ -82,7 +82,7 @@ pac solution import --path ./backup/Acme_pre.zip \
   --force-overwrite
 ```
 
-Documentar incident no `./reports/<date>.md` com root cause.
+Documentar incident no `./_LLM/reports/<date>.md` com root cause.
 
 ## Phase 5: PRD deploy
 

@@ -344,7 +344,7 @@ Ativado quando o `pp-orchestrator` invocar com `mode=test-first` (ou quando `tas
 
 ### Cap em iterações
 
-Default: máximo **5 iterações** de RED→GREEN antes de marcar `verdict: blocked` e pedir intervenção humana. Implementado via `task.iteration_count` no state file `./intake/<slug>.md`. Stop hook (em `hooks/hooks.json`) auxilia detectando quando uma iteração concluiu e provendo hint ao próximo turno.
+Default: máximo **5 iterações** de RED→GREEN antes de marcar `verdict: blocked` e pedir intervenção humana. Implementado via `task.iteration_count` no state file `./_LLM/intake/<slug>.md`. Stop hook (em `hooks/hooks.json`) auxilia detectando quando uma iteração concluiu e provendo hint ao próximo turno.
 
 ### Quando usar test-first vs test-after
 

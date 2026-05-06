@@ -1,6 +1,6 @@
 ---
 description: Scaffold RAG completo MS-stack — AI Search index com vector + Function orquestradora + cliente Power Fx exemplo.
-argument-hint: <ProjectName>
+argument-hint: "<ProjectName>"
 ---
 
 # /pp-rag-init

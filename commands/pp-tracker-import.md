@@ -1,6 +1,6 @@
 ---
 description: Inspeciona plano existente em Azure DevOps / Planner / Jira / GitHub Projects e traz o sumário para o contexto da sessão (NÃO escreve arquivo local).
-argument-hint: <tool-url-or-query>
+argument-hint: "<tool-url-or-query>"
 ---
 
 # /pp-tracker-import
@@ -20,7 +20,7 @@ Inspeciona work items de um tracker existente e injeta o sumário no contexto da
 3. Valida auth (env vars presentes? CLIs autenticados?)
 4. Invoca: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=<tool>, source=<url-or-query>. Liste work items (id, title, type, state, parent). NÃO escreva arquivo. Retorne JSON inline.")`
 5. Mostra resumo ao usuário: N items, distribuição por estado, link para o tracker
-6. Se houver `./intake/<slug>.md` aberto, registra na seção `### Cache de cards (somente leitura)` os pares `externalId | título | state` — apenas para resumability/referência, **nunca** como backlog autoritativo
+6. Se houver `./_LLM/intake/<slug>.md` aberto, registra na seção `### Cache de cards (somente leitura)` os pares `externalId | título | state` — apenas para resumability/referência, **nunca** como backlog autoritativo
 
 ## Output
 

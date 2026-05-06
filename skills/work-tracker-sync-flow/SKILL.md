@@ -10,7 +10,7 @@ Padrão para tratar o tracker (Azure DevOps, Microsoft Planner, Jira, GitHub Pro
 
 ## Hard rule
 
-**Nunca crie `./backlog/<slug>.json` ou `./backlog/<slug>-imported.json`.** Tasks vivem só no tracker. Cache de IDs em memória/state file (`./intake/<slug>.md`) é OK para resumability — não é backlog paralelo.
+**Nunca crie `./backlog/<slug>.json` ou `./backlog/<slug>-imported.json`.** Tasks vivem só no tracker. Cache de IDs em memória/state file (`./_LLM/intake/<slug>.md`) é OK para resumability — não é backlog paralelo.
 
 ## When to Activate
 
@@ -264,7 +264,7 @@ Sempre **primeira pessoa do usuário**:
 
 **Próxima sessão**: continuo T07 e começo T09 (PCF integration tests). Se o admin aprovar a DLP até lá, destravo T08 também.
 
-📄 Status report completo: `./reports/<date>.md`
+📄 Status report completo: `./_LLM/reports/<date>.md`
 ```
 
 Note: comment é seu (do usuário) reportando trabalho do dia. Não é "a session ended with K/N tasks done by the agent".

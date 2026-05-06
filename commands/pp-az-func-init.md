@@ -1,6 +1,6 @@
 ---
 description: Scaffold Azure Function (.NET 8 isolated worker) com KV references + Bicep IaC opcional.
-argument-hint: <FunctionName>
+argument-hint: "<FunctionName>"
 ---
 
 # /pp-az-func-init
