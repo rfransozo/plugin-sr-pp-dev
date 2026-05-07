@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 3 MCP servers (Azure DevOps oficial + Microsoft Learn Docs + Playwright), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 6 MCP servers bundled (Azure DevOps + Microsoft Learn Docs + Playwright + Azure + Fabric Core + Microsoft Foundry), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -273,7 +273,7 @@ Combine com `.mcp.json` per-projeto (ex: `AZURE_DEVOPS_ORG=acme` hardcoded em `C
 
 ## MCP servers bundled
 
-O plugin declara três MCP servers em `.mcp.json` (raiz). Os agentes preferem MCP ao CLI/WebFetch quando disponível — schema tipado, idempotência nativa, sem parsing de `stdout`.
+O plugin declara seis MCP servers em `.mcp.json` (raiz). Os agentes preferem MCP ao CLI/WebFetch quando disponível — schema tipado, idempotência nativa, sem parsing de `stdout`.
 
 ### 1. `@azure-devops/mcp` (Microsoft, preview)
 
@@ -334,6 +334,111 @@ Ativação:
 Tools disponíveis (prefixo `mcp__playwright__`): `browser_navigate`, `browser_snapshot` (accessibility tree, primary read tool), `browser_click`, `browser_type`, `browser_evaluate`, mais helpers de tab/cookie/network.
 
 Fallback: Claude in Chrome MCP / computer-use MCP / screenshot reading conforme já documentado no `browser-ops-engineer`.
+
+### 4. `@azure/mcp` (Microsoft, GA — Azure MCP) · **NEW v1.9.0**
+
+Usado por: `azure-integration-engineer`, `azure-ai-engineer`, `azure-logic-apps-expert`, `pp-alm-engineer` (qualquer demanda Azure-side).
+
+Ativação:
+
+1. `az login` (uma vez por máquina) — mesma sessão do `ado`, autenticação compartilhada via Azure CLI
+2. Node.js 20+ (já é prereq)
+3. Reabrir Claude Code (primeira execução baixa o pacote `@azure/mcp` via npx — pode demorar ~10-30s)
+
+Tools disponíveis (prefixo `mcp__azure__`): cobre 40+ serviços Azure — Functions, Logic Apps, Service Bus, Key Vault, APIM, AKS, App Service, Cosmos DB, Storage, Bicep deploy, RG management, Monitor, Cognitive Services, etc. Schema completo: [aka.ms/azure-mcp/tools](https://learn.microsoft.com/azure/developer/azure-mcp-server/get-started).
+
+Fallback: `az` CLI cru com parsing de stdout (mais frágil).
+
+> **Substitui muito uso de `az` CLI**: o `azure-integration-engineer` deve preferir `mcp__azure__*` quando disponível para listagens, leituras e operações idempotentes — só cair em `az` quando o MCP não cobre a operação específica.
+
+### 5. Microsoft Fabric Core MCP (Microsoft, preview — remoto HTTP) · **NEW v1.9.0**
+
+Usado por: `fabric-engineer`, `powerbi-dax-engineer` (workspaces, lakehouses, semantic models, datasets, notebooks, OneLake).
+
+Ativação:
+
+1. Conta com acesso a Fabric / Power BI no tenant alvo (Microsoft Entra ID)
+2. Endpoint: `https://api.fabric.microsoft.com/v1/mcp/core` (declarado no `.mcp.json` do plugin)
+3. **Primeira chamada abre browser para login Entra ID** — token cacheado pelo Claude Code
+
+Tools disponíveis (prefixo `mcp__fabric__`): cobertura das Fabric REST APIs — list workspaces, manage capacities, semantic models, lakehouses, items management, etc. Reference: [Microsoft Learn — Fabric Core MCP](https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/core-remote/get-started-core).
+
+Multi-tenant: cada projeto pode autenticar em tenant diferente via `/mcp` reauth (não é necessário um login global).
+
+Fallback: `pbi-tools` CLI + Fabric REST com PAT, ou `pac` para subset Dataverse.
+
+### 6. Microsoft Foundry MCP (Microsoft, preview — remoto HTTP) · **NEW v1.9.0**
+
+Usado por: `azure-ai-engineer` (Foundry, OpenAI deployments, models, knowledge stores, evaluations, RAG patterns).
+
+Ativação:
+
+1. Conta com acesso a Microsoft Foundry no tenant alvo
+2. Endpoint: `https://mcp.ai.azure.com` (declarado no `.mcp.json` do plugin)
+3. Primeira chamada → browser login Entra ID
+
+Tools disponíveis (prefixo `mcp__foundry__`): models management, project connections, knowledge bases, evaluations, agents, deployments. Reference: [Microsoft Learn — Foundry MCP](https://learn.microsoft.com/azure/foundry/mcp/get-started).
+
+Fallback: `az cognitiveservices`/`az ml` + Foundry REST direto com Entra token.
+
+---
+
+## MCPs opcionais por demanda (não-bundled)
+
+Servers que dependem de auth/setup tenant-específico ou ainda estão em preview instável. Não bundlados pra evitar conflitos cross-projeto, mas o usuário pode adicionar manualmente em `~/.mcp.json` (global) ou `.mcp.json` per-projeto:
+
+### SharePoint MCP
+
+Microsoft tem **dois** servers, ambos em estado provisório (mai/2026):
+- "Microsoft SharePoint and OneDrive MCP server" — **DEPRECATED**, não usar
+- "Work IQ SharePoint MCP" — **preview**, parte do Microsoft 365 Agents framework, requer setup específico
+
+Quando estabilizar, adicionar em `~/.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "sharepoint": {
+      "type": "http",
+      "url": "<URL oficial quando publicada>"
+    }
+  }
+}
+```
+
+Por enquanto, o `sharepoint-engineer` continua usando `m365 cli` + REST direto.
+
+### SQL MCP (Azure SQL / SQL Server)
+
+Microsoft oficial via `data-api-builder` requer config server-side específica do projeto. Communities packages (`@mcp-collection/mssql-mcp`, `mssql-mcp`) variam em qualidade.
+
+Para projetos com Azure SQL onde isso vale a pena, adicionar em `.mcp.json` per-projeto:
+
+```json
+{
+  "mcpServers": {
+    "mssql": {
+      "command": "npx",
+      "args": ["-y", "mssql-mcp@latest"],
+      "env": {
+        "DB_SERVER": "your-server.database.windows.net",
+        "DB_DATABASE": "your-database",
+        "DB_USER": "your-username",
+        "DB_PASSWORD": "your-password",
+        "DB_ENCRYPT": "true"
+      }
+    }
+  }
+}
+```
+
+> **Caveat**: secrets em `.mcp.json` per-projeto vão pro git se commitado. Use Key Vault refs ou env vars via `${VAR}` (caveat #9427 se aplicar).
+
+### Microsoft 365 Remote MCPs
+
+Disponíveis (preview, todos remotos): `Microsoft Teams`, `Microsoft 365 Calendar`, `Microsoft 365 Mail`, `Microsoft 365 User`, `Microsoft 365 Copilot Chat`, `Microsoft Admin Center`, `Microsoft Word`, `OneDrive/SharePoint`. Todos requerem auth Entra ID per-tenant.
+
+Não bundlados porque cada cliente tem tenant diferente e auth interativo gera atrito em sessões automáticas. Quando precisar de uma demanda específica (ex: criar canal Teams via agente), adiciona temporariamente em `.mcp.json` local. Catálogo: [microsoft/mcp](https://github.com/microsoft/mcp).
 
 ---
 
