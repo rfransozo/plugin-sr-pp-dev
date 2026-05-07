@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 6 MCP servers bundled (Azure DevOps + Microsoft Learn Docs + Playwright + Azure + Fabric Core + Microsoft Foundry), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 4 MCP servers bundled (Azure DevOps + Microsoft Learn Docs + Playwright + Azure), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -273,7 +273,9 @@ Combine com `.mcp.json` per-projeto (ex: `AZURE_DEVOPS_ORG=acme` hardcoded em `C
 
 ## MCP servers bundled
 
-O plugin declara seis MCP servers em `.mcp.json` (raiz). Os agentes preferem MCP ao CLI/WebFetch quando disponível — schema tipado, idempotência nativa, sem parsing de `stdout`.
+O plugin declara quatro MCP servers em `.mcp.json` (raiz). Os agentes preferem MCP ao CLI/WebFetch quando disponível — schema tipado, idempotência nativa, sem parsing de `stdout`.
+
+> **Nota sobre v1.9.0/v1.9.1**: a v1.9.0 incluía também `fabric` e `foundry` (remote HTTP), mas o Claude Code ainda não suporta MCP remoto que usa Microsoft Entra ID — o auth flow exige Dynamic Client Registration (RFC 7591) que Entra não implementa por decisão de produto ([anthropics/claude-code#2527](https://github.com/anthropics/claude-code/issues/2527)). v1.9.1 removeu esses 2 do bundle. Cobertura prática mostrada na seção "MCPs opcionais por demanda" abaixo.
 
 ### 1. `@azure-devops/mcp` (Microsoft, preview)
 
@@ -351,41 +353,30 @@ Fallback: `az` CLI cru com parsing de stdout (mais frágil).
 
 > **Substitui muito uso de `az` CLI**: o `azure-integration-engineer` deve preferir `mcp__azure__*` quando disponível para listagens, leituras e operações idempotentes — só cair em `az` quando o MCP não cobre a operação específica.
 
-### 5. Microsoft Fabric Core MCP (Microsoft, preview — remoto HTTP) · **NEW v1.9.0**
-
-Usado por: `fabric-engineer`, `powerbi-dax-engineer` (workspaces, lakehouses, semantic models, datasets, notebooks, OneLake).
-
-Ativação:
-
-1. Conta com acesso a Fabric / Power BI no tenant alvo (Microsoft Entra ID)
-2. Endpoint: `https://api.fabric.microsoft.com/v1/mcp/core` (declarado no `.mcp.json` do plugin)
-3. **Primeira chamada abre browser para login Entra ID** — token cacheado pelo Claude Code
-
-Tools disponíveis (prefixo `mcp__fabric__`): cobertura das Fabric REST APIs — list workspaces, manage capacities, semantic models, lakehouses, items management, etc. Reference: [Microsoft Learn — Fabric Core MCP](https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/core-remote/get-started-core).
-
-Multi-tenant: cada projeto pode autenticar em tenant diferente via `/mcp` reauth (não é necessário um login global).
-
-Fallback: `pbi-tools` CLI + Fabric REST com PAT, ou `pac` para subset Dataverse.
-
-### 6. Microsoft Foundry MCP (Microsoft, preview — remoto HTTP) · **NEW v1.9.0**
-
-Usado por: `azure-ai-engineer` (Foundry, OpenAI deployments, models, knowledge stores, evaluations, RAG patterns).
-
-Ativação:
-
-1. Conta com acesso a Microsoft Foundry no tenant alvo
-2. Endpoint: `https://mcp.ai.azure.com` (declarado no `.mcp.json` do plugin)
-3. Primeira chamada → browser login Entra ID
-
-Tools disponíveis (prefixo `mcp__foundry__`): models management, project connections, knowledge bases, evaluations, agents, deployments. Reference: [Microsoft Learn — Foundry MCP](https://learn.microsoft.com/azure/foundry/mcp/get-started).
-
-Fallback: `az cognitiveservices`/`az ml` + Foundry REST direto com Entra token.
-
 ---
 
 ## MCPs opcionais por demanda (não-bundled)
 
-Servers que dependem de auth/setup tenant-específico ou ainda estão em preview instável. Não bundlados pra evitar conflitos cross-projeto, mas o usuário pode adicionar manualmente em `~/.mcp.json` (global) ou `.mcp.json` per-projeto:
+Servers que dependem de auth/setup tenant-específico, têm bug arquitetural conhecido, ou ainda estão em preview instável. Não bundlados pra evitar conflitos cross-projeto, mas o usuário pode adicionar manualmente em `~/.mcp.json` (global) ou `.mcp.json` per-projeto:
+
+### Microsoft Fabric Core MCP & Microsoft Foundry MCP (remote HTTP — broken no Claude Code)
+
+**Status atual** (mai/2026): impossível de usar com o Claude Code. Ambos endpoints (`https://api.fabric.microsoft.com/v1/mcp/core` e `https://mcp.ai.azure.com`) usam Microsoft Entra ID como auth server, e Claude Code só suporta MCPs remotos via **Dynamic Client Registration** (RFC 7591) — Entra ID não implementa DCR por decisão de produto.
+
+Erro ao tentar conectar:
+```
+SDK auth failed: Incompatible auth server: does not support dynamic client registration
+```
+
+Tracking: [anthropics/claude-code#2527](https://github.com/anthropics/claude-code/issues/2527), [#26675](https://github.com/anthropics/claude-code/issues/26675), [#52638](https://github.com/anthropics/claude-code/issues/52638). Aguardar Anthropic adicionar suporte a static client_id ou Microsoft adicionar DCR a Entra.
+
+**Cobertura alternativa hoje**:
+
+- **Foundry**: o `azure` MCP (bundled) já expõe `mcp__azure__foundry`, `mcp__azure__foundryextensions`, `mcp__azure__cognitiveservices`, `mcp__azure__search`, `mcp__azure__kusto` — cobre boa parte do uso típico (models, deployments, knowledge bases, AI Search). Auth via `az login` (sem DCR).
+- **Fabric**: cobertura via Azure MCP é menor pra Power BI/Lakehouse específicos. `fabric-engineer` continua com fallback REST direto (Bash + `Invoke-RestMethod -Headers $hdrs` com Entra token via `az account get-access-token --resource <fabric-rsrc>`).
+- **Fabric Pro-Dev MCP local** (.NET 9, subprocess) pode ser viável quando estabilizar — não requer DCR. Issue/repo: [microsoft/mcp `servers/Fabric.Mcp.Server`](https://github.com/microsoft/mcp/tree/main/servers/Fabric.Mcp.Server).
+
+### SharePoint MCP
 
 ### SharePoint MCP
 
