@@ -378,8 +378,6 @@ Tracking: [anthropics/claude-code#2527](https://github.com/anthropics/claude-cod
 
 ### SharePoint MCP
 
-### SharePoint MCP
-
 Microsoft tem **dois** servers, ambos em estado provisório (mai/2026):
 - "Microsoft SharePoint and OneDrive MCP server" — **DEPRECATED**, não usar
 - "Work IQ SharePoint MCP" — **preview**, parte do Microsoft 365 Agents framework, requer setup específico
