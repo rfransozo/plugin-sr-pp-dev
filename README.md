@@ -410,7 +410,7 @@ Por enquanto, o `sharepoint-engineer` continua usando `m365 cli` + REST direto.
 
 ### SQL MCP (Azure SQL / SQL Server)
 
-Microsoft oficial via `data-api-builder` requer config server-side específica do projeto. Communities packages (`@mcp-collection/mssql-mcp`, `mssql-mcp`) variam em qualidade.
+Microsoft oficial via `data-api-builder` requer config server-side específica do projeto. Pacotes da comunidade (`@mcp-collection/mssql-mcp`, `mssql-mcp`) variam em qualidade.
 
 Para projetos com Azure SQL onde isso vale a pena, adicionar em `.mcp.json` per-projeto:
 

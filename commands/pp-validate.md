@@ -68,13 +68,14 @@ Aplique o mesmo pattern para skills (busca padrão `` `<skill-name>` skill `` em
 ```bash
 # MCP servers bundled em .mcp.json:
 jq -r '.mcpServers | keys[]' .mcp.json
-# Esperado: ado, microsoft-learn, playwright
+# Esperado (v1.9.0+): ado, microsoft-learn, playwright, azure, fabric, foundry
 
 # Cada mcp__<server>__<tool> referenciado em markdowns deve usar um <server> bundled
 # OU estar explicitamente documentado como "host-injected pre-req" (caso GitHub MCP).
 grep -rEnh 'mcp__[a-z_-]+__[a-z_]+' agents/ commands/ skills/ | \
   sed -E 's/.*mcp__([a-z_-]+)__.*/\1/' | sort -u
-# Servers OK: ado, microsoft-learn, playwright, github (host pre-req documentado)
+# Servers OK: ado, microsoft-learn, playwright, azure, fabric, foundry,
+#             github (host pre-req documentado)
 # Servers desconhecidos = potencial bug; flag.
 ```
 
