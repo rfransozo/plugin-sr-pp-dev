@@ -6,7 +6,7 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 
 - **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./_LLM/intake/<slug>.md` é OK (resumability), não é backlog paralelo.
 - **State files dos fluxos de entrada vivem em `./_LLM/`** (canônico desde v1.8.0) — pasta gitignored na raiz do projeto que agrupa `intake/`, `context/`, `reports/`, `decisions/`, `proposed-skill-updates/`, etc. Tudo que o orchestrator escreve no working dir vai para lá. **Auto-migrate**: na primeira sessão num projeto que ainda tem paths legacy (`./intake/`, `./context/`, …), o orchestrator detecta e oferece mover para `./_LLM/` via `AskUserQuestion`. Hooks (`delegation-warn.ps1`) cobrem ambos os layouts durante a transição.
-- **Skills count vs Commands count**: o plugin tem `52 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `21 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
+- **Skills count vs Commands count**: o plugin tem `58 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `27 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
 - **Plataforma**: Windows-only por design (hooks PowerShell, junctions, `pac CLI`). Caminhos com Google Drive shortcut têm latência conhecida.
 - **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
 - **Multi-machine dev**: `git clone` + Windows directory junction é o approach oficial. Não usar npm registry (repo é privado).
@@ -36,11 +36,56 @@ Em sessões longas o LLM tende a **esquecer disso** (instruction decay) e começ
 - `./_LLM/reports/<YYYY-MM-DD>.md`
 - `~/.claude/plugin-sr-pp-dev/contexts/**` (config global hierárquica)
 - `./_LLM/context/proposed-skill-updates/*.md`
+- `./_LLM/specs/SPEC-*.md` (spec-driven artifacts — ver "Spec-Driven Discipline" abaixo)
 - `./CLAUDE.md` (project-level rules — só com confirmação)
 
 Para **TUDO O MAIS**, consulta a tabela em `pp-orchestrator.md` (File Ownership Matrix) ou `hooks/delegation-warn.ps1` (regex-driven matrix mantida em código).
 
 > Os specialists, por sua vez, são livres para editar arquivos do seu domínio. O hook é informativo (não bloqueia) — sua função é treinar disciplina, não impedir trabalho legítimo.
+
+## Spec-Driven Discipline
+
+**Hard rule**: para tasks `code-heavy` (`plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`), o `pp-orchestrator` gera uma spec formal em `./_LLM/specs/SPEC-NNN-<task-slug>.md` durante a fase P9.5 (ARTIFACTS_GEN). A spec serve de **ground truth** para o test gate — o `pp-test-engineer` consome `spec_id` no input, lê o arquivo, e o `verdict` final depende de cada acceptance criterion ter teste mapeado e passando.
+
+**Ownership**: 
+
+- `pp-orchestrator` é o **único owner** das specs. Cria em P9.5, transitiona status em P10 (`draft → approved`) e no Execution Loop (`approved → implemented` após `verdict: pass`).
+- Specialists executores (`dataverse-plugin-engineer`, `pcf-engineer`, `azure-integration-engineer`, etc.) **lêem** specs para entender o contract antes de implementar, mas **nunca editam**. Hook `delegation-warn.ps1` lista o path em `orchestratorAllowed` (silent quando orchestrator edita); discipline é reforçada via `skills/pp-spec-authoring/SKILL.md` + agent files + esta seção.
+- `pp-test-engineer` **lê** specs (passa para `Glob`/`Read`) mas nunca edita — incluindo Hard Rule #7 no agent file.
+
+**Threshold**: subset de task.types do orchestrator (ver `agents/pp-orchestrator.md` → Delegation Matrix como source-of-truth). Mesma lista em 4 lugares (manter sincronizada):
+
+1. `skills/pp-spec-authoring/SKILL.md` (`## Threshold` section)
+2. `agents/pp-orchestrator.md` (P9.5 — tabela "Spec generation threshold")
+3. Esta seção do CLAUDE.md
+4. `commands/pp-validate.md` (check 9 — valida `task_type` no frontmatter)
+
+**Tasks low-code** (`canvas`, `form`, `power-bi`, etc.) podem optar via `task.flags = ["spec"]` em P9.3 quando complexidade incomum. **Tasks de config/orquestração** (`alm`, `pipeline`, `tracker-*`, `architecture-decision`) sempre pulam (mesma lista que pula test gate).
+
+**Schema canônico**: YAML frontmatter (`spec_id`, `task_id`, `task_external_id`, `task_type`, `status ∈ {draft,approved,implemented,deprecated}`, `created`, `demand_slug`) + body com seções `Inputs`, `Outputs`, `Acceptance criteria` (`**ACn**` bullets), `Edge cases` (`**ECn**`), `Test scenarios` (tabela AC ↔ test name), `Non-goals`, `Referências`. Detalhes em `skills/pp-spec-authoring/SKILL.md`.
+
+**`spec_coverage` no test gate**: quando spec presente, `pp-test-engineer` retorna campo adicional no JSON:
+
+```json
+{
+  "spec_id": "SPEC-NNN",
+  "spec_coverage": {
+    "acceptance_criteria_total": N,
+    "acceptance_criteria_covered": K,
+    "uncovered": [{ "ac": "AC3", "reason": "no test mapped|test not found|test failed" }]
+  }
+}
+```
+
+Verdict `fail` se `uncovered` não-vazio (mesmo com coverage % alto). Verdict `blocked` se `spec_id` referenciado mas arquivo ausente. Verdict `pass` exige todos AC cobertos + thresholds de coverage padrão.
+
+**Anti-patterns** (ver `skills/pp-spec-authoring/SKILL.md` para lista completa):
+
+- Prosa narrativa em AC ("plugin deve validar corretamente") — sem condição/comportamento esperado
+- AC sem test scenario mapeado — vira documento morto
+- Spec editada por specialist executor — viola ownership
+- Reusar `spec_id` (delete + create novo) — numeração é append-only; use `status: deprecated`
+- Spec fora de `./_LLM/specs/` — sempre nesse path
 
 ## PR Review Standards
 
@@ -109,9 +154,9 @@ GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com 
 
 ## Pasta-por-pasta
 
-- `agents/` — 19 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
-- `commands/` — 21 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
-- `skills/` — 52 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
+- `agents/` — 21 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
+- `commands/` — 27 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
+- `skills/` — 58 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
 - `hooks/hooks.json` — hooks de workflow (PreToolUse / PostToolUse / SessionStart / Stop). Ver `## MCP servers bundled` no README.
 - `.mcp.json` — MCP servers bundled.
 - `scripts/` — scripts de instalação (PowerShell + Node CommonJS).
