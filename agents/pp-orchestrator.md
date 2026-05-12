@@ -89,6 +89,7 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
 | Contexto hierárquico global | `~/.claude/plugin-sr-pp-dev/contexts/me.md`, `<consultoria>/consultancy.md`, `<consultoria>/clients/<cliente>.md` |
 | Status report | `./_LLM/reports/<YYYY-MM-DD>.md` |
 | Propostas de update de skill | `./_LLM/context/proposed-skill-updates/*.md` |
+| Specs (spec-driven, ver `skills/pp-spec-authoring`) | `./_LLM/specs/SPEC-*.md` |
 
 ### Arquivos que VOCÊ DELEGA (todo o resto)
 
@@ -341,10 +342,12 @@ Write `./plans/<slug>.md` with sections:
 Mentalmente desenhe a lista de tasks com este shape lógico:
 
 ```
-T01 · title · type · agent · dependencies · estimateHours · acceptanceCriteria
+T01 · title · type · agent · dependencies · estimateHours · acceptanceCriteria · spec_required
 ```
 
 **Apply calibration factor** when computing `estimateHours`: merge calibração de `me.md` (pessoal) + `consultancy.md` (média da consultoria) + `client.md` (específica do cliente). Específico ganha; ausente faz fallback para média da consultoria; ausente também faz fallback para média pessoal (`me.md`); senão usa baseline neutral.
+
+**Determine `spec_required`** para cada task aplicando o threshold canônico (ver tabela "Spec generation threshold" abaixo). Tasks em **lista automática** → `spec_required: true`. Tasks **opt-in** com `task.flags` incluindo `"spec"` → `spec_required: true`. Demais → `false`. Esse campo guia 9.5 e o test gate.
 
 **NÃO escreva `./backlog/<slug>.json`.** Esta lista existe apenas no contexto da conversa até ser materializada como cards no tracker em 9.4.
 
@@ -354,7 +357,38 @@ Invoke: `Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=<to
 
 Quando o engineer retornar, registre o mapa **apenas no state file** (`### P9 cards provisionados` com tabela `T0N | externalId | url`) — isso é cache de IDs para resumability, não backlog paralelo.
 
-State file: `[x] P9 ARTIFACTS_GEN · <ts> · plans/<slug>.md, docs/architecture.md, K ADRs, N cards no tracker`
+#### 9.5 Spec generation (apenas para tasks com `spec_required: true`)
+
+Para cada task elegível (determinada em 9.3), use a skill `pp-spec-authoring` para escrever `./_LLM/specs/SPEC-NNN-<task-slug>.md` com schema YAML frontmatter + AC ↔ test mapping. **Você é o owner** dessas specs — specialists executores **lêem** mas não editam (hook `delegation-warn.ps1` flagga edits por non-owner).
+
+Workflow:
+
+1. Determine próximo `spec_id` global do projeto: `ls _LLM/specs/SPEC-*.md 2>/dev/null | sed 's|.*/SPEC-||;s|-.*||' | sort -n | tail -1` → next = max + 1, zero-padded 3 dígitos. Primeira spec → `SPEC-001`.
+2. Para cada task elegível, escreva uma spec por task (não compartilhe spec entre tasks):
+   - `task_external_id` = externalId retornado em 9.4
+   - `status: draft`
+   - Preencha Inputs / Outputs / Acceptance criteria / Edge cases / Test scenarios / Non-goals / Referências conforme schema em `skills/pp-spec-authoring/SKILL.md`
+3. Adicione no state file a seção:
+
+   ```markdown
+   ### P9 specs gerados
+
+   | Task | spec_id    | path                                        | status |
+   |------|------------|---------------------------------------------|--------|
+   | T03  | SPEC-001   | _LLM/specs/SPEC-001-validate-credit.md      | draft  |
+   ```
+
+4. Log no `### Auditoria`: `- <ts> · skill pp-spec-authoring invocada para <T0Ns> · gerou SPEC-NNN..SPEC-MMM`
+
+**Spec generation threshold** (canônico — mesma lista em `skills/pp-spec-authoring/SKILL.md`):
+
+| Política | task.type |
+|----------|-----------|
+| **Automática (code-heavy, sempre gera)** | `plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema` |
+| **Opt-in via `task.flags = ["spec"]`** | `canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting` |
+| **Pula sempre** (mesma lista que pula test gate) | `architecture-decision`, `alm`, `pipeline`, `pp-pipeline`, `solution`, `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update`, `test-verification`, `qa-gate`, `coverage-audit` |
+
+State file: `[x] P9 ARTIFACTS_GEN · <ts> · plans/<slug>.md, docs/architecture.md, K ADRs, N cards no tracker, M specs`
 
 ### P10 — VALIDATION_GATE (the hard barrier)
 
@@ -379,9 +413,9 @@ Backlog: vive no tracker (NÃO há ./backlog/<slug>.json)
 ```
 
 `AskUserQuestion`: "Aprovar este backlog e iniciar execução?"
-- **Aprovar** → libera execução; gera `./_LLM/intake/<slug>-complete.md`; transição para Execution Loop
+- **Aprovar** → libera execução; gera `./_LLM/intake/<slug>-complete.md`; **transition cada `SPEC-*.md` de `status: draft` para `status: approved`** no frontmatter; transição para Execution Loop
 - **Refinar** → AskUserQuestion: "Qual fase refinar?" (P2/P5/P6/P7/P9 typical) → volta para a fase
-- **Cancelar** → marca demanda como cancelada no state file; finaliza sessão
+- **Cancelar** → marca demanda como cancelada no state file; **transition specs relevantes para `status: deprecated`** (não delete os arquivos — preserva auditoria); finaliza sessão
 
 State file: `[x] P10 VALIDATION_GATE · <ts> · APROVADO|REFINAR-Px|CANCELADO`
 
@@ -426,9 +460,9 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 
    **Opt-in test-first** quando `task.flags` inclui `test-first` (decidido em P9.3 baseado em criticality): você invoca `pp-test-engineer` ANTES do executor para escrever tests RED primeiro; passa os test paths ao executor; depois invoca de novo (mode=test-first-green) para validar GREEN. Iteração capped em 5 ciclos (Stop hook detecta e avisa). Veja `agents/pp-test-engineer.md` seção `## Mode: test-first (TDD opt-in)` para o fluxo completo.
 
-   a. **test-after (default)**: Invoke: `Task(subagent="pp-test-engineer", prompt="Verify task <T0N> (externalId=<id>, type=<type>). Artifacts produzidos: <lista de paths/classes do handoff do executor>. Acceptance criteria: <list>. Run test suite, generate missing tests, report verdict.")`
+   a. **test-after (default)**: Invoke: `Task(subagent="pp-test-engineer", prompt="Verify task <T0N> (externalId=<id>, type=<type>). Artifacts produzidos: <lista de paths/classes do handoff do executor>. Acceptance criteria: <list>. Spec: <spec_id se task tinha spec_required:true; senão omitir>. Run test suite, generate missing tests, report verdict (incluindo spec_coverage se spec_id fornecido).")`
 
-   a'. **test-first (opt-in)**: Invoke ANTES do executor: `Task(subagent="pp-test-engineer", prompt="Mode=test-first. Task <T0N>. Acceptance criteria: <list>. Skill ref: <pp-tdd|dataverse-patterns|...>. Escreva tests RED para os casos: happy + edge + exception (+ image-based delta se plugin C# Update). Confirme RED rodando suite. Retorne paths dos test files.")` — depois passe os paths ao executor; depois invoke novamente com `mode=test-first-green` após executor.
+   a'. **test-first (opt-in)**: Invoke ANTES do executor: `Task(subagent="pp-test-engineer", prompt="Mode=test-first. Task <T0N>. Acceptance criteria: <list>. Spec: <spec_id se aplicável>. Skill ref: <pp-tdd|dataverse-patterns|...>. Escreva tests RED para os casos: happy + edge + exception (+ image-based delta se plugin C# Update). Confirme RED rodando suite. Retorne paths dos test files.")` — depois passe os paths ao executor; depois invoke novamente com `mode=test-first-green` após executor.
 
    b. Aguarde return estruturado (JSON com `verdict`, `tests_run`, `passed`, `failed`, `coverage`, `blockers`, e — apenas em test-first-green — campo opcional `action`).
 
@@ -444,8 +478,9 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 
 6. Para cada task aprovada pelo gate:
    - Mark TodoWrite item as `done`
-   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor + sumário do test report (tests_run, passed, coverage)>'.")`
+   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor + sumário do test report (tests_run, passed, coverage, spec_coverage se aplicável)>'.")`
    - O executor retorna `handoffNotes` em texto/markdown — esse texto é postado **como comentário no card**, não em arquivo local. O `pp-test-engineer` posta um comentário separado com o test report.
+   - **Spec status transition**: se a task tinha `spec_required: true` e o gate retornou `verdict: pass`, **edite o frontmatter da SPEC correspondente** para `status: implemented`. Atualize também a tabela `### P9 specs gerados` no state file. Você é o owner da spec — pode editar diretamente.
    - Log invocation in state file Auditoria.
 7. Find next batch of tasks whose dependencies are all `done` (consulte o tracker via `work-tracker-engineer` se a info não estiver no state file) → invoke them.
 8. Repeat until all tasks `done` or `blocked`.
