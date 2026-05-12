@@ -121,7 +121,46 @@ grep -E "[0-9]+ commands" README.md package.json .claude-plugin/plugin.json
 
 Confirme que os números no README/package.json/plugin.json batem com o filesystem. PRs anteriores tiveram drift (ver PR #6 onde virou 47→52 sem atualizar package.json descrição inicialmente).
 
-### 9. Frontmatter sanity (LOW)
+### 9. Spec frontmatter sanity (MEDIUM)
+
+Para cada `./_LLM/specs/SPEC-*.md` (spec-driven artifacts owned by `pp-orchestrator`, ver `skills/pp-spec-authoring/SKILL.md`):
+
+```bash
+# Lista canônica de task.type (sincronizada com agents/pp-orchestrator.md e skills/pp-spec-authoring/SKILL.md)
+VALID_TASK_TYPES="canvas powerfx custom-page model-driven form view bpf ribbon sitemap form-script dataverse-schema plugin-cs cwa custom-api pcf automate-flow desktop-flow power-bi dax m-query fabric lakehouse notebook-pyspark kql data-pipeline data-activator onelake direct-lake alm solution pipeline pp-pipeline sharepoint spfx sp-list sp-page sp-permissions pnp list-formatting hub-site graph teams office-addin adaptive-card teams-toolkit copilot-studio copilot-agent m365-copilot-ext declarative-agent api-plugin graph-connector mcp-bridge azure-func logic-app service-bus key-vault apim bicep foundry openai cognitive ai-search rag tracker-import tracker-sync tracker-provision card-update architecture-decision test-verification qa-gate coverage-audit"
+
+# Para cada spec:
+find _LLM/specs -maxdepth 1 -name 'SPEC-*.md' 2>/dev/null | while IFS= read -r spec; do
+  # spec_id formato SPEC-NNN
+  sid=$(awk '/^---$/{c++; next} c==1 && /^spec_id:/ {print $2; exit}' "$spec")
+  echo "$sid" | grep -qE '^SPEC-[0-9]{3}$' || echo "INVALID spec_id in $spec: '$sid' (expected SPEC-NNN)"
+
+  # task_id formato T0N
+  tid=$(awk '/^---$/{c++; next} c==1 && /^task_id:/ {print $2; exit}' "$spec")
+  echo "$tid" | grep -qE '^T[0-9]{2}$' || echo "INVALID task_id in $spec: '$tid' (expected T0N)"
+
+  # status ∈ enum
+  status=$(awk '/^---$/{c++; next} c==1 && /^status:/ {print $2; exit}' "$spec")
+  case "$status" in
+    draft|approved|implemented|deprecated) ;;
+    *) echo "INVALID status in $spec: '$status' (expected draft|approved|implemented|deprecated)" ;;
+  esac
+
+  # task_type ∈ lista canônica
+  ttype=$(awk '/^---$/{c++; next} c==1 && /^task_type:/ {print $2; exit}' "$spec")
+  echo "$VALID_TASK_TYPES" | grep -qw "$ttype" || echo "INVALID task_type in $spec: '$ttype' (not in canonical list)"
+
+  # AC bullets vs Test scenarios mapping
+  ac_count=$(grep -cE '^\*\*AC[0-9]+\*\*' "$spec" || true)
+  ts_rows=$(awk '/^## Test scenarios/{f=1; next} f && /^## /{f=0} f && /^\| (AC|EC)[0-9]+ \|/' "$spec" | wc -l)
+  [ "$ac_count" -ge 1 ] || echo "MISSING Acceptance criteria in $spec (expected ≥1 **ACn**)"
+  [ "$ts_rows" -ge 1 ] || echo "MISSING Test scenarios in $spec (expected ≥1 row mapping AC to test)"
+done
+```
+
+Severidade MEDIUM — uma spec com schema quebrado bloqueia o test gate (`verdict: blocked`), mas não derruba o plugin todo. Em CI com `--strict`, vira blocker.
+
+### 10. Frontmatter sanity (LOW)
 
 ```bash
 # name no frontmatter deve casar com nome da pasta/arquivo:

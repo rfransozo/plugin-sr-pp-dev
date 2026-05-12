@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**), **57 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars), **27 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 4 MCP servers bundled (Azure DevOps + Microsoft Learn Docs + Playwright + Azure), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **21 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**, **+ Spec-Driven mode opt-in por task.type** com `pp-test-engineer` consumindo spec como ground truth do verdict), **58 skills** (5 portadas/adaptadas do [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT; `pp-architect` com WAF 5-pillars; `pp-spec-authoring` NEW), **27 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 4 MCP servers bundled (Azure DevOps + Microsoft Learn Docs + Playwright + Azure), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -49,20 +49,36 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 Após **cada** executor (power-apps-engineer, dataverse-plugin-engineer, pcf-engineer, etc.) terminar uma task de implementação, o `pp-orchestrator` invoca **automaticamente** o `pp-test-engineer` antes de marcar a task como `done`. O test-engineer:
 
 1. Lê os artefatos produzidos pelo executor
-2. Identifica gaps de cobertura
-3. Gera tests faltantes (framework apropriado por task.type)
-4. Roda a suite end-to-end
-5. Retorna verdict estruturado nos 4 valores canônicos: `pass` (segue), `warning` (coverage 70-79%, AskUserQuestion antes de seguir), `fail` (bloqueia + post no card; em modo `test-first-green` pode vir com `action: iterate` para nova tentativa do executor, capped em 5 iterações), `blocked` (suite não roda / ambiente quebrado / dependência externa indisponível — distinto de `fail` porque não atesta o estado funcional)
+2. **Lê a spec** em `./_LLM/specs/SPEC-NNN-<task-slug>.md` se a task foi gerada com `spec_required: true` em P9.5 (ver "Spec-Driven mode" abaixo)
+3. Identifica gaps de cobertura
+4. Gera tests faltantes (framework apropriado por task.type)
+5. Roda a suite end-to-end
+6. Retorna verdict estruturado nos 4 valores canônicos: `pass` (segue), `warning` (coverage 70-79%, AskUserQuestion antes de seguir), `fail` (bloqueia + post no card; em modo `test-first-green` pode vir com `action: iterate` para nova tentativa do executor, capped em 5 iterações), `blocked` (suite não roda / ambiente quebrado / dependência externa indisponível — distinto de `fail` porque não atesta o estado funcional; **também quando spec referenciada mas arquivo ausente**)
+7. Quando spec presente: inclui campo `spec_coverage` no JSON com `acceptance_criteria_total/covered/uncovered`. Verdict `fail` se algum AC declarado na spec não tem teste mapeado ou teste falhou.
 
 Tasks puramente de configuração (`alm`, `pipeline`, `solution`, `tracker-import`, `architecture-decision`) pulam o gate.
 
+### Spec-Driven mode (opt-in por task.type)
+
+Para tasks code-heavy (`plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`), o `pp-orchestrator` gera automaticamente uma spec formal em `./_LLM/specs/SPEC-NNN-<task-slug>.md` durante a fase **P9.5 ARTIFACTS_GEN** (após provisionar cards no tracker). Tasks low-code (`canvas`, `form`, `power-bi`, etc.) entram via flag `task.flags = ["spec"]` quando complexidade incomum.
+
+**Schema canônico** (YAML frontmatter + markdown body):
+- `spec_id` (SPEC-NNN), `task_id`, `task_external_id`, `task_type`, `status ∈ {draft, approved, implemented, deprecated}`, `created`, `demand_slug`
+- Seções: `Inputs`, `Outputs`, `Acceptance criteria` (AC1, AC2, ...), `Edge cases` (EC1, EC2, ...), `Test scenarios` (tabela `Ref | Test name | Framework | Notes`), `Non-goals`, `Referências`
+
+**Ground truth do test gate**: cada `**ACn**` da spec deve ter pelo menos um test name mapeado na tabela `Test scenarios`. `pp-test-engineer` parsea a spec, compara com test results, e bloqueia (`verdict: fail`) se AC sem teste / teste falho. Verdict `pass` exige 100% de AC cobertos + thresholds de coverage padrão.
+
+**Status transitions**: `draft` (criada em P9.5) → `approved` (em P10 quando demanda aprovada) → `implemented` (após `verdict: pass` no Execution Loop). Tasks canceladas → `status: deprecated` (arquivo preservado para auditoria).
+
+Detalhes completos em `skills/pp-spec-authoring/SKILL.md` (template + 2 exemplos: `SPEC-001-plugin-cs-example.md`, `SPEC-002-azure-func-example.md`). Disciplina canônica em `CLAUDE.md` → "Spec-Driven Discipline".
+
 ---
 
-## Skills incluídas (57)
+## Skills incluídas (58)
 
 Agrupadas em 9 categorias:
 
-- **Orchestration (2)**: pp-delivery-flow, work-tracker-sync-flow
+- **Orchestration (3)**: pp-delivery-flow, work-tracker-sync-flow, **`pp-spec-authoring`** *(NEW — spec-driven mode opt-in por task.type)*
 - **Domain PP/M365/Azure (27)**: powerfx, canvas-apps, model-driven, ribbon, form-scripting, dataverse *(expandido: PreImage/PostImage code patterns)*, **dataverse-elastic-tables**, **dataverse-odata-webapi**, **`dataverse-python-sdk`** *(NEW — awesome-copilot, port condensado dos 2 instructions Dataverse Python)*, pcf, power-automate *(expandido: Concurrency Control, throttling, singleton/mutex, DLP impact)*, **`logic-apps-wdl-patterns`** *(awesome-copilot)*, powerbi-dax, fabric, office-scripts, power-pages *(expandido: Web API, Web Templates, External Identity Providers, pac paportal CI/CD)*, copilot-studio, m365-copilot-extensibility *(expandido: MCP-based agents — awesome-copilot)*, **`declarative-agents-m365`** *(awesome-copilot)*, graph-api, teams-integration, adaptive-cards, sharepoint, azure-integration, custom-connector, azure-ai-foundry, cognitive-services, azure-ai-search
 - **PP-native AI (2)**: ai-builder, ai-prompts
 - **Auth/Security/Compliance (4)**: dataverse-auth, secrets-management, lgpd-data-classification, power-pages-security
