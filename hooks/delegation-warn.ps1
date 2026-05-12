@@ -13,11 +13,15 @@ $np = $p -replace '\\', '/'
 
 # Whitelist do orchestrator/work-tracker — silencioso, allow imediato.
 # Cobre tanto paths novos (_LLM/...) quanto legacy (raiz) durante período de migração.
+# Specs (spec-driven, owned by pp-orchestrator) também entram aqui — orchestrator escreve em P9.5
+# e edita status (draft/approved/implemented/deprecated) no Execution Loop. Specialists executores
+# NÃO devem editar specs (disciplinado via skill `pp-spec-authoring`, agent files e CLAUDE.md).
 $orchestratorAllowed = @(
     '/(_LLM/)?intake/[^/]+\.md$',
     '/(_LLM/)?context/project\.md$',
     '/(_LLM/)?context/[^/]+\.md$',
     '/(_LLM/)?reports/\d{4}-\d{2}-\d{2}\.md$',
+    '/(_LLM/)?specs/SPEC-\d+-.+\.md$',
     '/\.claude/plugin-sr-pp-dev/contexts/',
     '/(_LLM/)?(context/)?proposed-skill-updates/[^/]+\.md$',
     '\.claude/plugins?/.+',
