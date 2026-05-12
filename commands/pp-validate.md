@@ -126,8 +126,10 @@ Confirme que os números no README/package.json/plugin.json batem com o filesyst
 Para cada `./_LLM/specs/SPEC-*.md` (spec-driven artifacts owned by `pp-orchestrator`, ver `skills/pp-spec-authoring/SKILL.md`):
 
 ```bash
-# Lista canônica de task.type (sincronizada com agents/pp-orchestrator.md e skills/pp-spec-authoring/SKILL.md)
-VALID_TASK_TYPES="canvas powerfx custom-page model-driven form view bpf ribbon sitemap form-script dataverse-schema plugin-cs cwa custom-api pcf automate-flow desktop-flow power-bi dax m-query fabric lakehouse notebook-pyspark kql data-pipeline data-activator onelake direct-lake alm solution pipeline pp-pipeline sharepoint spfx sp-list sp-page sp-permissions pnp list-formatting hub-site graph teams office-addin adaptive-card teams-toolkit copilot-studio copilot-agent m365-copilot-ext declarative-agent api-plugin graph-connector mcp-bridge azure-func logic-app service-bus key-vault apim bicep foundry openai cognitive ai-search rag tracker-import tracker-sync tracker-provision card-update architecture-decision test-verification qa-gate coverage-audit"
+# Lista canônica de task.type (sincronizada com agents/pp-orchestrator.md Delegation Matrix
+# e skills/pp-spec-authoring/SKILL.md). Inclui `mda` como alias de `model-driven` usado em
+# Test Gate Conventions do CLAUDE.md.
+VALID_TASK_TYPES="canvas powerfx custom-page model-driven mda form view bpf ribbon sitemap form-script dataverse-schema plugin-cs cwa custom-api pcf automate-flow desktop-flow power-bi dax m-query fabric lakehouse notebook-pyspark kql data-pipeline data-activator onelake direct-lake alm solution pipeline pp-pipeline sharepoint spfx sp-list sp-page sp-permissions pnp list-formatting hub-site graph teams office-addin adaptive-card teams-toolkit copilot-studio copilot-agent m365-copilot-ext declarative-agent api-plugin graph-connector mcp-bridge azure-func logic-app service-bus key-vault apim bicep foundry openai cognitive ai-search rag tracker-import tracker-sync tracker-provision card-update architecture-decision test-verification qa-gate coverage-audit"
 
 # Para cada spec:
 find _LLM/specs -maxdepth 1 -name 'SPEC-*.md' 2>/dev/null | while IFS= read -r spec; do
@@ -150,10 +152,10 @@ find _LLM/specs -maxdepth 1 -name 'SPEC-*.md' 2>/dev/null | while IFS= read -r s
   ttype=$(awk '/^---$/{c++; next} c==1 && /^task_type:/ {print $2; exit}' "$spec")
   echo "$VALID_TASK_TYPES" | grep -qw "$ttype" || echo "INVALID task_type in $spec: '$ttype' (not in canonical list)"
 
-  # AC bullets vs Test scenarios mapping
-  ac_count=$(grep -cE '^\*\*AC[0-9]+\*\*' "$spec" || true)
+  # AC bullets (formato `- **ACn** ...`) restritos à seção `## Acceptance criteria`
+  ac_count=$(awk '/^## Acceptance criteria/{f=1; next} f && /^## /{f=0} f && /^-[[:space:]]+\*\*AC[0-9]+\*\*/' "$spec" | wc -l)
   ts_rows=$(awk '/^## Test scenarios/{f=1; next} f && /^## /{f=0} f && /^\| (AC|EC)[0-9]+ \|/' "$spec" | wc -l)
-  [ "$ac_count" -ge 1 ] || echo "MISSING Acceptance criteria in $spec (expected ≥1 **ACn**)"
+  [ "$ac_count" -ge 1 ] || echo "MISSING Acceptance criteria in $spec (expected ≥1 '- **ACn**' bullet in ## Acceptance criteria section)"
   [ "$ts_rows" -ge 1 ] || echo "MISSING Test scenarios in $spec (expected ≥1 row mapping AC to test)"
 done
 ```

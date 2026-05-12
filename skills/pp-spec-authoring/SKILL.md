@@ -206,7 +206,7 @@ Frontmatter regras canônicas:
 - `spec_id`: regex `^SPEC-\d{3}$`
 - `task_id`: regex `^T\d{2}$`
 - `task_external_id`: string não-vazia (ID do card no tracker)
-- `task_type`: ∈ lista canônica de 24 task.types do `agents/pp-orchestrator.md`
+- `task_type`: ∈ lista canônica de task.types do orchestrator — ver Delegation Matrix em `agents/pp-orchestrator.md` (source-of-truth)
 - `status`: ∈ `{draft, approved, implemented, deprecated}`
 - `created`: date `YYYY-MM-DD`
 - `demand_slug`: kebab-case
@@ -272,6 +272,6 @@ Em versões futuras, `work-tracker-engineer` SYNC mode compara `spec.AC` vs `car
 
 - `agents/pp-orchestrator.md` — fase P9 ARTIFACTS_GEN + File Ownership Matrix
 - `agents/pp-test-engineer.md` — workflow de consumo de spec
-- `commands/pp-validate.md` — check 10 (Spec frontmatter validation)
+- `commands/pp-validate.md` — check 9 (Spec frontmatter validation)
 - `hooks/delegation-warn.ps1` — regex `^./_LLM/specs/SPEC-` → owner pp-orchestrator
 - `CLAUDE.md` — seção "Spec-Driven Discipline"

@@ -39,8 +39,8 @@ Workflow:
 
 1.5. **Read spec (apenas se `spec_id` foi fornecido)**: `Glob ./_LLM/specs/<spec_id>-*.md` para localizar o arquivo (slug do filename varia por task). Se 0 matches → emit `verdict: blocked` com mensagem `"spec <spec_id> referenced but file not found"` e finalize sem rodar suite. Se 1 match:
    - Parse YAML frontmatter — capture `spec_id`, `status`, `task_type`. Se `task_type` no frontmatter diverge do `task.type` no input, **continue mas emit warning** no report (drift signal).
-   - Parse seção `## Acceptance criteria` — extraia lista de IDs no formato `**ACn**` (regex `\*\*(AC\d+|EC\d+)\*\*`). Guarde como `spec_ac_list`.
-   - Parse seção `## Test scenarios` — extraia a tabela (header `| Ref |`). Construa mapa `spec_test_map: { "AC1": "Should_X_When_Y", "EC1": "Should_Z_When_W", ... }`. Se `Ref` aparece múltiplas vezes (caso comum: AC1 em Create + Update), guarde lista de test names por AC.
+   - Parse seção `## Acceptance criteria` — extraia lista de IDs no formato `**ACn**` (regex `\*\*AC\d+\*\*`). Guarde como `spec_ac_list`. **Não incluir EC nessa lista** — Edge Cases ficam na tabela `Test scenarios` por boas práticas, mas não entram no denominador de `spec_coverage` (que mede AC, não EC). EC com teste falho é capturado pela regra geral de coverage (Step 7), não pelo spec gate.
+   - Parse seção `## Test scenarios` — extraia a tabela (header `| Ref |`). Construa mapa `spec_test_map: { "AC1": "Should_X_When_Y", "AC2": "Should_Z_When_W", ... }` (apenas linhas com `Ref ∈ AC\d+`; rows com EC são ignoradas para o spec_coverage). Se `Ref` aparece múltiplas vezes (caso comum: AC1 em Create + Update), guarde lista de test names por AC.
 
 2. **Locate existing tests**: `Glob **/*Tests.cs`, `**/*test*.ts`, `**/*spec.ts`, `**/tests/*.test.yaml`, `**/tests/*.test.json`. Match cada artefato a seus testes existentes.
 

@@ -53,12 +53,12 @@ Para **TUDO O MAIS**, consulta a tabela em `pp-orchestrator.md` (File Ownership 
 - Specialists executores (`dataverse-plugin-engineer`, `pcf-engineer`, `azure-integration-engineer`, etc.) **lêem** specs para entender o contract antes de implementar, mas **nunca editam**. Hook `delegation-warn.ps1` lista o path em `orchestratorAllowed` (silent quando orchestrator edita); discipline é reforçada via `skills/pp-spec-authoring/SKILL.md` + agent files + esta seção.
 - `pp-test-engineer` **lê** specs (passa para `Glob`/`Read`) mas nunca edita — incluindo Hard Rule #7 no agent file.
 
-**Threshold**: subset de 24 `task.type`. Mesma lista em 4 lugares (manter sincronizada):
+**Threshold**: subset de task.types do orchestrator (ver `agents/pp-orchestrator.md` → Delegation Matrix como source-of-truth). Mesma lista em 4 lugares (manter sincronizada):
 
 1. `skills/pp-spec-authoring/SKILL.md` (`## Threshold` section)
 2. `agents/pp-orchestrator.md` (P9.5 — tabela "Spec generation threshold")
 3. Esta seção do CLAUDE.md
-4. `commands/pp-validate.md` (check 10 — valida `task_type` no frontmatter)
+4. `commands/pp-validate.md` (check 9 — valida `task_type` no frontmatter)
 
 **Tasks low-code** (`canvas`, `form`, `power-bi`, etc.) podem optar via `task.flags = ["spec"]` em P9.3 quando complexidade incomum. **Tasks de config/orquestração** (`alm`, `pipeline`, `tracker-*`, `architecture-decision`) sempre pulam (mesma lista que pula test gate).
 
