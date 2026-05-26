@@ -125,21 +125,24 @@ Enable via Bicep (`addonProfiles.omsagent`) ou `az aks enable-addons`.
 ### Workload Identity Federation pattern
 
 ```yaml
-# K8s service account anotada
+# K8s service account anotada com client-id da User-assigned Managed Identity
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: workload-sa
   namespace: default
   annotations:
-    azure.workload.identity/client-id: "<entra-app-client-id>"
+    azure.workload.identity/client-id: "<uami-client-id>"
 ```
 
 ```bash
-# Federated credential no Entra app
+# Federated credential na User-assigned Managed Identity (UAMI)
+# (Alternativa: pra usar App Registration em vez de UAMI, troque por
+#  `az ad app federated-credential create --id <app-object-id>` mantendo
+#  mesmo subject/issuer/audiences. Escolha UMA das duas identities.)
 az identity federated-credential create \
   --name "k8s-workload-fic" \
-  --identity-name "<mi-name>" \
+  --identity-name "<uami-name>" \
   --resource-group "<rg>" \
   --issuer "$(az aks show -g <rg> -n <cluster> --query oidcIssuerProfile.issuerUrl -o tsv)" \
   --subject "system:serviceaccount:default:workload-sa" \

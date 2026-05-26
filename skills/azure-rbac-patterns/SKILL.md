@@ -138,8 +138,10 @@ Pra atribuir um role a outra identidade, **você precisa de role com `Microsoft.
 |------|-------------|
 | **User Access Administrator** | Apenas role assignment (least privilege para essa função) |
 | **Owner** | Full control + role assignment (use só pra Subscription Owners) |
-| **Role Based Access Control Administrator** | Role assignment + management (Entra ID role; recomendado pra CI/CD que precisa criar assignments) |
+| **Role Based Access Control Administrator** | Role assignment + management (Azure RBAC built-in role atribuído via ARM scope; recomendado pra CI/CD que precisa criar assignments) |
 | Custom role com `Microsoft.Authorization/roleAssignments/write` | Quando você quer escope mais restrito |
+
+> **Não confundir com directory roles do Entra ID**: os roles acima são **Azure RBAC** (control plane Azure, escopados em MG/sub/RG/resource). Para gerenciamento de identities/groups/apps no tenant (objetos do diretório), use **directory roles do Entra** como `Privileged Role Administrator`, `User Administrator`, `Groups Administrator`, etc. — separados, atribuídos via portal Entra ou Microsoft Graph.
 
 **CI/CD pattern**: SP do GitHub Actions/ADO Pipelines com `Contributor` no RG + `Role Based Access Control Administrator` no mesmo RG → pode deployar tudo + criar role assignments pra MIs criadas no deploy.
 

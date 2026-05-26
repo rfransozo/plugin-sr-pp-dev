@@ -201,11 +201,16 @@ Functions SDK auto-detecta auth via MI quando `__fullyQualifiedNamespace` está 
 
 ### Common pitfalls
 
+Event Hubs **não tem semântica de message lock** (isso é Service Bus). Pitfalls reais:
+
 | Pitfall | Mitigação |
 |---------|-----------|
-| Lock lost (`MessageLockLostException` em SB equivalente: `ReceiverDisconnectedException`) | Auto-renewal embutido em SDK moderno; aumentar `connectionTimeout` |
-| Slow consumer → throttle de partition | Escalar Function instances ou throughput units (auto-inflate) |
-| Checkpoint frequente demais (custo Storage) | Default já é OK; só ajuste em loads > 10k events/sec |
+| `OwnershipLostException` em `EventProcessorClient` (partition reassignment durante rebalancing) | Implementar `ProcessErrorAsync` handler; checkpoint frequente; aceitar at-least-once delivery — reprocessar idempotente |
+| Falha no checkpoint store (Blob Storage indisponível ou throttled) | App Insights alerta em `partitionContext.UpdateCheckpoint` failures; usar Storage Account com geo-redundância |
+| Rebalancing freq. entre consumers (consumer churn) | Estabilizar consumer pool (não recycle pods K8s frequentemente); aumentar `PartitionOwnershipExpirationInterval` |
+| Throttling por TU/partição excedida | Habilitar Auto-Inflate até `maximumThroughputUnits`; ou migrar pra Premium / Dedicated tier |
+| Slow consumer → backlog crescendo em partition | Escalar consumer instances (1 por partition é teto) ou throughput units; verificar consumer lag em métricas |
+| Checkpoint frequente demais (custo Storage) | Default já é OK; só ajuste em loads > 10k events/sec (checkpoint a cada batch vs a cada N events) |
 | Partition count escolhido errado | Estimar de antemão (regra: peak throughput / 1 MB/s); migração requer create-new + repointer consumers |
 
 ## Azure Developer CLI (azd) — recipes pra deploy
