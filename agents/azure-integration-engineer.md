@@ -202,7 +202,12 @@ func start
 
 ## Reference
 
-- `azure-integration-patterns` skill
+- `azure-integration-patterns` skill — Functions, Service Bus, Event Hubs, KV refs, APIM, Bicep, AZD recipes, Terraform comparison
 - `dataverse-odata-webapi-patterns` skill (chamadas Function/Logic App → Dataverse via Web API com SP auth)
-- `secrets-management-patterns` skill
+- `secrets-management-patterns` skill — Entra ID app-registration, Workload Identity Federation, Agent Identity patterns
 - `custom-connector-patterns` skill (when fronting PP)
+- `azure-rbac-patterns` skill — least-privilege role assignment pra MI de Functions/Logic Apps
+- `appinsights-instrumentation-patterns` skill — OpenTelemetry distro, custom telemetry, sampling
+- `azure-diagnostics-patterns` skill — troubleshoot flow estruturado (Resource Health → Activity Log → KQL)
+- `azure-cost-patterns` skill — cost-aware design (Reservation vs Savings Plan vs Consumption, tagging)
+- `azure-aks-patterns` skill — quando task envolve workload em AKS (raro em PP/M365 mas suportado)

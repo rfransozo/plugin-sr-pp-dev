@@ -177,9 +177,11 @@ pf run show-metrics --name <run-id>
 
 ## Reference
 
-- `azure-ai-foundry-patterns` skill
+- `azure-ai-foundry-patterns` skill — Foundry hubs/projects, prompt flow, eval, agent lifecycle (create/deploy/invoke/observe/trace), RBAC roles
 - `azure-ai-search-patterns` skill
 - `cognitive-services-patterns` skill
-- `secrets-management-patterns` skill
+- `secrets-management-patterns` skill — Entra ID app-registration, Federated Credentials, Agent Identity
 - `lgpd-data-classification-patterns` skill
 - `pp-licensing-cost-patterns` skill
+- `azure-rbac-patterns` skill — RBAC pra Foundry projects (Azure AI Developer, Azure AI User) e AI Search (Search Index Data Reader/Contributor)
+- `appinsights-instrumentation-patterns` skill — distributed trace de agents, custom events pra correlate eval ↔ response

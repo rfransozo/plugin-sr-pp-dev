@@ -212,9 +212,11 @@ Sempre **pt-BR**. Termos OWASP / threat names / API method names em canonical En
 
 ## Reference
 
-- `secrets-management-patterns` skill — Key Vault, Managed Identity, env var hierarchy
+- `secrets-management-patterns` skill — Key Vault, Managed Identity, Entra ID app-registration, Workload Identity Federation, env var hierarchy
 - `lgpd-data-classification-patterns` skill — PII classification, mask patterns
 - `power-pages-security-patterns` skill — IDOR/BOLA defense, Table Permissions, CSP
 - `pp-governance-dlp-patterns` skill — DLP tiers, HTTP governance, custom connector approval
 - `dataverse-auth-patterns` skill — Application User, SP, FLS
+- `azure-rbac-patterns` skill — least-privilege validation, custom role review
+- `azure-compliance-azqr` skill — Azure Quick Review (azqr) compliance scan, Key Vault expiration audit; quando PR toca Bicep/Terraform com `Microsoft.KeyVault` ou role assignments, sugerir rodar `azqr` no RG-alvo antes do merge
 - Microsoft Learn MCP (`mcp__microsoft-learn__microsoft_docs_search`) — para validar advisories/CVEs recentes

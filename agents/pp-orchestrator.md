@@ -440,7 +440,7 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 | `sharepoint`, `spfx`, `sp-list`, `sp-page`, `sp-permissions`, `pnp`, `list-formatting`, `hub-site` | sharepoint-engineer |
 | `graph`, `teams`, `office-addin`, `adaptive-card`, `teams-toolkit` | m365-integration-engineer |
 | `copilot-studio`, `copilot-agent`, `m365-copilot-ext`, `declarative-agent`, `api-plugin`, `graph-connector`, `mcp-bridge` | copilot-engineer |
-| `azure-func`, `logic-app`, `service-bus`, `key-vault`, `apim`, `bicep` | azure-integration-engineer |
+| `azure-func`, `logic-app`, `service-bus`, `event-hubs`, `key-vault`, `apim`, `bicep`, `terraform`, `aks` | azure-integration-engineer |
 | `foundry`, `openai`, `cognitive`, `ai-search`, `rag` | azure-ai-engineer |
 | `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update` | work-tracker-engineer |
 | `architecture-decision` | pp-architect |
