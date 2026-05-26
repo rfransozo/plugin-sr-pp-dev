@@ -244,12 +244,15 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Keep code, identifiers, Powe
 
 ## Reference
 
-- `pp-licensing-cost-patterns` skill — SKU prices, capacity calculations
+- `pp-licensing-cost-patterns` skill — SKU prices, capacity calculations (Power Platform side)
+- `azure-cost-patterns` skill — Azure cost mgmt (Reservation / Savings Plan / Spot / tagging strategy) — para PRDs com componente Azure
 - `dataverse-auth-patterns` skill — when ADR is about auth
 - `dataverse-elastic-tables-patterns` skill — when ADR is about high-volume / IoT data tier
 - `pp-pipelines-patterns` skill — when ADR is about ALM
 - `pp-alm-verification` skill (Solution Layering, segmentation, multi-publisher) — quando ADR toca em arquitetura de solutions
 - `pp-governance-dlp-patterns` skill — when ADR is about DLP / connector governance
 - `power-pages-security-patterns` skill — when ADR is about portal exposed to internet
-- `secrets-management-patterns` skill — when ADR is about secrets handling
+- `secrets-management-patterns` skill — when ADR is about secrets handling, Entra ID app-registration, Federated Credentials
 - `lgpd-data-classification-patterns` skill — when data residency / DSR is in scope
+- `azure-rbac-patterns` skill — when ADR is about Azure access model (RBAC vs Access Policies, PIM, custom roles)
+- `azure-aks-patterns` skill — when ADR is about Kubernetes / container workload (opt-in)
