@@ -43,6 +43,14 @@ Para **TUDO O MAIS**, consulta a tabela em `pp-orchestrator.md` (File Ownership 
 
 > Os specialists, por sua vez, são livres para editar arquivos do seu domínio. O hook é informativo (não bloqueia) — sua função é treinar disciplina, não impedir trabalho legítimo.
 
+### Graceful failure quando Task tool indisponível
+
+Se o `pp-orchestrator` (ou qualquer agent não-owner) for invocado e descobrir que a `Task` tool **não está na toolbelt** na sessão corrente (Claude Code runtime bug de discovery, plugin não carregado etc.), o comportamento canônico é **abortar e reportar ao usuário** — NÃO executar trabalho de domínio inline como workaround. Reforçado em `agents/pp-orchestrator.md` Hard Rule #11.
+
+Idem para tracker: se `work-tracker-engineer` falhar ou estiver indisponível, **NÃO chame `az boards`, `mcp__ado__wit_*`, `mcp__ado__work_*`, `gh project`, `jira-cli` diretamente** (lista não-exaustiva — qualquer outra ferramenta de tracker direta também é proibida). Surface o erro e pare. Workarounds via CLI direto rompem o audit trail e a identity duality. Hard rule #12 do orchestrator + linha "work-tracker-engineer é o único agent que toca tracker" acima.
+
+E o orchestrator **NUNCA inventa fases** (P11, P12...) — o Intake Protocol tem 12 fases canônicas (Pré + P0..P10) + Execution Loop. Hard rule #13.
+
 ## Spec-Driven Discipline
 
 **Hard rule**: para tasks `code-heavy` (`plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`), o `pp-orchestrator` gera uma spec formal em `./_LLM/specs/SPEC-NNN-<task-slug>.md` durante a fase P9.5 (ARTIFACTS_GEN). A spec serve de **ground truth** para o test gate — o `pp-test-engineer` consome `spec_id` no input, lê o arquivo, e o `verdict` final depende de cada acceptance criterion ter teste mapeado e passando.
