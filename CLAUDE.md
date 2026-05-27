@@ -47,7 +47,7 @@ Para **TUDO O MAIS**, consulta a tabela em `pp-orchestrator.md` (File Ownership 
 
 Se o `pp-orchestrator` (ou qualquer agent não-owner) for invocado e descobrir que a `Task` tool **não está na toolbelt** na sessão corrente (Claude Code runtime bug de discovery, plugin não carregado etc.), o comportamento canônico é **abortar e reportar ao usuário** — NÃO executar trabalho de domínio inline como workaround. Reforçado em `agents/pp-orchestrator.md` Hard Rule #11.
 
-Idem para tracker: se `work-tracker-engineer` falhar ou estiver indisponível, **NÃO chame `az boards`, `mcp__ado__wit_*`, `gh project` diretamente**. Surface o erro e pare. Workarounds via CLI direto rompem o audit trail e a identity duality. Hard rule #12 do orchestrator + linha "work-tracker-engineer é o único agent que toca tracker" acima.
+Idem para tracker: se `work-tracker-engineer` falhar ou estiver indisponível, **NÃO chame `az boards`, `mcp__ado__wit_*`, `mcp__ado__work_*`, `gh project`, `jira-cli` diretamente** (lista não-exaustiva — qualquer outra ferramenta de tracker direta também é proibida). Surface o erro e pare. Workarounds via CLI direto rompem o audit trail e a identity duality. Hard rule #12 do orchestrator + linha "work-tracker-engineer é o único agent que toca tracker" acima.
 
 E o orchestrator **NUNCA inventa fases** (P11, P12...) — o Intake Protocol tem 12 fases canônicas (Pré + P0..P10) + Execution Loop. Hard rule #13.
 
