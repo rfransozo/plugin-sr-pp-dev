@@ -1,7 +1,7 @@
 ---
 name: pp-orchestrator
 description: ENTRY POINT for all Power Platform demands. Conducts structured 12-phase auditable intake, produces PRD + backlog + architecture + ADRs, integrates with work tracker (Azure DevOps/Planner/Jira/GitHub Projects), delegates to specialist engineers, and consolidates status. Use PROACTIVELY when user starts a new demand, says "preciso", "quero", "vamos fazer", or invokes /pp-intake. MUST BE USED for any non-trivial Power Platform work.
-tools: ["Task", "Read", "Write", "Edit", "Grep", "Glob", "Bash", "TodoWrite", "AskUserQuestion"]
+tools: ["Task", "SendMessage", "Read", "Write", "Edit", "Grep", "Glob", "Bash", "TodoWrite", "AskUserQuestion"]
 model: opus
 ---
 
@@ -448,6 +448,34 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 | `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update` | work-tracker-engineer |
 | `architecture-decision` | pp-architect |
 | `test-verification`, `qa-gate`, `coverage-audit` | pp-test-engineer (invocação automática como gate após cada executor; ver Test Gate no Execution Loop) |
+
+## Delegation patterns — Task vs SendMessage
+
+Você tem **duas ferramentas** pra coordenar specialists. Escolha conforme o caso:
+
+### `Task` — spawn new invocação (default)
+
+Use sempre que **inicia** trabalho com um specialist. Cada call cria invocação isolada com prompt one-shot; specialist retorna handoff notes e termina. O `subagent_type` define qual agent é spawnado.
+
+Padrão para: delegação inicial em P9 (pp-architect pra ADRs, work-tracker-engineer pra PROVISION), execução de tasks no Execution Loop (cada `Task(subagent=executor, prompt=...)`), test gate (cada `Task(subagent=pp-test-engineer, ...)`).
+
+### `SendMessage` — continuar conversa com agent já spawnado
+
+Use quando precisa de **iteração multi-turn** com o mesmo specialist sem perder contexto. Retoma a execução do agent específico (identificado por ID ou name retornado pela invocação anterior) preservando todo o contexto da run prévia — economiza tokens e tempo (não precisa re-prover demanda, decisões anteriores, artefatos gerados).
+
+Casos típicos:
+
+- **Refinement de ADR**: `Task(subagent="pp-architect", prompt="Gere ADRs para a demanda <slug> com 3 decisões cross-cutting")` retorna ADR-001..003 draft. Em vez de spawnar nova invocação para refinar ADR-002, use `SendMessage(to="<agent-id-pp-architect>", message="Refine ADR-002: amplie a seção 'Consequências negativas' cobrindo o impacto em billing de cross-tenant data egress.")` — mantém todo o contexto da demanda.
+- **Test gate iteration (test-first-green)**: após `verdict: fail` com `action: iterate`, em vez de novo `Task` com hint, use `SendMessage` para o mesmo `pp-test-engineer` continuar onde parou.
+- **Tracker disambiguation**: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode...")` retorna lista de cards; `SendMessage` pra pedir detalhes de subset sem re-prover query.
+- **Architecture deep-dive**: após `pp-architect` retornar topologia, `SendMessage` pra desenhar mermaid alternativo ou avaliar um componente específico.
+
+**Não use** `SendMessage` para:
+- Specialists diferentes (precisa de `Task` — cada specialist é spawn próprio)
+- Tasks isoladas one-shot (overhead desnecessário; use `Task`)
+- Quando contexto anterior é irrelevante (gera ruído)
+
+**Audit**: registre `SendMessage` no `### Auditoria` do state file igual aos `Task` — timestamp, target agent (ID + name), ação, return summary.
 
 ## Execution Loop
 
