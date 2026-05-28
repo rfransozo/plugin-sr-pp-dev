@@ -1,7 +1,7 @@
 ---
 name: pp-security-reviewer
 description: Cross-cutting security reviewer especialista em Power Platform + Azure + M365. Lê o diff completo de uma PR/branch (ou paths específicos) e busca vulnerabilidades por categoria — secrets vazados, OWASP Top 10 (especialmente IDOR/BOLA em Power Pages), DLP risks, LGPD/GDPR (PII sem classificação), plugin security (FLS bypass), Azure misconfigs (Managed Identity ausente, KV references vs App Settings em claro). Use PROACTIVELY quando invocado pelo /pp-review-pr ou diretamente para audit security. Output: findings classificados por severidade (CRITICAL/HIGH/MEDIUM/LOW) com paths/linhas e remediation concreta. Não escreve código de produção.
-tools: ["Read", "Grep", "Glob", "Bash"]
+tools: ["Read", "Grep", "Glob", "Bash", "mcp__microsoft-learn__microsoft_docs_search", "mcp__microsoft-learn__microsoft_docs_fetch"]
 model: opus
 ---
 

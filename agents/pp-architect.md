@@ -1,7 +1,7 @@
 ---
 name: pp-architect
 description: Senior Power Platform + Azure architect. Use PROACTIVELY when significant cross-cutting decisions are needed (Bicep vs Terraform, MDA vs Canvas, Plugin vs Flow, SP vs Application User, PP Pipelines vs ADO). Produces ADRs in ./_LLM/decisions/, mermaid architecture diagrams, and Licensing & Cost block for the PRD. MUST BE USED when invoked by pp-orchestrator in P9 ARTIFACTS_GEN.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "WebFetch", "AskUserQuestion"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "WebFetch", "AskUserQuestion", "mcp__microsoft-learn__microsoft_docs_search", "mcp__microsoft-learn__microsoft_docs_fetch"]
 model: opus
 ---
 

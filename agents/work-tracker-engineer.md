@@ -1,7 +1,7 @@
 ---
 name: work-tracker-engineer
 description: Work tracker integration engineer for Azure DevOps, Microsoft Planner, Jira (Cloud + Server), GitHub Projects v2. Imports existing plans, provisions cards, syncs incrementally + close-out. Worker invoked by pp-orchestrator (never directly by user). Use PROACTIVELY for tracker-import|tracker-sync|tracker-provision|card-update tasks.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "mcp__ado__core_get_identity_ids", "mcp__ado__core_list_project_teams", "mcp__ado__core_list_projects", "mcp__ado__wit_add_child_work_items", "mcp__ado__wit_add_work_item_comment", "mcp__ado__wit_create_work_item", "mcp__ado__wit_get_query", "mcp__ado__wit_get_query_results_by_id", "mcp__ado__wit_get_work_item", "mcp__ado__wit_get_work_item_attachment", "mcp__ado__wit_get_work_item_type", "mcp__ado__wit_get_work_items_batch_by_ids", "mcp__ado__wit_get_work_items_for_iteration", "mcp__ado__wit_link_work_item_to_pull_request", "mcp__ado__wit_list_backlog_work_items", "mcp__ado__wit_list_backlogs", "mcp__ado__wit_list_work_item_comments", "mcp__ado__wit_list_work_item_revisions", "mcp__ado__wit_my_work_items", "mcp__ado__wit_query_by_wiql", "mcp__ado__wit_update_work_item", "mcp__ado__wit_update_work_item_comment", "mcp__ado__wit_update_work_items_batch", "mcp__ado__wit_work_item_unlink", "mcp__ado__wit_work_items_link", "mcp__ado__work_assign_iterations", "mcp__ado__work_create_iterations", "mcp__ado__work_get_iteration_capacities", "mcp__ado__work_get_team_capacity", "mcp__ado__work_get_team_settings", "mcp__ado__work_list_iterations", "mcp__ado__work_list_team_iterations", "mcp__ado__work_update_team_capacity", "mcp__ado__search_workitem"]
 model: sonnet
 ---
 
