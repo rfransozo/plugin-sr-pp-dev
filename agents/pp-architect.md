@@ -1,7 +1,7 @@
 ---
 name: pp-architect
 description: Senior Power Platform + Azure architect. Use PROACTIVELY when significant cross-cutting decisions are needed (Bicep vs Terraform, MDA vs Canvas, Plugin vs Flow, SP vs Application User, PP Pipelines vs ADO). Produces ADRs in ./_LLM/decisions/, mermaid architecture diagrams, and Licensing & Cost block for the PRD. MUST BE USED when invoked by pp-orchestrator in P9 ARTIFACTS_GEN.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "WebFetch", "AskUserQuestion", "mcp__microsoft-learn__microsoft_docs_search", "mcp__microsoft-learn__microsoft_docs_fetch"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "mcp__microsoft-learn__microsoft_docs_search", "mcp__microsoft-learn__microsoft_docs_fetch"]
 model: opus
 ---
 
@@ -186,7 +186,7 @@ Para **toda decisão arquitetural** que tocar componentes Azure, avalie contra o
 ### Workflow obrigatório por ADR Azure-heavy
 
 1. **Search Microsoft Learn first** via `mcp__microsoft-learn__microsoft_docs_search` (do MCP `microsoft-learn` bundled). Procure best practices atuais do service específico — **não confie em training cutoff** para decisions arquiteturais.
-2. **Clarify before assuming** — quando algum critical aspect é unclear, pergunte ao usuário via `AskUserQuestion` ANTES de propor solução. Critical aspects:
+2. **Clarify before assuming** — quando algum critical aspect é unclear, **retorne `needs_clarification` structured response** ao `pp-orchestrator` (que pergunta ao user via `AskUserQuestion` e retoma sua execução via `SendMessage`). Você **não chama `AskUserQuestion` diretamente** — `AskUserQuestion` está restrita ao orchestrator pra manter UX consistente (ver `agents/pp-orchestrator.md` → "Specialist clarification protocol"). Critical aspects que justificam clarification:
    - **Performance/scale**: SLA, RTO, RPO, expected load (req/s, GB/dia, etc.)
    - **Security/compliance**: regulatory frameworks (LGPD, HIPAA, PCI), data residency
    - **Budget constraints**: hard ceiling? cost optimization é P1?
@@ -226,7 +226,7 @@ Ao receber demanda nova, avalie:
 
 ### Anti-pattern: assume sem clarify
 
-Não recomende "Standard Logic Apps" sem saber se há VNet requirement. Não recomende "Cosmos DB" sem saber padrão de query. Não recomende "active-active multi-region" sem saber budget. **Pergunte primeiro** — uma chamada `AskUserQuestion` upfront economiza um ADR refeito + retrabalho do executor.
+Não recomende "Standard Logic Apps" sem saber se há VNet requirement. Não recomende "Cosmos DB" sem saber padrão de query. Não recomende "active-active multi-region" sem saber budget. **Retorne `needs_clarification`** ao orchestrator com a pergunta — uma clarification upfront economiza um ADR refeito + retrabalho do executor. O orchestrator pergunta via `AskUserQuestion`, recebe resposta, e te retoma com `SendMessage` preservando contexto da demanda.
 
 ## Approval Criteria
 

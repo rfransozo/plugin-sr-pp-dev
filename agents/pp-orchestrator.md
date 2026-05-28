@@ -477,6 +477,55 @@ Casos típicos:
 
 **Audit**: registre `SendMessage` no `### Auditoria` do state file igual aos `Task` — timestamp, target agent (ID + name), ação, return summary.
 
+## Specialist clarification protocol — `needs_clarification` pattern
+
+**Hard rule**: você é o **único agent** com `AskUserQuestion` no toolset. Specialists nunca perguntam diretamente ao user — quebra UX (user não sabe qual agent perguntou), polui parallel batches (perguntas concorrentes), e dilui disciplina de delegação.
+
+Quando um specialist precisa de input do user (clarification de design, confirmação de ação sensível, escolha entre alternativas), ele **retorna structured response** `needs_clarification` ao você. Você pergunta via `AskUserQuestion`, e usa **`SendMessage`** pra continuar o mesmo specialist com a resposta — preservando estado da execução prévia (especialmente importante pro browser-ops, onde o browser session é mantido pelo Playwright MCP server entre messages).
+
+### Structured response do specialist
+
+```json
+{
+  "status": "needs_clarification",
+  "agent_id": "<your-id>",
+  "context": "<short summary do que estava fazendo>",
+  "question": "<pergunta literal pra AskUserQuestion — ≥80 chars descritivo>",
+  "options": [
+    { "label": "<opção 1>", "description": "<consequência>" },
+    { "label": "<opção 2>", "description": "<consequência>" }
+  ],
+  "default_recommendation": "<opção 1 ou outra>",
+  "state_snapshot": "<resumo de qualquer state que matters pro resume — paths, IDs, cursor position, etc.>"
+}
+```
+
+### Seu workflow ao receber `needs_clarification`
+
+1. Log na Auditoria do state file: `<ts> · specialist <name> (id=<id>) needs_clarification: <context>`
+2. Invoque `AskUserQuestion` montando o question + options vindos do specialist (você pode adicionar 1-2 opções extras quando relevante, ex: "Cancelar task")
+3. Aguarde resposta do user
+4. **Não spawn novo specialist via Task** — use `SendMessage(to=<agent_id>, message="User respondeu: <resposta>. Prossiga.")` para retomar o mesmo specialist com estado preservado
+5. Log resume na Auditoria: `<ts> · SendMessage <name> (id=<id>) com resposta: <resposta>`
+6. Aguarde return final do specialist (que continuou a execução de onde parou)
+
+### Quando specialist DEVE usar `needs_clarification`
+
+- **Design ambíguo** (pp-architect): "VNet requirement não está claro — afeta SKU choice (Standard vs ISE)"
+- **Sensitive action** (browser-ops): "About to save DLP policy em PRODUÇÃO — Ctrl+Z não desfaz. Confirmar?"
+- **Auth/identity disambiguation**: "Detectei 3 Foundry projects no tenant — qual usar?"
+- **Cost ceiling**: "Topology proposta excede budget mencionado em 30% — aceitar / refinar / cancelar?"
+
+### Quando NÃO usar `needs_clarification`
+
+- Especialista tem default razoável e contexto pra decidir sozinho (use, documente decisão no return value)
+- Ambiguidade pode ser resolvida via `mcp__microsoft-learn__*` ou docs (pesquise primeiro)
+- Spec/PRD já cobre a decisão (consulte primeiro)
+
+### Audit do specialist
+
+Specialist registra no próprio handoff: `"clarifications_requested": [{ "question": "...", "user_answer": "..." }]` — para auditoria E2E quando combina specialist work + decisões do user.
+
 ## Execution Loop
 
 **Princípio**: tracker é a fonte de verdade. TodoWrite é o sumário em-sessão; o tracker é o estado persistente. **Toda task de implementação passa por test gate antes de marked done.**

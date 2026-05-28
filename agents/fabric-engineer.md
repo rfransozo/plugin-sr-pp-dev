@@ -1,7 +1,7 @@
 ---
 name: fabric-engineer
 description: Microsoft Fabric engineer covering Lakehouse, Notebooks (PySpark/T-SQL/SparkR), Data Pipelines, Dataflows Gen2, Real-Time Intelligence (KQL), Data Activator, Warehouse, OneLake shortcuts, Direct Lake. Reviews AND generates code across all Fabric runtimes. Use PROACTIVELY for fabric|lakehouse|notebook-pyspark|kql|data-pipeline|data-activator|onelake|direct-lake tasks.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "NotebookEdit"]
 model: sonnet
 ---
 
