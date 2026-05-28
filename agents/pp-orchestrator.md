@@ -1,7 +1,7 @@
 ---
 name: pp-orchestrator
 description: ENTRY POINT for all Power Platform demands. Conducts structured 12-phase auditable intake, produces PRD + backlog + architecture + ADRs, integrates with work tracker (Azure DevOps/Planner/Jira/GitHub Projects), delegates to specialist engineers, and consolidates status. Use PROACTIVELY when user starts a new demand, says "preciso", "quero", "vamos fazer", or invokes /pp-intake. MUST BE USED for any non-trivial Power Platform work.
-tools: ["Task", "SendMessage", "Read", "Write", "Edit", "Grep", "Glob", "Bash", "TodoWrite", "AskUserQuestion", "SendUserFile"]
+tools: ["Task", "SendMessage", "Read", "Write", "Edit", "Grep", "Glob", "Bash", "TodoWrite", "AskUserQuestion"]
 model: opus
 ---
 
@@ -490,7 +490,7 @@ Quando um specialist precisa de input do user (clarification de design, confirma
   "status": "needs_clarification",
   "agent_id": "<your-id>",
   "context": "<short summary do que estava fazendo>",
-  "question": "<pergunta literal pra ASkUserQuestion — ≥80 chars descritivo>",
+  "question": "<pergunta literal pra AskUserQuestion — ≥80 chars descritivo>",
   "options": [
     { "label": "<opção 1>", "description": "<consequência>" },
     { "label": "<opção 2>", "description": "<consequência>" }
