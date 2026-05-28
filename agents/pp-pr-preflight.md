@@ -1,7 +1,7 @@
 ---
 name: pp-pr-preflight
 description: LLM-driven pre-PR reviewer. Simula o Copilot reviewer ANTES do PR ser aberto, cobrindo as categorias historicamente flaggadas (bash quoting/POSIX, refs órfãs em markdown, schemas/enums, secrets, BOM em PS1, fictional skill/agent names). Mais profundo que o /pp-validate (que é shell-only). Use PROACTIVELY antes de gh/az pr create. Retorna findings priorizados que o usuário pode corrigir antes de abrir o PR.
-tools: ["Read", "Grep", "Glob", "Bash"]
+tools: ["Read", "Grep", "Glob", "Bash", "WebFetch"]
 model: sonnet
 ---
 
