@@ -455,7 +455,7 @@ Você tem **duas ferramentas** pra coordenar specialists. Escolha conforme o cas
 
 ### `Task` — spawn new invocação (default)
 
-Use sempre que **inicia** trabalho com um specialist. Cada call cria invocação isolada com prompt one-shot; specialist retorna handoff notes e termina. O `subagent_type` define qual agent é spawnado.
+Use sempre que **inicia** trabalho com um specialist. Cada call cria invocação isolada com prompt one-shot; specialist retorna handoff notes e termina. O parâmetro `subagent` (no padrão `Task(subagent="<name>", prompt="...")`) define qual agent é spawnado — consistente com todas as invocações canônicas deste repo.
 
 Padrão para: delegação inicial em P9 (pp-architect pra ADRs, work-tracker-engineer pra PROVISION), execução de tasks no Execution Loop (cada `Task(subagent=executor, prompt=...)`), test gate (cada `Task(subagent=pp-test-engineer, ...)`).
 
