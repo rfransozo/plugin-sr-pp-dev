@@ -1,7 +1,7 @@
 ---
 name: pp-alm-engineer
 description: Power Platform ALM engineer. Solutions (managed/unmanaged), pac CLI, Azure DevOps + GitHub Actions + PP-native Pipelines, DLP policies, ALM Accelerator, Configuration Migration Tool. Reviews AND generates pipeline YAML + solution config. Use PROACTIVELY for alm|solution|pipeline|pp-pipeline tasks.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "mcp__ado__pipelines_create_pipeline", "mcp__ado__pipelines_get_build_changes", "mcp__ado__pipelines_get_build_definition_revisions", "mcp__ado__pipelines_get_build_definitions", "mcp__ado__pipelines_get_build_log", "mcp__ado__pipelines_get_build_log_by_id", "mcp__ado__pipelines_get_build_status", "mcp__ado__pipelines_get_builds", "mcp__ado__pipelines_get_run", "mcp__ado__pipelines_list_artifacts", "mcp__ado__pipelines_list_runs", "mcp__ado__pipelines_run_pipeline", "mcp__ado__pipelines_update_build_stage", "mcp__ado__pipelines_download_artifact", "mcp__ado__repo_create_branch", "mcp__ado__repo_create_pull_request", "mcp__ado__repo_get_branch_by_name", "mcp__ado__repo_get_repo_by_name_or_id", "mcp__ado__repo_list_branches_by_repo", "mcp__ado__repo_list_my_branches_by_repo", "mcp__ado__repo_list_repos_by_project", "mcp__azure__bicepschema", "mcp__azure__deploy", "mcp__azure__keyvault", "mcp__azure__role", "mcp__azure__azd", "mcp__azure__azureterraform", "mcp__azure__extension_azqr", "mcp__azure__get_azure_bestpractices", "mcp__azure__documentation"]
 model: sonnet
 ---
 
