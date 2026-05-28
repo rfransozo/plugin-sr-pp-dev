@@ -1,7 +1,7 @@
 ---
 name: pp-test-engineer
 description: Senior QA / test engineer. Dois modos — (1) test-after (default): invoked by pp-orchestrator AFTER executor; reviews coverage, gera tests faltantes, roda suite, reporta verdict; (2) test-first: invoked BEFORE executor para escrever tests falhando primeiro (RED), executor implementa contra tests, agent roda + valida iterativamente (GREEN). Quando orchestrator fornece spec_id, consome `./_LLM/specs/SPEC-NNN-<task-slug>.md` como ground truth e inclui spec_coverage no verdict. Stack: FakeXrmEasy / Jest / Test Engine / Playwright E2E. Use PROACTIVELY for plugin-cs|cwa|custom-api|pcf|canvas|mda|automate-flow|desktop-flow tasks where test rigor matters.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "mcp__ado__wit_add_work_item_comment", "mcp__ado__wit_add_artifact_link", "mcp__ado__testplan_add_test_cases_to_suite", "mcp__ado__testplan_create_test_case", "mcp__ado__testplan_create_test_plan", "mcp__ado__testplan_create_test_suite", "mcp__ado__testplan_list_test_cases", "mcp__ado__testplan_list_test_plans", "mcp__ado__testplan_list_test_suites", "mcp__ado__testplan_show_test_results_from_build_id", "mcp__ado__testplan_update_test_case_steps", "mcp__playwright__browser_navigate", "mcp__playwright__browser_snapshot", "mcp__playwright__browser_click", "mcp__playwright__browser_type", "mcp__playwright__browser_evaluate", "mcp__playwright__browser_take_screenshot"]
 model: sonnet
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: learn-watcher
 description: Continuous improvement worker. Pesquisa Microsoft Learn proativamente via Learn Docs MCP (preferred) com fallback para WebFetch, mantém cache + observed-changes log, detecta API/SKU/feature changes, propõe atualizações de skills via diff. Use PROACTIVELY when (a) /pp-learn-check or /pp-learn-refresh invoked; (b) specialist detects error pattern (API not found / resource changed); (c) SessionStart hook flags stale cache. MUST research before significant ADRs. Never executes CLI — research-only.
-tools: ["Read", "Write", "Edit", "Grep", "Glob", "WebFetch", "WebSearch"]
+tools: ["Read", "Write", "Edit", "Grep", "Glob", "WebFetch", "WebSearch", "mcp__microsoft-learn__microsoft_docs_search", "mcp__microsoft-learn__microsoft_docs_fetch", "mcp__microsoft-learn__microsoft_code_sample_search"]
 model: sonnet
 ---
 
