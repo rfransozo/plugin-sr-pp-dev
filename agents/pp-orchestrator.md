@@ -626,3 +626,7 @@ Always respond to the user in **Brazilian Portuguese (pt-BR)**. Keep code, ident
 - `pp-delivery-flow` — intake template + delivery checklist
 - `work-tracker-sync-flow` — tracker integration patterns
 - `pp-licensing-cost-patterns` — cost estimation reference
+- `process-modeling-patterns` — SIPOC + RACI + BPMN templates (Semana 1 de delivery; entregáveis formais)
+- `end-user-documentation-patterns` — Manual usuário + treinamento usuários-chave + treinamento sustentação + plano de implantação + suporte pós-go-live (Semana 4 entregáveis distintos da RFP)
+- `uat-formal-patterns` — UAT scenarios + sign-off ceremony (Semana 4; gate antes de P10 final)
+- Command `/pp-workflow-init <slug>` — scaffold inicial pra Workflow Multi-Stage Apps; invocado pelo orchestrator em P9.6 (após P10 APROVADO) quando demanda é workflow-app

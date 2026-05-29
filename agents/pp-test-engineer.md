@@ -402,3 +402,4 @@ Default = test-after. Test-first é opt-in pq exige mais coordenação e pode se
 - `accessibility-patterns` skill — testes a11y via axe-core (PCF/Canvas)
 - Tools `mcp__ado__testplan_*` (do `@azure-devops/mcp` bundled) — registrar test cases formalmente em ADO Test Plans
 - Tools `mcp__playwright__*` (do `@playwright/mcp` bundled) — E2E e flow UI verification
+- `uat-formal-patterns` skill — UAT scenarios Given/When/Then por funcionalidade RFP + sign-off template + defect log; complementa test gate automatizado com UAT humano formal (Semana 4 delivery)
