@@ -18,6 +18,7 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
   - `./_LLM/context/project.md` ou `./_LLM/intake/<slug>.md` no working dir (projeto/demanda específica)
   - **Compatibilidade**: legacy `./_LLM/context/<client>.md` no projeto continua funcionando; canônico ganha em conflito.
 - **Identity duality (tracker user vs tenant user)**: o plugin reconhece que **quem está logado no tracker** (ADO/Jira/etc) pode **não ser** o mesmo que **executa actions no tenant do cliente** (Power Platform / Azure / M365). Pode ser SP, Application User, ou conta delegada. `client.md` declara `same_as_tracker: true|false`. Comments no tracker em 1ª pessoa do **operador** (tracker user); citam delegação cross-identity ("via SP X") só quando relevante para auditoria.
+- **Verbosidade no tracker é enxuta** — descrições de card em 1-2 frases (quê + por quê); comments em ~5-7 linhas máx (resumo + bullets essenciais; sem seções vazias). Detalhe técnico completo vai pros reports internos (`./_LLM/reports/<date>.md`), specs (`./_LLM/specs/SPEC-*.md`) e PR description, **não pro card**. Templates canônicos em `skills/work-tracker-sync-flow/SKILL.md`. Hard rule do `work-tracker-engineer` é reescrever em shape enxuto se receber prompt verboso.
 
 ## Delegation Discipline
 
