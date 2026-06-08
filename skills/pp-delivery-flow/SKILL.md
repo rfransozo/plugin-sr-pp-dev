@@ -81,23 +81,12 @@ Em P9.4 cada item vira um card no tracker via `work-tracker-engineer` (PROVISION
 
 ## handoffNotes vivem como comentários no card (em primeira pessoa do usuário)
 
-Quando um executor termina, o resumo retornado é postado como **discussion comment** no card pelo `work-tracker-engineer`. **Hard rule**: comments sempre em **primeira pessoa do usuário**, nunca cita nome de agentes do plugin nem usa terceira pessoa neutra. Veja `work-tracker-sync-flow` skill para exemplos detalhados.
+Quando um executor termina, o resumo retornado é postado como **discussion comment** no card pelo `work-tracker-engineer`. **Hard rule**: comments sempre em **primeira pessoa do usuário**, nunca cita nome de agentes do plugin nem usa terceira pessoa neutra.
 
-Estrutura:
-
-```markdown
-## Handoff — <ISO 8601>
-
-**Resumo**: Implementei <feature> com <abordagem-chave>.
-**Artefatos**: `<paths/links>` (com counts/coverage quando aplicável)
-**Decisões**: Usei X **porque** Y; descartei Z porque <razão>
-**Perguntas em aberto**: <bloqueios; pedidos de aprovação; coisas para próximo executor>
-**Próximos passos** (se aplicável): T0M pode partir; T0K aguarda <X>
-```
-
-Note:
 - ✅ "Implementei o validator", "Usei singleton porque", "Pedi review pro admin" (1ª pessoa)
 - ❌ "O agent dataverse-plugin-engineer implementou", "Executor produziu", "pp-test-engineer rodou"
+
+Verbosidade e formato dos 5 templates canônicos (Handoff, Test report, Status update, Blocker, Close-out) vivem em `work-tracker-sync-flow` skill — consulte lá para a estrutura exata. Regra geral: **≤7 linhas por comment**, resumo + bullets essenciais; detalhe técnico completo vai pra `./_LLM/reports/<date>.md` e PR description, não pro card.
 
 ## Test gate antes de marcar done
 
