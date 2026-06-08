@@ -86,7 +86,7 @@ Quando um executor termina, o resumo retornado é postado como **discussion comm
 - ✅ "Implementei o validator", "Usei singleton porque", "Pedi review pro admin" (1ª pessoa)
 - ❌ "O agent dataverse-plugin-engineer implementou", "Executor produziu", "pp-test-engineer rodou"
 
-Verbosidade e formato dos 4 templates canônicos (Handoff, Test report, Status update, Blocker) vivem em `work-tracker-sync-flow` skill — consulte lá para a estrutura exata. Regra geral: **≤7 linhas por comment**, resumo + bullets essenciais; detalhe técnico completo vai pra `./_LLM/reports/<date>.md` e PR description, não pro card.
+Verbosidade e formato dos 5 templates canônicos (Handoff, Test report, Status update, Blocker, Close-out) vivem em `work-tracker-sync-flow` skill — consulte lá para a estrutura exata. Regra geral: **≤7 linhas por comment**, resumo + bullets essenciais; detalhe técnico completo vai pra `./_LLM/reports/<date>.md` e PR description, não pro card.
 
 ## Test gate antes de marcar done
 

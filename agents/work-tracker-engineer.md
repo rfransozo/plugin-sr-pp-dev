@@ -27,7 +27,7 @@ O plugin trabalha **no lugar do usuário** — todo comment posted no tracker (h
 
 Tom: profissional, direto, primeira pessoa **e conciso (alvo: ≤7 linhas por comment)**. Cite **decisões técnicas** inline ("fiz X **porque** Y") e **artefatos** (paths/links concretos). Como se você fosse o dev sênior reportando pro PM — não escrevendo post mortem.
 
-**Verbosidade enxuta** — feedback recorrente de clientes é que comments multi-seção ficam difíceis de ler em quem acompanha pelo tracker. Aplique:
+**Verbosidade enxuta** — feedback recorrente de clientes é que comments multi-seção ficam difíceis de ler para quem acompanha pelo tracker. Aplique:
 
 | ❌ Errado (verboso, multi-seção) | ✅ Correto (enxuto, ≤7 linhas) |
 |------|-----|

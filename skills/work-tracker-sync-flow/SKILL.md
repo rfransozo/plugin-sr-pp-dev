@@ -126,7 +126,7 @@ Em curso: tests para PreImage delta (2/5 cenários cobertos). Próximo: null cre
 
 ### Blocker note
 
-Quando travado, document explicitamente — as 3 seções abaixo são úteis pra desbloqueio rápido, mas com bullets de **1 linha cada**:
+Quando travado, documente explicitamente — as 3 seções abaixo são úteis pra desbloqueio rápido, mas com bullets de **1 linha cada**:
 
 ```markdown
 ## Bloqueio — <ISO 8601>
@@ -238,7 +238,7 @@ Concluí 3/5: T01 (tabela visit + FLS), T03 (AccountValidator, 87% coverage), T0
 Detalhe completo: `./_LLM/reports/<date>.md`.
 ```
 
-Listas só com items reais — se nada em andamento ou bloqueado, **omita o bullet**. Comment é seu (do usuário) reportando trabalho do dia. Não é "a session ended with K/N tasks done by the agent".
+Listas só com itens reais — se nada em andamento ou bloqueado, **omita o bullet**. Comment é seu (do usuário) reportando trabalho do dia. Não é "a session ended with K/N tasks done by the agent".
 
 ## Error handling
 
