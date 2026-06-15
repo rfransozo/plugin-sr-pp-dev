@@ -53,7 +53,7 @@ E o orchestrator **NUNCA inventa fases** (P11, P12...) — o Intake Protocol tem
 
 ## Spec-Driven Discipline
 
-**Hard rule**: para tasks `code-heavy` (`plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`), o `pp-orchestrator` gera uma spec formal em `./_LLM/specs/SPEC-NNN-<task-slug>.md` durante a fase P9.5 (ARTIFACTS_GEN). A spec serve de **ground truth** para o test gate — o `pp-test-engineer` consome `spec_id` no input, lê o arquivo, e o `verdict` final depende de cada acceptance criterion ter teste mapeado e passando.
+**Hard rule**: para tasks `code-heavy` (`plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`, `code-app`, `virtual-table`, `agent-flow`), o `pp-orchestrator` gera uma spec formal em `./_LLM/specs/SPEC-NNN-<task-slug>.md` durante a fase P9.5 (ARTIFACTS_GEN). A spec serve de **ground truth** para o test gate — o `pp-test-engineer` consome `spec_id` no input, lê o arquivo, e o `verdict` final depende de cada acceptance criterion ter teste mapeado e passando.
 
 **Ownership**: 
 
@@ -146,7 +146,7 @@ Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review
 
 ## Test Gate Conventions
 
-- O `pp-test-engineer` é invocado automaticamente pelo `pp-orchestrator` após cada executor de implementação (task.type ∈ plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app).
+- O `pp-test-engineer` é invocado automaticamente pelo `pp-orchestrator` após cada executor de implementação (task.type ∈ plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow).
 - Verdict possíveis: **`pass`** | **`warning`** (coverage 70-79%) | **`fail`** | **`blocked`** (suite não roda).
 - Tasks de configuração pulam o gate: `architecture-decision`, `alm`, `pipeline`, `solution`, `tracker-import`, `tracker-sync`.
 
