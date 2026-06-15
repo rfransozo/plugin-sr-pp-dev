@@ -1,6 +1,6 @@
 ---
 name: power-apps-code-apps-patterns
-description: Power Apps Code Apps (code-first TS/React via Vite, GA 2026) — power.config.json + @microsoft/power-apps SDK, pac code init/add-data-source/push, data binding a Dataverse e connectors, auth delegada, requisito Managed Environment, testing Vitest/Playwright, e quando escolher Code App vs Canvas vs MDA vs PCF.
+description: Power Apps Code Apps (code-first TS/React via Vite, GA 2026) — power.config.json + @microsoft/power-apps SDK, npm CLI npx power-apps init/add-data-source/run/push (pac code é legado/em depreciação), data binding a Dataverse e connectors, auth delegada, requisito Managed Environment, testing Vitest/Playwright, e quando escolher Code App vs Canvas vs MDA vs PCF.
 origin: Plugin Sr PP Dev
 ---
 
@@ -22,34 +22,35 @@ App **code-first** (GA fev/2026): você traz seu próprio frontend (Vite + React
 
 ## Arquitetura
 
-- **`power.config.json`** — gerado por `pac code init`; liga o projeto local a um Code App registrado num environment (appId, environmentId, data sources).
-- **SDK `@microsoft/power-apps`** (use `^1.0.3`; v1.0.0 deprecada) — client library pra contexto, connections e data sources tipados.
-- **`PowerProvider`** — bootstrap do app no React tree (provider no topo). **Não chame `initialize()`** — foi removido na SDK v1.0.
-- **Modelos tipados** — `pac code add-data-source` gera TS models pra tabelas Dataverse / connectors selecionados.
+- **`power.config.json`** — gerado por `npx power-apps init`; liga o projeto local a um Code App registrado num environment (appId, environmentId, data sources).
+- **SDK `@microsoft/power-apps`** (use uma versão 1.x recente; a partir de **1.0.4** o pacote inclui o **npm CLI** `npx power-apps` que substitui o `pac code`) — client library pra contexto, connections e data sources tipados.
+- **`PowerProvider`** — bootstrap do app no React tree (provider no topo).
+- **Modelos tipados** — `npx power-apps add-data-source` gera TS services tipados (pasta `./generated/`) pra tabelas Dataverse / connectors selecionados.
 
 ## Workflow CLI
+
+Use o **npm CLI** `npx power-apps` (incluído no SDK ≥ 1.0.4). O grupo `pac code` faz o mesmo, mas está **em depreciação** — prefira o npm CLI.
 
 ```bash
 # 1. Scaffold frontend (Vite React TS)
 npm create vite@latest my-code-app -- --template react-ts
 cd my-code-app && npm install
 
-# 2. SDK
-npm install @microsoft/power-apps@^1.0.3
+# 2. SDK (traz o npm CLI npx power-apps)
+npm install @microsoft/power-apps@latest    # >= 1.0.4
 
-# 3. Auth + registrar o app no environment (gera power.config.json)
-pac auth create --environment <env-url>      # se ainda não autenticado
-pac code init --displayName "My Code App"
+# 3. Registrar o app no environment (gera power.config.json; init já autentica)
+npx power-apps init
 
-# 4. Adicionar fontes de dados (gera models tipados)
-pac code add-data-source --apiId <connector|dataverse-table>
+# 4. Adicionar fontes de dados (gera TS services tipados em ./generated/)
+npx power-apps add-data-source
 
-# 5. Dev local (com contexto de plataforma) e deploy
-pac code run          # local dev server com connections reais
-npm run build && pac code push --solutionName MyCodeAppSolution
+# 5. Dev local e deploy
+npx power-apps run                  # local dev server com connections reais
+npm run build && npx power-apps push
 ```
 
-`pac code push` empacota o bundle estático e publica num endpoint HTTPS estável gerenciado pela Microsoft, adicionando o app à solution informada (ALM-aware).
+`npx power-apps push` empacota o bundle estático e publica num endpoint HTTPS estável gerenciado pela Microsoft (ALM-aware). Comandos auxiliares: `npx power-apps <cmd> --help`. (Legado: `pac code init/add-data-source/run/push`.)
 
 ## Data binding
 
@@ -65,13 +66,13 @@ npm run build && pac code push --solutionName MyCodeAppSolution
 ## Testing
 
 - Unit: **Vitest** ou Jest + Testing Library (componentes/hooks).
-- E2E: **Playwright** contra o dev server (`pac code run`) ou o endpoint publicado.
+- E2E: **Playwright** contra o dev server (`npx power-apps run`) ou o endpoint publicado.
 - SDK pode ser mockado nos unit tests (injete o client via provider).
 
 ## Anti-Patterns
 
 - Rodar em environment **não-gerenciado** (Code Apps exigem Managed Environment).
-- Chamar `initialize()` do SDK (removido na v1.0) ou fixar SDK em `1.0.0` (deprecada — use `^1.0.3`).
+- Continuar no grupo `pac code` (em depreciação) ou fixar o SDK numa versão antiga sem o npm CLI — use `@microsoft/power-apps` ≥ 1.0.4 (`npx power-apps`).
 - Secrets/API keys no bundle client-side (use connections + SDK).
 - Bundle sem tree-shaking/code-splitting (load lento; siga budget como em PCF).
 - Commitar `power.config.json` com binding de PRD num branch de DEV.
