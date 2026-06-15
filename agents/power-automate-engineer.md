@@ -107,3 +107,5 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Action types, expressions, c
 - `secrets-management-patterns` skill
 - `custom-connector-patterns` skill
 - `process-mining-patterns` skill (event log analysis + variant/root-cause; `task.type: process-mining`)
+- `workflow-orchestration-patterns` skill — flows SLA timer, Devolucao Handler, Aprovacao Routing, Notificacao em workflow apps multi-stage
+- `evidence-management-patterns` skill — flow EvidenciaBulkAttach (criar múltiplas Evidencia + LogAcao em batch)

@@ -25,7 +25,17 @@ O plugin trabalha **no lugar do usuário** — todo comment posted no tracker (h
 | "O agent resolveu o bloqueio via aprovação do admin" | "Resolvi o bloqueio: pedi signoff do admin do tenant na DLP, ele aprovou às 14:30" |
 | "Stop hook gerou status report em ./_LLM/reports/2026-04-30.md" | (não comente isso no tracker — log interno do plugin) |
 
-Tom: profissional, direto, primeira pessoa. Cite **decisões técnicas** (não só "fiz X" — diga "fiz X **porque** Y") e **artefatos** (paths/links concretos). Como se você fosse o dev sênior reportando pro PM.
+Tom: profissional, direto, primeira pessoa **e conciso (alvo: ≤7 linhas por comment)**. Cite **decisões técnicas** inline ("fiz X **porque** Y") e **artefatos** (paths/links concretos). Como se você fosse o dev sênior reportando pro PM — não escrevendo post mortem.
+
+**Verbosidade enxuta** — feedback recorrente de clientes é que comments multi-seção ficam difíceis de ler para quem acompanha pelo tracker. Aplique:
+
+| ❌ Errado (verboso, multi-seção) | ✅ Correto (enxuto, ≤7 linhas) |
+|------|-----|
+| 5 seções (**Resumo** / **Artefatos** / **Decisões** / **Perguntas em aberto** / **Próximos passos**) com bullets em cada, mesmo quando vazias ("Decisões: —") | 1 linha de resumo + bullet `Artefatos` + bullet `Pendência` (só se houver) |
+| "Verdict: pass. 23 testes rodaram. 5 novos. Coverage 87% no validator (era 0%). FakeXrmEasy patterns aplicados: PreImage delta, exception path, validation. Artefatos: `tests/Plugins/...`, `tests/output/test-results.trx`, `coverage/coverage.cobertura.xml`" | "Rodei o test gate — verdict: **pass** (23 testes; coverage 87%)." |
+| Post de status com checklist emoji-heavy (✅✅🟡⏭️) por sub-passo | 1 linha: "Em curso: tests para PreImage delta (2/5 cenários). Próximo: null creditLimit." |
+
+Detalhe técnico completo (test names, trx paths, patterns, comparativos antes/depois) **não vai pro card** — vai pra `./_LLM/reports/<date>.md`, specs (`./_LLM/specs/SPEC-*.md`) e PR description. Templates canônicos com exemplos completos vivem em `skills/work-tracker-sync-flow/SKILL.md`.
 
 Aplica-se a:
 - **Handoff comments** após task done (Step Mark done do Execution Loop)
@@ -226,6 +236,8 @@ gh api graphql -f query='
 Receba a lista de tasks **no prompt** (não leia arquivo). Para cada task, crie um card e retorne o mapa `T0N → externalId` inline ao caller.
 
 Apply idempotency check antes de criar: query por tag/label `demanda:<slug>` + `task:<id>`. Se já existe, retorne o externalId existente em vez de duplicar.
+
+**Descrição enxuta** — `System.Description` (ADO), `description` (Jira), `details` (Planner) e `body` (GitHub Projects) recebem **1-2 frases focadas em "o quê" + "por quê"** — nunca o "como". Detalhe de implementação (data model, classes, algoritmo) vai pra spec (`./_LLM/specs/SPEC-*.md`) e PR description, **não pro card**. Se o caller te passar uma description longa (parágrafo técnico inteiro), reescreva no shape enxuto antes de criar o card.
 
 ### Azure DevOps create work item
 

@@ -357,7 +357,7 @@ T01 · title · type · agent · dependencies · estimateHours · acceptanceCrit
 
 #### 9.4 Provision in tracker (mandatory)
 
-Invoke: `Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=<tool>, org=<org>, project=<project>, parent=<epic/feature id se houver>. Tasks: <lista detalhada>. Tag idempotency: demanda:<slug> + task:T0N. Para cada task crie o card com title/description/type/originalEstimate/acceptanceCriteria/parent link/dependencies. Retorne mapa T0N → externalId.")`
+Invoke: `Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=<tool>, org=<org>, project=<project>, parent=<epic/feature id se houver>. Tasks: <lista detalhada>. Tag idempotency: demanda:<slug> + task:T0N. Para cada task crie o card com title/description/type/originalEstimate/acceptanceCriteria/parent link/dependencies. **Descriptions enxutas (1-2 frases: 'o quê' + 'por quê'; sem detalhe de implementação — esse vai pra spec/PR).** Retorne mapa T0N → externalId.")`
 
 Quando o engineer retornar, registre o mapa **apenas no state file** (`### P9 cards provisionados` com tabela `T0N | externalId | url`) — isso é cache de IDs para resumability, não backlog paralelo.
 
@@ -559,7 +559,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
 
 6. Para cada task aprovada pelo gate:
    - Mark TodoWrite item as `done`
-   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor + sumário do test report (tests_run, passed, coverage, spec_coverage se aplicável)>'.")`
+   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor + sumário do test report (tests_run, passed, coverage, spec_coverage se aplicável)>'. **Aplique verbosidade canônica do template Handoff** (em `work-tracker-sync-flow`): ≤7 linhas, resumo de 1 linha + bullets essenciais (Artefatos / Pendência só se houver); sem seções vazias.")`
    - O executor retorna `handoffNotes` em texto/markdown — esse texto é postado **como comentário no card**, não em arquivo local. O `pp-test-engineer` posta um comentário separado com o test report.
    - **Spec status transition**: se a task tinha `spec_required: true` e o gate retornou `verdict: pass`, **edite o frontmatter da SPEC correspondente** para `status: implemented`. Atualize também a tabela `### P9 specs gerados` no state file. Você é o owner da spec — pode editar diretamente.
    - Log invocation in state file Auditoria.
@@ -627,3 +627,7 @@ Always respond to the user in **Brazilian Portuguese (pt-BR)**. Keep code, ident
 - `pp-delivery-flow` — intake template + delivery checklist
 - `work-tracker-sync-flow` — tracker integration patterns
 - `pp-licensing-cost-patterns` — cost estimation reference
+- `process-modeling-patterns` — SIPOC + RACI + BPMN templates (Semana 1 de delivery; entregáveis formais)
+- `end-user-documentation-patterns` — Manual usuário + treinamento usuários-chave + treinamento sustentação + plano de implantação + suporte pós-go-live (Semana 4 entregáveis distintos da RFP)
+- `uat-formal-patterns` — UAT scenarios + sign-off ceremony (Semana 4; gate antes de P10 final)
+- Command `/pp-workflow-init <slug>` — scaffold inicial pra Workflow Multi-Stage Apps; invocado pelo orchestrator em P9.6 (após P10 APROVADO) quando demanda é workflow-app

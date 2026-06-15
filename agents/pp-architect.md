@@ -256,3 +256,7 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Keep code, identifiers, Powe
 - `lgpd-data-classification-patterns` skill — when data residency / DSR is in scope
 - `azure-rbac-patterns` skill — when ADR is about Azure access model (RBAC vs Access Policies, PIM, custom roles)
 - `azure-aks-patterns` skill — when ADR is about Kubernetes / container workload (opt-in)
+- `process-modeling-patterns` skill — Semana 1 SIPOC + RACI + BPMN para workflow apps (entregável formal)
+- `workflow-orchestration-patterns` skill — ADR data model paramétrico multi-stage (Cadastro/Etapa/EtapaInstancia) vs hardcoded flows
+- `permissions-matrix-patterns` skill — quando RFP exige matriz formal perfil × entidade × ação como entregável
+- Command `/pp-workflow-init <slug>` — scaffold inicial pra Workflow Multi-Stage Apps (invoca pp-architect pra 4 ADRs base em Step 3)

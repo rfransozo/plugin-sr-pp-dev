@@ -76,31 +76,28 @@ Não em JSON paralelo. Quando um executor termina, o orchestrator pega o resumo 
 | "O agent resolveu o bloqueio via aprovação" | "Resolvi o bloqueio: pedi signoff do admin do tenant na DLP, ele aprovou às 14:30" |
 | "AskUserQuestion confirmou abordagem com retry exponencial" | "Confirmei com o usuário a abordagem com retry exponencial" |
 
-Tom: profissional, direto, **primeira pessoa do usuário**. Cite **decisões técnicas** (não só "fiz X" — diga "fiz X **porque** Y") e **artefatos** (paths/links concretos). Como se você fosse o dev sênior reportando pro PM.
+Tom: profissional, direto, **primeira pessoa do usuário e conciso (alvo: ≤7 linhas por comment)**. Cite **decisões técnicas** inline ("fiz X **porque** Y") e **artefatos** (paths/links concretos). Como se você fosse o dev sênior reportando pro PM — não escrevendo post mortem.
 
-### Estrutura recomendada de handoff comment
+### Verbosidade canônica
+
+Comments no tracker são **enxutos**: 1 linha de resumo + ~2-3 bullets essenciais (artefatos + pendência). **Seções vazias não aparecem** (sem "Decisões: —" ou "Próximos passos: —" — omita a seção inteira). Quando o detalhe técnico for relevante mas longo, ele vai pra `./_LLM/reports/<date>.md`, spec (`./_LLM/specs/SPEC-*.md`) ou PR description — **não pro card**. Alvo: ≤7 linhas por comment.
+
+### Handoff comment
 
 ```markdown
 ## Handoff — <ISO 8601>
 
-**Resumo**: Implementei <feature/task title> com <abordagem-chave>.
-**Artefatos**:
-- `src/Plugins/AccountValidator.cs`
-- `tests/AccountValidatorTests.cs` (5 tests, coverage 87%)
-**Decisões**:
-- Usei Service Provider singleton porque <razão>
-- Sem retry interno (deixei pro caller — <razão>)
-**Perguntas em aberto**:
-- Connection reference do SP precisa de aprovação DLP — pedi review pro admin
-**Próximos passos** (se T0N tem dependents):
-- T0M (PCF integration) pode partir; T0K (Power Automate flow) precisa que o DLP saia primeiro
+Implementei o AccountValidator com Service Provider singleton (reuso de contexto).
+- Artefatos: `src/Plugins/AccountValidator.cs`; `tests/AccountValidatorTests.cs` (5 tests, coverage 87%)
+- Pendência: connection reference do SP aguarda aprovação DLP — pedi review pro admin
 ```
 
 Note como o handoff:
 - Não menciona o nome do agente que executou (`dataverse-plugin-engineer`)
 - Usa "Implementei", "Usei", "Pedi review" (1ª pessoa)
-- Cita decisões técnicas com razão
-- Lista artefatos com paths
+- Cita decisão técnica **inline** no resumo (não em seção própria)
+- Pendência só aparece se houver (omita o bullet inteiro se não houver bloqueio)
+- Próximos passos: só inclua se for ação imediata pro reader (omita se óbvio pelo grafo de dependências)
 
 ### Test report em comment separado
 
@@ -109,18 +106,11 @@ Quando `pp-test-engineer` (test gate) produz report, o orchestrator pede pro `wo
 ```markdown
 ## Test report — <ISO 8601>
 
-Rodei o test gate:
-- ✅ 23 testes passaram (5 novos cobrindo edge cases que faltavam)
-- ✅ Coverage 87% no AccountValidator (era 0%)
-- ✅ FakeXrmEasy patterns aplicados: PreImage delta, exception path, validation
-- ⚠️ Coverage no helper `CreditLogic.cs` ficou em 71% — abaixo do threshold 80%
-- Verdict: warning. Aceitei e segui (helper é low-risk, será refactored em T08)
-
-Artefatos:
-- `tests/Plugins/AccountValidatorTests.cs` (new, +127 lines)
-- `tests/output/test-results.trx` (publicado no run de pipeline)
-- `coverage/coverage.cobertura.xml`
+Rodei o test gate — verdict: **pass** (23 testes; coverage 87% no AccountValidator).
+- ⚠️ Coverage em `CreditLogic.cs` ficou em 71% (aceito; helper low-risk, refactor em T08)
 ```
+
+Só liste bullets de ressalva se houver `warning`/`fail`. Verdict `pass` limpo é **1 linha só**. Detalhe (test names, patterns aplicados, trx path) fica no report interno e no run de pipeline — não no card.
 
 ### Status update intermediário
 
@@ -129,31 +119,23 @@ Para tasks que demoram >1 sessão, post de status na transição parcial:
 ```markdown
 ## Status update — <ISO 8601>
 
-Trabalhando no <task>:
-- ✅ Schema do plugin step registrado
-- ✅ Testes happy path implementados
-- 🟡 Em curso: tests para PreImage delta (2 cenários cobertos, faltam 3)
-- ⏭️ Próximo: validation against null creditLimit
+Em curso: tests para PreImage delta (2/5 cenários cobertos). Próximo: null creditLimit.
 ```
+
+1-2 linhas. Sem checklist emoji.
 
 ### Blocker note
 
-Quando travado, document explicitamente:
+Quando travado, documente explicitamente — as 3 seções abaixo são úteis pra desbloqueio rápido, mas com bullets de **1 linha cada**:
 
 ```markdown
 ## Bloqueio — <ISO 8601>
 
-Travei em <task>: o <X> que esperava não está disponível porque <Y>.
+Travei em <task>: <causa em 1 linha>.
 
-**Tentei**:
-- <abordagem 1> → falhou com <erro>
-- <abordagem 2> → não funcionou porque <razão>
-
-**Preciso**:
-- <ação X do user/admin> para destravar
-- OU mudança de approach (ver ADR-NNN se aplicável)
-
-**Impacto**: bloqueia T0M e T0K (downstream).
+- Tentei: <abordagem 1> → falhou com <erro>; <abordagem 2> → não cobre <X>
+- Preciso: <ação X do user/admin> ou mudança de approach (ver ADR-NNN)
+- Impacto: bloqueia T0M, T0K (downstream)
 ```
 
 Próximo executor que pegar uma task dependente lê o comentário do card pai/predecessor para entender o contexto — não consulta arquivo local.
@@ -244,30 +226,19 @@ Antes de provision: query por idempotency key. Se existe, atualiza em vez de cri
 
 ## Close-out comment template (postado no card pai/epic via `/pp-tracker-sync --final`)
 
-Sempre **primeira pessoa do usuário**:
+Sempre **primeira pessoa do usuário** e enxuto (mesma regra ≤7 linhas):
 
 ```markdown
-## Sessão encerrada — <date>
+## Sessão encerrada — <date> · demanda <slug>
 
-**Demanda**: <slug>
+Concluí 3/5: T01 (tabela visit + FLS), T03 (AccountValidator, 87% coverage), T05 (canvas form).
+- Em andamento: T07 50% — falta integrar o PCF widget
+- Bloqueado: T08 aguarda aprovação DLP do admin (pedi às 14h)
 
-**Concluí**: K/N tasks (T01, T03, T05)
-- T01: Modelei a tabela visit no Dataverse com Form Security Profile em creditlimit
-- T03: Implementei o plugin AccountValidator com testes (87% coverage)
-- T05: Adicionei o canvas form de cadastro
-
-**Em andamento**:
-- T07 (50%): Faltou integrar o PCF widget — paro pra continuar amanhã
-
-**Bloqueado**:
-- T08: Estou aguardando aprovação DLP do tenant (mandei email pro admin às 14h, sem resposta ainda)
-
-**Próxima sessão**: continuo T07 e começo T09 (PCF integration tests). Se o admin aprovar a DLP até lá, destravo T08 também.
-
-📄 Status report completo: `./_LLM/reports/<date>.md`
+Detalhe completo: `./_LLM/reports/<date>.md`.
 ```
 
-Note: comment é seu (do usuário) reportando trabalho do dia. Não é "a session ended with K/N tasks done by the agent".
+Listas só com itens reais — se nada em andamento ou bloqueado, **omita o bullet**. Comment é seu (do usuário) reportando trabalho do dia. Não é "a session ended with K/N tasks done by the agent".
 
 ## Error handling
 
