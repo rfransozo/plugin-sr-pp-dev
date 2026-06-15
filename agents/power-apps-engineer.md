@@ -160,3 +160,5 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Code, control names, Power F
 - `dataverse-odata-webapi-patterns` skill (Web API direto em form scripts e Canvas via Patch+HTTP)
 - `accessibility-patterns` skill
 - `pp-localization-patterns` skill
+- `power-apps-code-apps-patterns` skill (code-first TS/React via Vite + @microsoft/power-apps SDK; `task.type: code-app`)
+- `ai-builder-patterns` skill (modelos AI Builder consumidos em Canvas/MDA/Flow; `task.type: ai-builder`)

@@ -106,3 +106,4 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Action types, expressions, c
 - `adaptive-cards-patterns` skill (cards de aprovação em Teams via Action.Submit)
 - `secrets-management-patterns` skill
 - `custom-connector-patterns` skill
+- `process-mining-patterns` skill (event log analysis + variant/root-cause; `task.type: process-mining`)
