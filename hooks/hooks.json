@@ -24,6 +24,15 @@
         "hooks": [
           {
             "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\code-apps\\\\.+\\.(ts|tsx)$') { npm run build --silent 2>&1 | Select-Object -Last 8 }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
             "command": "powershell -NoProfile -Command \"if ($env:CLAUDE_FILE_PATH -match '\\\\src\\\\.*\\\\(Entities|OptionSets)\\\\') { Write-Host '[hint] Considere atualizar via: pac modelbuilder build' }\""
           }
         ]

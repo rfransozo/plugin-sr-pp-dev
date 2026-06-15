@@ -102,6 +102,7 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
 | `*.fx.yaml`, `**/CanvasApps/**`, `**/Apps/Source/**` | `power-apps-engineer` | Canvas Apps (PASOPA) |
 | `**/FormXml/**`, RibbonDiff, `**/SystemForms/**`, `**/SavedQueries/**`, `sitemap.xml` | `power-apps-engineer` | Model-Driven (Forms / Ribbon / Views / SiteMap) |
 | `**/PowerPages/**`, `**/web-templates/**`, `**/page-templates/**` | `power-apps-engineer` | Power Pages (Liquid / Web Templates) |
+| `power.config.json`, `**/code-apps/**/*.tsx?` | `power-apps-engineer` | Power Apps Code Apps (code-first TS/React) |
 | `ControlManifest.Input.xml`, `*.pcfproj`, `**/pcf*/**/*.tsx?` | `pcf-engineer` | PCF |
 | `*.cs` em `**/Plugins/**`, `**/CustomActions/**`, `**/CustomApis/**`, `**/CustomWorkflowActivities/**` | `dataverse-plugin-engineer` | Dataverse plugin / CWA / Custom API |
 | `*.cs` em `**/functions/**` ou com `host.json` perto | `azure-integration-engineer` | Azure Function (C#) |
@@ -387,9 +388,9 @@ Workflow:
 
 | Política | task.type |
 |----------|-----------|
-| **Automática (code-heavy, sempre gera)** | `plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema` |
-| **Opt-in via `task.flags = ["spec"]`** | `canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting` |
-| **Pula sempre** (mesma lista que pula test gate) | `architecture-decision`, `alm`, `pipeline`, `pp-pipeline`, `solution`, `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update`, `test-verification`, `qa-gate`, `coverage-audit` |
+| **Automática (code-heavy, sempre gera)** | `plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`, `code-app`, `virtual-table`, `agent-flow` |
+| **Opt-in via `task.flags = ["spec"]`** | `canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting`, `ai-builder` |
+| **Pula sempre** (mesma lista que pula test gate) | `architecture-decision`, `alm`, `pipeline`, `pp-pipeline`, `solution`, `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update`, `test-verification`, `qa-gate`, `coverage-audit`, `process-mining` |
 
 State file: `[x] P9 ARTIFACTS_GEN · <ts> · plans/<slug>.md, docs/architecture.md, K ADRs, N cards no tracker, M specs`
 
@@ -432,17 +433,17 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 
 | task.type pattern | Agent |
 |-------------------|-------|
-| `canvas`, `powerfx`, `custom-page` | power-apps-engineer |
+| `canvas`, `powerfx`, `custom-page`, `code-app`, `ai-builder` | power-apps-engineer |
 | `model-driven`, `form`, `view`, `bpf`, `ribbon`, `sitemap`, `form-script` | power-apps-engineer |
-| `dataverse-schema`, `plugin-cs`, `cwa`, `custom-api` | dataverse-plugin-engineer |
+| `dataverse-schema`, `plugin-cs`, `cwa`, `custom-api`, `virtual-table` | dataverse-plugin-engineer |
 | `pcf` | pcf-engineer |
-| `automate-flow`, `desktop-flow` | power-automate-engineer |
+| `automate-flow`, `desktop-flow`, `process-mining` | power-automate-engineer |
 | `power-bi`, `dax`, `m-query` | powerbi-dax-engineer |
 | `fabric`, `lakehouse`, `notebook-pyspark`, `kql`, `data-pipeline`, `data-activator`, `onelake`, `direct-lake` | fabric-engineer |
 | `alm`, `solution`, `pipeline`, `pp-pipeline` | pp-alm-engineer |
 | `sharepoint`, `spfx`, `sp-list`, `sp-page`, `sp-permissions`, `pnp`, `list-formatting`, `hub-site` | sharepoint-engineer |
 | `graph`, `teams`, `office-addin`, `adaptive-card`, `teams-toolkit` | m365-integration-engineer |
-| `copilot-studio`, `copilot-agent`, `m365-copilot-ext`, `declarative-agent`, `api-plugin`, `graph-connector`, `mcp-bridge` | copilot-engineer |
+| `copilot-studio`, `copilot-agent`, `m365-copilot-ext`, `declarative-agent`, `api-plugin`, `graph-connector`, `mcp-bridge`, `agent-flow` | copilot-engineer |
 | `azure-func`, `logic-app`, `service-bus`, `event-hubs`, `key-vault`, `apim`, `bicep`, `terraform`, `aks` | azure-integration-engineer |
 | `foundry`, `openai`, `cognitive`, `ai-search`, `rag` | azure-ai-engineer |
 | `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update` | work-tracker-engineer |
@@ -534,7 +535,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
 2. Identify tasks with no dependencies → invoke them **in parallel** (multiple `Task` calls in single message). Cada invocação inclui no prompt do executor: `externalId` do card no tracker para que ele consulte/atualize lá.
 3. Antes de invocar o executor, transicione o card no tracker para `Active/In Progress` via `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=in_progress, comment='Iniciado por <agent>'.")`. Idem TodoWrite.
 4. Wait for executor completion. Antes de marcar `done`, **rode o test gate** (Step 5). Não marque `done` sem aprovação do gate.
-5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
+5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
 
    **Default = test-after**: você invoca `pp-test-engineer` DEPOIS do executor (workflow padrão).
 

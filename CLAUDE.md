@@ -6,7 +6,7 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 
 - **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./_LLM/intake/<slug>.md` é OK (resumability), não é backlog paralelo.
 - **State files dos fluxos de entrada vivem em `./_LLM/`** (canônico desde v1.8.0) — pasta gitignored na raiz do projeto que agrupa `intake/`, `context/`, `reports/`, `decisions/`, `proposed-skill-updates/`, etc. Tudo que o orchestrator escreve no working dir vai para lá. **Auto-migrate**: na primeira sessão num projeto que ainda tem paths legacy (`./intake/`, `./context/`, …), o orchestrator detecta e oferece mover para `./_LLM/` via `AskUserQuestion`. Hooks (`delegation-warn.ps1`) cobrem ambos os layouts durante a transição.
-- **Skills count vs Commands count**: o plugin tem `70 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `28 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
+- **Skills count vs Commands count**: o plugin tem `73 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `29 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
 - **Plataforma**: Windows-only por design (hooks PowerShell, junctions, `pac CLI`). Caminhos com Google Drive shortcut têm latência conhecida.
 - **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
 - **Multi-machine dev**: `git clone` + Windows directory junction é o approach oficial. Não usar npm registry (repo é privado).
@@ -54,7 +54,7 @@ E o orchestrator **NUNCA inventa fases** (P11, P12...) — o Intake Protocol tem
 
 ## Spec-Driven Discipline
 
-**Hard rule**: para tasks `code-heavy` (`plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`), o `pp-orchestrator` gera uma spec formal em `./_LLM/specs/SPEC-NNN-<task-slug>.md` durante a fase P9.5 (ARTIFACTS_GEN). A spec serve de **ground truth** para o test gate — o `pp-test-engineer` consome `spec_id` no input, lê o arquivo, e o `verdict` final depende de cada acceptance criterion ter teste mapeado e passando.
+**Hard rule**: para tasks `code-heavy` (`plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`, `code-app`, `virtual-table`, `agent-flow`), o `pp-orchestrator` gera uma spec formal em `./_LLM/specs/SPEC-NNN-<task-slug>.md` durante a fase P9.5 (ARTIFACTS_GEN). A spec serve de **ground truth** para o test gate — o `pp-test-engineer` consome `spec_id` no input, lê o arquivo, e o `verdict` final depende de cada acceptance criterion ter teste mapeado e passando.
 
 **Ownership**: 
 
@@ -147,7 +147,7 @@ Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review
 
 ## Test Gate Conventions
 
-- O `pp-test-engineer` é invocado automaticamente pelo `pp-orchestrator` após cada executor de implementação (task.type ∈ plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app).
+- O `pp-test-engineer` é invocado automaticamente pelo `pp-orchestrator` após cada executor de implementação (task.type ∈ plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow).
 - Verdict possíveis: **`pass`** | **`warning`** (coverage 70-79%) | **`fail`** | **`blocked`** (suite não roda).
 - Tasks de configuração pulam o gate: `architecture-decision`, `alm`, `pipeline`, `solution`, `tracker-import`, `tracker-sync`.
 
@@ -164,8 +164,8 @@ GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com 
 ## Pasta-por-pasta
 
 - `agents/` — 21 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
-- `commands/` — 27 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
-- `skills/` — 70 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
+- `commands/` — 29 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
+- `skills/` — 73 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
 - `hooks/hooks.json` — hooks de workflow (PreToolUse / PostToolUse / SessionStart / Stop). Ver `## MCP servers bundled` no README.
 - `.mcp.json` — MCP servers bundled.
 - `scripts/` — scripts de instalação (PowerShell + Node CommonJS).

@@ -213,6 +213,15 @@ public void Execute(IServiceProvider serviceProvider) {
 | Update | Só campos modificados | ✅ Sim — para valores antigos |
 | Delete | Só `Id` (LogicalName + Id) | ✅ Sim — única forma de ver dados deletados |
 
+## Dataverse → Fabric (analytics zero-copy)
+
+Para analytics/BI sobre dados Dataverse, use **Link to Fabric** (zero-copy, near-real-time) em vez de exportar/copiar:
+
+- Sem ETL: dados aparecem no OneLake via shortcut gerenciado; consuma por Direct Lake / SQL / notebooks.
+- **Manage Tables**: selecione só as tabelas necessárias (granularidade).
+- **Azure Synapse Link for Dataverse = legacy** — mantenha só se já existe; projetos novos vão de Link to Fabric.
+- Detalhes em `fabric-patterns` (seção "Link to Fabric"); migração em `pp-migration-patterns`.
+
 ## Anti-Patterns
 
 - N+1 query (loop with `service.Retrieve` inside)

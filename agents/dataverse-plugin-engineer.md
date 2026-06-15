@@ -181,3 +181,4 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Code, namespaces, .NET API n
 - `dataverse-elastic-tables-patterns` skill (NoSQL, partitionId, TTL, limitações)
 - `pp-tdd` skill (FakeXrmEasy)
 - `secrets-management-patterns` skill
+- `dataverse-virtual-tables-patterns` skill (virtual entities + custom data provider C#; `task.type: virtual-table`)

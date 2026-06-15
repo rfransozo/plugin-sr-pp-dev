@@ -90,6 +90,12 @@ Monitor: Power Platform admin → Resources → Capacity → AI Builder.
 - Active version é a invocada em runtime
 - Revert disponível por 90 dias
 
+## Rota de implementação (task.type `ai-builder`)
+
+- Owner: `power-apps-engineer` (AI Builder é consumido maker-first em Canvas/MDA/Flow).
+- `task.type: ai-builder` é **opt-in** de spec/test gate (`task.flags = ["spec"]` quando complexidade incomum) — é config low-code, não code-heavy.
+- **Quando escalar para `azure-ai-engineer`**: se precisar de modelo customizado fora do catálogo AI Builder, fine-tuning, ou orquestração via Azure AI Foundry/OpenAI — aí vira `task.type` `foundry`/`openai` (ver `azure-ai-foundry-patterns`).
+
 ## Anti-Patterns
 
 - Re-treinar modelo em prod com poucos exemplos (~5 docs) → low confidence

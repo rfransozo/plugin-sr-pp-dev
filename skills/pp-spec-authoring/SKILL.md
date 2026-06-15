@@ -1,6 +1,6 @@
 ---
 name: pp-spec-authoring
-description: Spec-driven authoring para tasks code-heavy do plugin — pp-orchestrator gera SPEC-NNN-<task-slug>.md em ./_LLM/specs/ com schema YAML + AC↔test mapping; pp-test-engineer consome como ground truth do verdict. Opt-in por task.type (plugin-cs, custom-api, cwa, pcf, azure-func, logic-app, automate-flow, desktop-flow, copilot-agent, declarative-agent, api-plugin, mcp-bridge, dataverse-schema).
+description: Spec-driven authoring para tasks code-heavy do plugin — pp-orchestrator gera SPEC-NNN-<task-slug>.md em ./_LLM/specs/ com schema YAML + AC↔test mapping; pp-test-engineer consome como ground truth do verdict. Opt-in por task.type (plugin-cs, custom-api, cwa, pcf, azure-func, logic-app, automate-flow, desktop-flow, copilot-agent, declarative-agent, api-plugin, mcp-bridge, dataverse-schema, code-app, virtual-table, agent-flow).
 origin: Plugin Sr PP Dev
 ---
 
@@ -39,16 +39,19 @@ origin: Plugin Sr PP Dev
 | `api-plugin` | OpenAPI plugin — operation contract + auth |
 | `mcp-bridge` | MCP bridge — tool surface + auth |
 | `dataverse-schema` | DDL — tables/columns/relationships com side effects ALM |
+| `code-app` | Power Apps Code App — frontend TS/React com data binding e contract observável |
+| `virtual-table` | Custom data provider C# — Retrieve/RetrieveMultiple/Create plugins com side effects |
+| `agent-flow` | Copilot Studio agent flow — orquestração autônoma com actions e reasoning |
 
 ### Opt-in via `task.flags = ["spec"]` (low-code, edge-cases menores)
 
-`canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting`
+`canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting`, `ai-builder`
 
 Usuário marca a flag manualmente em P9 quando a task low-code tem complexidade incomum.
 
 ### Pulam sempre
 
-`architecture-decision`, `alm`, `pipeline`, `pp-pipeline`, `solution`, `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update`, `test-verification`, `qa-gate`, `coverage-audit`
+`architecture-decision`, `alm`, `pipeline`, `pp-pipeline`, `solution`, `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update`, `test-verification`, `qa-gate`, `coverage-audit`, `process-mining`
 
 São tasks de configuração/orquestração sem contract testável — mesma lista que já pula test gate hoje.
 
@@ -188,12 +191,14 @@ Log no state file `### Auditoria`:
 | `pcf`                 | Jest + React Testing Library                          |
 | `azure-func`          | xUnit (Functions Worker SDK) + integration via `func start` |
 | `logic-app`           | Test plan em `./tests/logicapps/<name>.test.md` (Microsoft não tem framework formal) |
-| `automate-flow`       | Test plan em `./tests/flows/<name>.test.md` + Test Studio quando UI |
+| `automate-flow`       | Test plan em `./tests/flows/<name>.test.md` + Test Engine quando UI (Test Studio é legado) |
 | `desktop-flow`        | Test plan em `./tests/desktop-flows/<name>.test.md` (manual reproducer) |
 | `canvas`, `custom-page` | Power Apps Test Engine YAML                         |
 | `model-driven`, `form` | Power Apps Test Engine YAML                          |
 | `dataverse-schema`    | xUnit (verifica metadata via FakeXrmEasy after `pac modelbuilder build`) |
-| `copilot-agent`, `declarative-agent`, `api-plugin` | Test plan documentado (Microsoft não tem framework) |
+| `code-app`            | Vitest/Jest + React Testing Library (unit) + Playwright E2E             |
+| `virtual-table`       | xUnit + FakeXrmEasy (custom data provider plugins)                      |
+| `copilot-agent`, `declarative-agent`, `api-plugin`, `agent-flow` | Test plan documentado (Microsoft não tem framework) |
 | `power-bi`, `dax`     | DAX Studio test queries + Tabular Editor BPA scripts  |
 | `spfx`, `sp-page`     | Jest + SP unit test mocks                             |
 

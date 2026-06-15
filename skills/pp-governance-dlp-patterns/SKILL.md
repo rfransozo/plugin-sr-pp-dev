@@ -168,6 +168,21 @@ Reports devem cobrir:
 - Custom connectors em "default" sem approval
 - HTTP connector calls fora do allowlist (App Insights logs)
 
+## Managed Environments
+
+Managed Environments são a camada de governança "premium" por environment — em 2026 são **enforced** como alvo de PP Pipelines e crescentemente o default em tenants governados.
+
+| Controle | O que faz |
+|----------|-----------|
+| **Sharing limits** | Limita over-sharing de Canvas apps (ex: máx N usuários / sem share com security groups) |
+| **Solution checker enforcement** | Bloqueia import de solution com issues críticos |
+| **Weekly digest / usage insights** | Telemetria de uso + makers inativos pro admin |
+| **Maker welcome content** | Onboarding guiado pro maker no primeiro acesso |
+| **IP firewall + cookie binding** | Restringe acesso por IP e amarra sessão ao IP |
+| **Data policies (DLP) por env** | DLP environment-scoped além da policy de tenant |
+
+Pré-requisito: licença Premium/per-user no environment. Habilite no PP admin center → Environments → Managed Environment. Code Apps exigem Managed Environment (ver `power-apps-code-apps-patterns`).
+
 ## Setup checklist
 
 - [ ] Tenant DLP policy "AllEnvs default" criada e ativa

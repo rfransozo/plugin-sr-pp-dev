@@ -1,6 +1,6 @@
 ---
 name: copilot-studio-patterns
-description: Copilot Studio — autonomous agents (gen2), classic bots (topics), generative AI, knowledge sources, plugins, MCP integration, deployment, ALM.
+description: Copilot Studio — autonomous agents (gen2), agent flows, multi-agent/connected agents, classic bots (topics), generative AI, knowledge sources, plugins, MCP integration, deployment, ALM.
 origin: Plugin Sr PP Dev
 ---
 
@@ -66,6 +66,24 @@ Cada tool: nome descritivo, descrição clara, parameters bem documentados (LLM 
 ```
 
 Bridge MCP server expõe tools/resources do Dataverse/SP/external para o agent.
+
+## Agent flows
+
+**Agent flow** = workflow determinístico (estilo Power Automate) invocado *dentro* de um agent autônomo, quando você quer passos previsíveis/auditáveis no meio do reasoning generativo. `task.type: agent-flow`.
+
+- Use agent flow (vs deixar o LLM decidir) quando: ordem de passos importa, há aprovação/compliance, ou a ação tem efeito colateral crítico (write em sistema de registro).
+- O agent decide *quando* chamar o flow; o flow garante *como* a sequência roda.
+- Cada flow é uma tool do agent — nome + descrição claros (o LLM lê pra decidir invocar).
+- Testável como contract (entra no spec/test gate — test plan documentado).
+
+## Multi-agent / connected agents
+
+Orquestração entre agents: um agent **orquestrador** delega sub-tarefas a **connected agents** especializados (hand-off), cada um com seu escopo de knowledge/tools.
+
+- Use quando o domínio é largo demais pra um único agent (knowledge/instructions inchadas degradam a qualidade).
+- Padrão: orquestrador roteia por intenção → child agent resolve → devolve resultado.
+- Governança: cada connected agent herda/declara seu próprio auth + DLP; valide a superfície combinada.
+- Anti-pattern: multi-agent prematuro (1 agent bem escopado é mais simples e barato).
 
 ## Classic Bots — Topics
 
