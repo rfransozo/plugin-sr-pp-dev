@@ -77,9 +77,11 @@ for row in df.collect():
 
 Não precisa ETL custom. Use isso sempre que possível.
 
-### Dataverse → ADLS via "Azure Synapse Link for Dataverse"
+### Dataverse → analytics: Link to Fabric (preferido) vs Azure Synapse Link (legacy)
 
-Continuous export para ADLS Gen2 em formato CDM ou Delta. Habilitado em Power Apps maker portal → Azure Synapse Link.
+**Preferido**: **Link to Fabric** — zero-copy pro OneLake, near-real-time (Fast Fabric < 15 min), Manage Tables pra granularidade, sem ETL. Ver `fabric-patterns` → "Link to Fabric".
+
+**Legacy**: *Azure Synapse Link for Dataverse* (continuous export pra ADLS Gen2 em CDM/Delta). Mantenha apenas em pipelines existentes; **não escolha para projetos novos** — migre para Link to Fabric.
 
 ## ETL patterns
 

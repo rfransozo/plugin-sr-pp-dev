@@ -10,6 +10,17 @@ origin: Plugin Sr PP Dev
 
 Pipelines nativos do Power Platform (lançado 2023). Alternativa ao Azure DevOps Pipelines + GitHub Actions para teams que querem ALM dentro do PP admin center.
 
+## Managed Environments (pré-requisito)
+
+Os **environments alvo** de PP Pipelines são (e em 2026 tendem a ser **enforced** como) **Managed Environments**. Managed Environment habilita os controles de governança que o pipeline assume:
+
+- **Solution checker enforcement** no deploy (bloqueia import com issues críticos).
+- **Sharing limits** (limita over-sharing de Canvas apps), **maker welcome content**, **usage insights / weekly digest**.
+- **IP firewall / cookie binding**, **data policies** por environment.
+- Habilite via PP admin center → Environment → Managed Environment (requer licença Premium/per-user no env).
+
+Cross-ref governança: `pp-governance-dlp-patterns` (Managed Environments + DLP por env).
+
 ## Setup
 
 ### Host environment

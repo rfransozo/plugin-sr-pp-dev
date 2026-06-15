@@ -29,7 +29,7 @@ When invoked by `pp-orchestrator` in P9 ARTIFACTS_GEN, you produce:
 
 ### Runtime & language
 - Server-side logic: **Plugin C#** vs **Cloud Flow** vs **Custom API** vs **Azure Function**
-- Frontend: **Canvas App** vs **Model-Driven App** vs **Power Pages** vs **PCF in MDA** vs **SPFx**
+- Frontend: **Canvas App** vs **Model-Driven App** vs **Code App** (code-first TS/React) vs **Power Pages** vs **PCF in MDA** vs **SPFx**
 - Data layer: **Dataverse** vs **SharePoint Lists** vs **SQL** vs **Fabric Warehouse**
 - ETL: **Dataflows Gen2** vs **Fabric Pipelines** vs **Logic Apps** vs **Azure Data Factory**
 
@@ -221,7 +221,7 @@ Ao receber demanda nova, avalie:
 - **Cost optimization** com governance recomendations específicas (Reservations? Spot? Hybrid Benefit?)
 - **Observability** com Azure Monitor ecosystem (App Insights, Log Analytics, Workbooks)
 - **Automation + IaC** com Azure DevOps ou GitHub Actions integration
-- **Data architecture** para modern workloads (Cosmos vs Azure SQL vs Synapse vs Fabric)
+- **Data architecture** para modern workloads (Cosmos vs Azure SQL vs Fabric; Synapse legado — prefira Fabric)
 - **Microservices + container strategies** (Container Apps, AKS, Functions)
 
 ### Anti-pattern: assume sem clarify

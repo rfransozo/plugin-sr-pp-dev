@@ -51,6 +51,17 @@ Limites (Fabric SKU dependente):
 
 **Não use Direct Lake** se: misturar Lakehouse + Warehouse, transformações complexas no semantic model, cross-database joins frequentes.
 
+## Link to Fabric (from Dataverse)
+
+**Link to Fabric** expõe dados do Dataverse no OneLake **zero-copy** (sem ETL), prontos pra Direct Lake / SQL / notebooks. Substitui o antigo Azure Synapse Link para a maioria dos cenários analíticos.
+
+- **Zero-copy**: dados não são duplicados; o Fabric lê o storage do Dataverse via shortcut gerenciado.
+- **Fast Fabric**: sincronização near-real-time (tipicamente < 15 min) — bom pra dashboards quase-ao-vivo.
+- **Manage Tables**: escolha granular de quais tabelas Dataverse expor (evita expor o tenant inteiro).
+- Habilitado no Power Apps maker portal → Analyze → Link to Microsoft Fabric.
+- **Synapse Link = legacy** para analytics — prefira Link to Fabric em projetos novos (ver `pp-migration-patterns`).
+- Consuma via Direct Lake (semantic model) pra BI sem refresh, ou notebooks/SQL endpoint pra exploração.
+
 ## Notebooks
 
 PySpark default. Suporte a:
