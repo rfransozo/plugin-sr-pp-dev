@@ -6,7 +6,7 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 
 - **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./_LLM/intake/<slug>.md` é OK (resumability), não é backlog paralelo.
 - **State files dos fluxos de entrada vivem em `./_LLM/`** (canônico desde v1.8.0) — pasta gitignored na raiz do projeto que agrupa `intake/`, `context/`, `reports/`, `decisions/`, `proposed-skill-updates/`, etc. Tudo que o orchestrator escreve no working dir vai para lá. **Auto-migrate**: na primeira sessão num projeto que ainda tem paths legacy (`./intake/`, `./context/`, …), o orchestrator detecta e oferece mover para `./_LLM/` via `AskUserQuestion`. Hooks (`delegation-warn.ps1`) cobrem ambos os layouts durante a transição.
-- **Skills count vs Commands count**: o plugin tem `73 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `29 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
+- **Skills count vs Commands count**: o plugin tem `74 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `30 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
 - **Plataforma**: Windows-only por design (hooks PowerShell, junctions, `pac CLI`). Caminhos com Google Drive shortcut têm latência conhecida.
 - **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
 - **Multi-machine dev**: `git clone` + Windows directory junction é o approach oficial. Não usar npm registry (repo é privado).
@@ -96,6 +96,22 @@ Verdict `fail` se `uncovered` não-vazio (mesmo com coverage % alto). Verdict `b
 - Reusar `spec_id` (delete + create novo) — numeração é append-only; use `status: deprecated`
 - Spec fora de `./_LLM/specs/` — sempre nesse path
 
+## Constitution Model (alignment com github/spec-kit)
+
+Cada **projeto/demanda** pode manter um `./CONSTITUTION.md` versionado no working dir consolidando os princípios + Hard Rules específicas daquele contexto (top 8 rules + identity duality). O `pp-orchestrator` lê esse arquivo no **Execution Loop Step 2.5** e **prepend** as regras no prompt do executor antes de cada `Task(subagent=…)` — mitiga instruction decay em sessões longas. Opt-in: sem o arquivo, comportamento é idêntico (zero regressão).
+
+| Camada | Arquivo | Quem mantém |
+|--------|---------|-------------|
+| Meta do plugin | `CLAUDE.md` (este arquivo) | Mantenedor do plugin |
+| Você (cross-consultoria) | `~/.claude/plugin-sr-pp-dev/contexts/me.md` | Você |
+| Consultoria | `…/contexts/<consultoria>/consultancy.md` | Líder técnico |
+| Cliente | `…/contexts/<consultoria>/clients/<cliente>.md` | Operador no cliente |
+| **Projeto/demanda** | **`./CONSTITUTION.md`** (no working dir, versionado) | **Time do projeto (ADR-level)** |
+
+Precedência em runtime: `me → consultancy → client → CONSTITUTION` (mais específico ganha). Constitution **não duplica** as camadas acima — só **adiciona/override** o que é específico do projeto. Detalhes em `skills/pp-constitution-patterns/SKILL.md`; scaffold via `/pp-constitution-init`.
+
+**Conceito absorvido** do [github/spec-kit](https://github.com/github/spec-kit) (constitution-driven SDD), sem importar o workflow `/specify`/`/plan`/`/tasks`/`/implement` — esses brigariam com Hard Rule #1 (orchestrator conduz sequência) e #7 (tracker é fonte única do backlog). Mapping conceitual: `constitution.md ↔ CONSTITUTION.md` (absorvido); demais slash-commands ↔ Intake Protocol P0..P10 + Execution Loop (não absorvidos — arquitetura própria).
+
 ## PR Review Standards
 
 Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review pega bug → fix-PR de follow-up". Categorias recorrentes que aparecem:
@@ -164,8 +180,8 @@ GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com 
 ## Pasta-por-pasta
 
 - `agents/` — 21 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
-- `commands/` — 29 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
-- `skills/` — 73 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
+- `commands/` — 30 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
+- `skills/` — 74 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
 - `hooks/hooks.json` — hooks de workflow (PreToolUse / PostToolUse / SessionStart / Stop). Ver `## MCP servers bundled` no README.
 - `.mcp.json` — MCP servers bundled.
 - `scripts/` — scripts de instalação (PowerShell + Node CommonJS).
