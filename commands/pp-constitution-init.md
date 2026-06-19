@@ -9,7 +9,7 @@ Cria o artefato **`./CONSTITUTION.md`** na raiz do working dir — consolida pri
 ## Comportamento
 
 1. **Detect existing**: `Test-Path ./CONSTITUTION.md`. Se existir, `AskUserQuestion` confirmando sobrescrita (default: `Cancelar`). Se cancelar, mostra o caminho e sai sem mudanças.
-2. **Detect intake**: `Glob ./_LLM/intake/*.md`. Se houver state file de demanda corrente, leia e pré-preencha:
+2. **Detect intake**: `Glob ./_LLM/intake/*.md` (exclui `*-complete.md`) → escolha o **mais recente por `LastWriteTime`**. Em empate (idade similar entre múltiplas demandas), `AskUserQuestion` ("Qual demanda usar pra pré-preencher? acme-visitas-obra · acme-rfp-portal"). Se nenhum state file existir, gere template puro com placeholders. Lido o file escolhido, pré-preencha:
    - Project name (do `## Demanda` ou título)
    - Tracker tool (do `## P0` / `## P8`)
    - Identity duality (do `## Pré · Contexto carregado` — se houver `same_as_tracker` declarado em `client.md`)
