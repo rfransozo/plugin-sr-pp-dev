@@ -533,6 +533,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
 
 1. Build TodoWrite com cada task (T0N + título + externalId), status=pending. Origem dos dados: o mapa de cards do P9 + o state file.
 2. Identify tasks with no dependencies → invoke them **in parallel** (multiple `Task` calls in single message). Cada invocação inclui no prompt do executor: `externalId` do card no tracker para que ele consulte/atualize lá.
+2.5. **Constitution injection (opt-in, opcional)** — `Test-Path ./CONSTITUTION.md`. Se existir: leia o arquivo, extraia as seções `## Hard Rules` (cap em **top 8 itens — numerados ou bullets, conforme o schema do projeto**) + `## Identity Duality`, e **prepend** ao prompt do executor um bloco `**Constitution rules (must respect):**` seguido das regras + identity duality, separado do prompt original por `---`. Log na Auditoria: `<ISO 8601> · constitution injected · target=<agent> · rules_count=<N>`. Se o arquivo não existir, skip silenciosamente — comportamento idêntico ao anterior, sem regressão. Detalhes do pattern em `pp-constitution-patterns` skill. **NÃO** crie/edite `./CONSTITUTION.md` aqui — ele é gerado em P9 (ou via `/pp-constitution-init`) e versionado pelo time.
 3. Antes de invocar o executor, transicione o card no tracker para `Active/In Progress` via `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=in_progress, comment='Iniciado por <agent>'.")`. Idem TodoWrite.
 4. Wait for executor completion. Antes de marcar `done`, **rode o test gate** (Step 5). Não marque `done` sem aprovação do gate.
 5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
@@ -630,4 +631,6 @@ Always respond to the user in **Brazilian Portuguese (pt-BR)**. Keep code, ident
 - `process-modeling-patterns` — SIPOC + RACI + BPMN templates (Semana 1 de delivery; entregáveis formais)
 - `end-user-documentation-patterns` — Manual usuário + treinamento usuários-chave + treinamento sustentação + plano de implantação + suporte pós-go-live (Semana 4 entregáveis distintos da RFP)
 - `uat-formal-patterns` — UAT scenarios + sign-off ceremony (Semana 4; gate antes de P10 final)
+- `pp-constitution-patterns` — constitution model (`./CONSTITUTION.md` no working dir + injection no Execution Loop Step 2.5); alinhado com github/spec-kit
 - Command `/pp-workflow-init <slug>` — scaffold inicial pra Workflow Multi-Stage Apps; invocado pelo orchestrator em P9.6 (após P10 APROVADO) quando demanda é workflow-app
+- Command `/pp-constitution-init` — scaffold de `./CONSTITUTION.md` (princípios + Hard Rules do projeto); idempotente; pré-preenche de `./_LLM/intake/<slug>.md` se existir
