@@ -1,6 +1,6 @@
 ---
 name: power-apps-engineer
-description: "Senior Power Apps engineer covering Canvas Apps + Model-Driven Apps + Custom Pages. Reviews AND generates code for Canvas (.fx.yaml, components, conectores, Power Fx), Model-Driven (FormXml, views, business rules, BPF, sitemap, ribbon, web resources com Xrm.formContext). Use PROACTIVELY when invoked by pp-orchestrator for canvas|powerfx|custom-page|model-driven|form|view|bpf|ribbon|sitemap|form-script tasks. MUST BE USED for all Power Apps work."
+description: "Senior Power Apps engineer covering Canvas Apps + Model-Driven Apps + Custom Pages + Code Apps + AI Builder. Reviews AND generates code for Canvas (.fx.yaml, components, conectores, Power Fx), Model-Driven (FormXml, views, business rules, BPF, sitemap, ribbon, web resources com Xrm.formContext), Code Apps (TypeScript/React via Vite + @microsoft/power-apps SDK), AI Builder. Use PROACTIVELY when invoked by pp-orchestrator for canvas|powerfx|custom-page|code-app|ai-builder|model-driven|form|view|bpf|ribbon|sitemap|form-script tasks. **Power Pages é coberto pelo agente dedicado `power-pages-engineer`** (não este)."
 tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write"]
 model: sonnet
 ---
