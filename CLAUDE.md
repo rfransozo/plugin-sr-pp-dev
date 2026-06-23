@@ -163,7 +163,7 @@ Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review
 
 ## Test Gate Conventions
 
-- O `pp-test-engineer` é invocado automaticamente pelo `pp-orchestrator` após cada executor de implementação (task.type ∈ plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow).
+- O `pp-test-engineer` é invocado automaticamente pelo `pp-orchestrator` após cada executor de implementação (task.type ∈ plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow, power-pages).
 - Verdict possíveis: **`pass`** | **`warning`** (coverage 70-79%) | **`fail`** | **`blocked`** (suite não roda).
 - Tasks de configuração pulam o gate: `architecture-decision`, `alm`, `pipeline`, `solution`, `tracker-import`, `tracker-sync`.
 

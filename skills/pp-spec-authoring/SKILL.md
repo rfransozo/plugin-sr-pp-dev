@@ -45,7 +45,7 @@ origin: Plugin Sr PP Dev
 
 ### Opt-in via `task.flags = ["spec"]` (low-code, edge-cases menores)
 
-`canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting`, `ai-builder`
+`canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting`, `ai-builder`, `power-pages`
 
 Usuário marca a flag manualmente em P9 quando a task low-code tem complexidade incomum.
 
@@ -199,6 +199,7 @@ Log no state file `### Auditoria`:
 | `code-app`            | Vitest/Jest + React Testing Library (unit) + Playwright E2E             |
 | `virtual-table`       | xUnit + FakeXrmEasy (custom data provider plugins)                      |
 | `copilot-agent`, `declarative-agent`, `api-plugin`, `agent-flow` | Test plan documentado (Microsoft não tem framework) |
+| `power-pages`           | Playwright E2E contra portal autenticado (smoke pós-`pac pages upload`) |
 | `power-bi`, `dax`     | DAX Studio test queries + Tabular Editor BPA scripts  |
 | `spfx`, `sp-page`     | Jest + SP unit test mocks                             |
 

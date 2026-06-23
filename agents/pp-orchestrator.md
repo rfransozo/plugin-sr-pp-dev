@@ -101,7 +101,7 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
 | `decisions/ADR-*.md` | `pp-architect` | ADRs |
 | `*.fx.yaml`, `**/CanvasApps/**`, `**/Apps/Source/**` | `power-apps-engineer` | Canvas Apps (PASOPA) |
 | `**/FormXml/**`, RibbonDiff, `**/SystemForms/**`, `**/SavedQueries/**`, `sitemap.xml` | `power-apps-engineer` | Model-Driven (Forms / Ribbon / Views / SiteMap) |
-| `**/PowerPages/**`, `**/web-templates/**`, `**/page-templates/**` | `power-apps-engineer` | Power Pages (Liquid / Web Templates) |
+| `**/PowerPages/**`, `**/web-templates/**`, `**/web-pages/**`, `**/page-templates/**`, `portal.json` | `power-pages-engineer` | Power Pages (Liquid / Web Templates / Web API / Web Roles) |
 | `power.config.json`, `**/code-apps/**/*.tsx?` | `power-apps-engineer` | Power Apps Code Apps (code-first TS/React) |
 | `ControlManifest.Input.xml`, `*.pcfproj`, `**/pcf*/**/*.tsx?` | `pcf-engineer` | PCF |
 | `*.cs` em `**/Plugins/**`, `**/CustomActions/**`, `**/CustomApis/**`, `**/CustomWorkflowActivities/**` | `dataverse-plugin-engineer` | Dataverse plugin / CWA / Custom API |
@@ -389,7 +389,7 @@ Workflow:
 | Política | task.type |
 |----------|-----------|
 | **Automática (code-heavy, sempre gera)** | `plugin-cs`, `custom-api`, `cwa`, `pcf`, `azure-func`, `logic-app`, `automate-flow`, `desktop-flow`, `copilot-agent`, `declarative-agent`, `api-plugin`, `mcp-bridge`, `dataverse-schema`, `code-app`, `virtual-table`, `agent-flow` |
-| **Opt-in via `task.flags = ["spec"]`** | `canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting`, `ai-builder` |
+| **Opt-in via `task.flags = ["spec"]`** | `canvas`, `powerfx`, `custom-page`, `model-driven`, `form`, `view`, `bpf`, `form-script`, `power-bi`, `dax`, `m-query`, `spfx`, `sp-page`, `list-formatting`, `ai-builder`, `power-pages` |
 | **Pula sempre** (mesma lista que pula test gate) | `architecture-decision`, `alm`, `pipeline`, `pp-pipeline`, `solution`, `tracker-import`, `tracker-sync`, `tracker-provision`, `card-update`, `test-verification`, `qa-gate`, `coverage-audit`, `process-mining` |
 
 State file: `[x] P9 ARTIFACTS_GEN · <ts> · plans/<slug>.md, docs/architecture.md, K ADRs, N cards no tracker, M specs`
@@ -434,6 +434,7 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 | task.type pattern | Agent |
 |-------------------|-------|
 | `canvas`, `powerfx`, `custom-page`, `code-app`, `ai-builder` | power-apps-engineer |
+| `power-pages`, `liquid`, `web-template`, `web-role`, `table-permission`, `portal` | power-pages-engineer |
 | `model-driven`, `form`, `view`, `bpf`, `ribbon`, `sitemap`, `form-script` | power-apps-engineer |
 | `dataverse-schema`, `plugin-cs`, `cwa`, `custom-api`, `virtual-table` | dataverse-plugin-engineer |
 | `pcf` | pcf-engineer |
@@ -536,7 +537,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
 2.5. **Constitution injection (opt-in, opcional)** — `Test-Path ./CONSTITUTION.md`. Se existir: leia o arquivo, extraia as seções `## Hard Rules` (cap em **top 8 itens — numerados ou bullets, conforme o schema do projeto**) + `## Identity Duality`, e **prepend** ao prompt do executor um bloco `**Constitution rules (must respect):**` seguido das regras + identity duality, separado do prompt original por `---`. Log na Auditoria: `<ISO 8601> · constitution injected · target=<agent> · rules_count=<N>`. Se o arquivo não existir, skip silenciosamente — comportamento idêntico ao anterior, sem regressão. Detalhes do pattern em `pp-constitution-patterns` skill. **NÃO** crie/edite `./CONSTITUTION.md` aqui — ele é gerado em P9 (ou via `/pp-constitution-init`) e versionado pelo time.
 3. Antes de invocar o executor, transicione o card no tracker para `Active/In Progress` via `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=in_progress, comment='Iniciado por <agent>'.")`. Idem TodoWrite.
 4. Wait for executor completion. Antes de marcar `done`, **rode o test gate** (Step 5). Não marque `done` sem aprovação do gate.
-5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
+5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow, power-pages}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
 
    **Default = test-after**: você invoca `pp-test-engineer` DEPOIS do executor (workflow padrão).
 
