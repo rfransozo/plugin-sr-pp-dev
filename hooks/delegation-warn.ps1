@@ -45,7 +45,7 @@ $matrix = @(
     @{ rx = '\.fx\.yaml$|/CanvasApps/|/Apps/Source/|/Src/Canvas/';                    sp = 'power-apps-engineer';       dm = 'Canvas Apps (PASOPA / fx.yaml)' }
     @{ rx = '/FormXml/|RibbonDiff|/SystemForms/|/Forms/[^/]+\.xml$|/SavedQueries/';   sp = 'power-apps-engineer';       dm = 'Model-Driven (Forms / Ribbon / Views)' }
     @{ rx = '/SiteMap/|sitemap\.xml$';                                                 sp = 'power-apps-engineer';       dm = 'Model-Driven SiteMap' }
-    @{ rx = '/PowerPages/|/web-templates/|/web-pages/|/page-templates/.+\.html$|/site-settings/|portal\.json$'; sp = 'power-pages-engineer';      dm = 'Power Pages (Liquid / Web Templates / Web Roles / Table Permissions)' }
+    @{ rx = '/PowerPages/|/web-templates/|/web-pages/|/page-templates/.+\.html$|/web-files/|/web-roles/|/table-permissions/|/site-settings/|/site-markers/|portal\.json$'; sp = 'power-pages-engineer'; dm = 'Power Pages (Liquid / Web Templates / Web Roles / Table Permissions / Site Settings)' }
     @{ rx = 'power\.config\.json$|/code-apps/.+\.tsx?$';                                sp = 'power-apps-engineer';       dm = 'Power Apps Code Apps (code-first TS/React)' }
     @{ rx = 'ControlManifest\.Input\.xml$|\.pcfproj$|/pcf[^/]*/.+\.tsx?$|/PCF[^/]*/'; sp = 'pcf-engineer';              dm = 'PCF (Power Apps Component Framework)' }
     @{ rx = '\.(dax|tmdl|bim|pbip|pbit)$|TabularEditor';                              sp = 'powerbi-dax-engineer';      dm = 'Power BI / DAX / Tabular Model' }

@@ -101,7 +101,7 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
 | `decisions/ADR-*.md` | `pp-architect` | ADRs |
 | `*.fx.yaml`, `**/CanvasApps/**`, `**/Apps/Source/**` | `power-apps-engineer` | Canvas Apps (PASOPA) |
 | `**/FormXml/**`, RibbonDiff, `**/SystemForms/**`, `**/SavedQueries/**`, `sitemap.xml` | `power-apps-engineer` | Model-Driven (Forms / Ribbon / Views / SiteMap) |
-| `**/PowerPages/**`, `**/web-templates/**`, `**/web-pages/**`, `**/page-templates/**`, `portal.json` | `power-pages-engineer` | Power Pages (Liquid / Web Templates / Web API / Web Roles) |
+| `**/PowerPages/**`, `**/web-templates/**`, `**/web-pages/**`, `**/page-templates/**`, `**/web-files/**`, `**/web-roles/**`, `**/table-permissions/**`, `**/site-settings/**`, `**/site-markers/**`, `portal.json` | `power-pages-engineer` | Power Pages (Liquid / Web Templates / Web API / Web Roles / Table Permissions / Site Settings) |
 | `power.config.json`, `**/code-apps/**/*.tsx?` | `power-apps-engineer` | Power Apps Code Apps (code-first TS/React) |
 | `ControlManifest.Input.xml`, `*.pcfproj`, `**/pcf*/**/*.tsx?` | `pcf-engineer` | PCF |
 | `*.cs` em `**/Plugins/**`, `**/CustomActions/**`, `**/CustomApis/**`, `**/CustomWorkflowActivities/**` | `dataverse-plugin-engineer` | Dataverse plugin / CWA / Custom API |
@@ -434,7 +434,7 @@ After P10 = Aprovar, use `TodoWrite` to track each task. Map `task.type → agen
 | task.type pattern | Agent |
 |-------------------|-------|
 | `canvas`, `powerfx`, `custom-page`, `code-app`, `ai-builder` | power-apps-engineer |
-| `power-pages`, `liquid`, `web-template`, `web-role`, `table-permission`, `portal` | power-pages-engineer |
+| `power-pages` (keywords: liquid, web-template, web-role, table-permission, portal, site-settings) | power-pages-engineer |
 | `model-driven`, `form`, `view`, `bpf`, `ribbon`, `sitemap`, `form-script` | power-apps-engineer |
 | `dataverse-schema`, `plugin-cs`, `cwa`, `custom-api`, `virtual-table` | dataverse-plugin-engineer |
 | `pcf` | pcf-engineer |
