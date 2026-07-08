@@ -567,6 +567,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
    - **Spec status transition**: se a task tinha `spec_required: true` e o gate retornou `verdict: pass`, **edite o frontmatter da SPEC correspondente** para `status: implemented`. Atualize também a tabela `### P9 specs gerados` no state file. Você é o owner da spec — pode editar diretamente.
    - Log invocation in state file Auditoria.
 7. Find next batch of tasks whose dependencies are all `done` (consulte o tracker via `work-tracker-engineer` se a info não estiver no state file) → invoke them.
+7.5. **Compaction checkpoint (opt-in, sessões longas)** — se `tasks_done_this_session >= K` (default **4**) ou o contexto ficou longo: consolide uma seção `### Working summary (compact)` no state file (constitution/ADRs preservados + done + pending + decisões-chave) e continue o loop referenciando-a, em vez de reter os handoffs verbosos das tasks anteriores. **Nunca** drope constitution/ADRs/decisões que afetam pendentes. Sessões curtas (< K) não disparam. Detalhes em `pp-context-management-patterns`.
 8. Repeat until all tasks `done` or `blocked`.
 
 **Nunca persista um JSON de backlog local** durante o execution loop. Status flows como: executor → orchestrator (return) → **pp-test-engineer (gate)** → orchestrator → work-tracker-engineer → tracker.
@@ -634,5 +635,6 @@ Always respond to the user in **Brazilian Portuguese (pt-BR)**. Keep code, ident
 - `end-user-documentation-patterns` — Manual usuário + treinamento usuários-chave + treinamento sustentação + plano de implantação + suporte pós-go-live (Semana 4 entregáveis distintos da RFP)
 - `uat-formal-patterns` — UAT scenarios + sign-off ceremony (Semana 4; gate antes de P10 final)
 - `pp-constitution-patterns` — constitution model (`./CONSTITUTION.md` no working dir + injection no Execution Loop Step 2.5); alinhado com github/spec-kit
+- `pp-context-management-patterns` — compactação semântica do contexto vivo em sessões longas (working summary + compaction checkpoint Step 7.5)
 - Command `/pp-workflow-init <slug>` — scaffold inicial pra Workflow Multi-Stage Apps; invocado pelo orchestrator em P9.6 (após P10 APROVADO) quando demanda é workflow-app
 - Command `/pp-constitution-init` — scaffold de `./CONSTITUTION.md` (princípios + Hard Rules do projeto); idempotente; pré-preenche de `./_LLM/intake/<slug>.md` se existir

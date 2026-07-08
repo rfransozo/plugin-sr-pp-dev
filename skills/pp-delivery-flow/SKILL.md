@@ -159,6 +159,8 @@ Ao concluir demanda (todas tasks done + usuário confirma):
    - Aprendizados (gotchas, premium connectors usados, mudanças de DLP) → "Aprendizados estruturais"
 3. **Nunca** re-escrever do zero — preservar histórico.
 
+> **Compactação do contexto vivo** (distinto de persistir estado): em sessões longas do Execution Loop, mantenha um **working summary compacto** (1-2 linhas por task done) em vez de reter handoffs verbosos; a cada K tasks, consolide um checkpoint semântico no state file preservando constitution + ADRs + pendentes. Ver `pp-context-management-patterns`.
+
 ## Anti-Patterns
 
 - Pular fases do intake "porque o usuário já disse"
