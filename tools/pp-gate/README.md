@@ -27,7 +27,9 @@ O workflow `.github/workflows/pp-gate.yml` roda:
 | frontmatter `name` casa com pasta/arquivo | LOW | check 10 |
 | spec frontmatter sanity (se `_LLM/specs/` presente) | MEDIUM | check 9 |
 | shellcheck (.sh/.bash) | CRITICAL | check 1 |
-| PSScriptAnalyzer (.ps1) | HIGH | check 2 |
+| PSScriptAnalyzer (.ps1) — `Warning,Error`, exceto `PSAvoidUsingWriteHost`¹ | HIGH | check 2 |
+
+¹ `PSAvoidUsingWriteHost` excluído: os scripts do plugin (dev-install/uninstall, hooks) são CLI/console — `Write-Host -ForegroundColor` é a saída idiomática; trocar degradaria a UX. Demais regras Warning+Error valem (ex.: `PSAvoidUsingEmptyCatchBlock`).
 
 `--strict` (CI) falha em qualquer finding; sem flag, só CRITICAL/HIGH bloqueiam.
 

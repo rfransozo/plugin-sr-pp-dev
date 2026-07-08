@@ -32,8 +32,9 @@ grep -nE '\[\s+-f\s+\*' <files>        # glob em [ -f ]
 
 ```powershell
 foreach ($f in Get-ChildItem -Recurse -Filter "*.ps1") {
-    # Lint
-    Invoke-ScriptAnalyzer -Path $f.FullName -Severity Warning,Error
+    # Lint (PSAvoidUsingWriteHost excluído — scripts CLI/hook usam Write-Host -ForegroundColor
+    # como saída idiomática; ver .github/workflows/pp-gate.yml). Demais Warning+Error valem.
+    Invoke-ScriptAnalyzer -Path $f.FullName -Severity Warning,Error -ExcludeRule PSAvoidUsingWriteHost
 
     # BOM check (PS 5.1 precisa de UTF-8 BOM para acentos)
     # Length check antes de indexar — arquivos vazios ou <3 bytes não têm BOM

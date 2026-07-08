@@ -42,13 +42,18 @@ jobs:
         shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -SkipPublisherCheck
+          # PSAvoidUsingWriteHost excluído: os scripts do plugin (dev-install/uninstall,
+          # hooks) são CLI/console — Write-Host com -ForegroundColor é a saída idiomática;
+          # trocar por Write-Output/Write-Information degradaria a UX. Demais regras
+          # Warning+Error valem (ex.: PSAvoidUsingEmptyCatchBlock).
+          $exclude = @('PSAvoidUsingWriteHost')
           $ps1 = Get-ChildItem -Recurse -Filter *.ps1 |
             Where-Object { $_.FullName -notmatch 'node_modules|copilot-bundle' }
-          if (-not $ps1) { Write-Host 'Nenhum .ps1 — skip.'; exit 0 }
+          if (-not $ps1) { Write-Output 'Nenhum .ps1 — skip.'; exit 0 }
           $fail = $false
           foreach ($f in $ps1) {
-            $r = Invoke-ScriptAnalyzer -Path $f.FullName -Severity Warning, Error
-            if ($r) { Write-Host "== $($f.Name) =="; $r | Format-Table -AutoSize; $fail = $true }
+            $r = Invoke-ScriptAnalyzer -Path $f.FullName -Severity Warning, Error -ExcludeRule $exclude
+            if ($r) { Write-Output "== $($f.Name) =="; $r | Format-Table -AutoSize; $fail = $true }
           }
           if ($fail) { Write-Error 'PSScriptAnalyzer encontrou warnings/errors.'; exit 1 }
-          Write-Host 'PSScriptAnalyzer OK.'
+          Write-Output 'PSScriptAnalyzer OK.'
