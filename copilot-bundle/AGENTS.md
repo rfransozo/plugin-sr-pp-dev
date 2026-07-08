@@ -1,0 +1,47 @@
+# Copilot instructions — Power Platform delivery (pt-BR)
+
+> Gerado por `tools/build-copilot` a partir da fonte do plugin **sr-pp-dev** (harness Claude Code). NÃO editar à mão — edite a fonte e rode o generator.
+>
+> **Este é o harness VS Code Copilot**: você tem o conhecimento (skills), os specialists (personas) e um gate de merge no CI. O **motor orquestrado completo** (intake 12-fases, delegação sequenciada, ledger auditável) vive no harness Claude Code.
+
+## Convenções
+- Comunicação com o usuário em **português brasileiro (pt-BR)**; código, identifiers, Power Fx keywords e nomes de API Microsoft em canonical English.
+- Stack: Power Platform + Azure + M365 (Microsoft-first).
+- Antes de gerar código server-side (plugin C#, Custom API, PCF, Code App, etc.), **liste premissas críticas** (schema/tabelas, versões de SDK, contratos de API, ambiente/DLP) e sinalize incertezas antes do happy path (gatekeeper).
+
+## Hard Rules
+1. **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./_LLM/intake/<slug>.md` é OK (resumability), não é backlog paralelo.
+2. **Identity duality (tracker user vs tenant user)**: o plugin reconhece que **quem está logado no tracker** (ADO/Jira/etc) pode **não ser** o mesmo que **executa actions no tenant do cliente** (Power Platform / Azure / M365). Pode ser SP, Application User, ou conta delegada. `client.md` declara `same_as_tracker: true|false`. Comments no tracker em 1ª pessoa do **operador** (tracker user); citam delegação cross-identity ("via SP X") só quando relevante para auditoria.
+3. **Verbosidade no tracker é enxuta** — descrições de card em 1-2 frases (quê + por quê); comments em ~5-7 linhas máx (resumo + bullets essenciais; sem seções vazias). Detalhe técnico completo vai pros reports internos (`./_LLM/reports/<date>.md`), specs (`./_LLM/specs/SPEC-*.md`) e PR description, **não pro card**. Templates canônicos em `skills/work-tracker-sync-flow/SKILL.md`. Hard rule do `work-tracker-engineer` é reescrever em shape enxuto se receber prompt verboso.
+4. **`work-tracker-engineer` é o único agent que toca tracker** — outros agents nunca chamam `az boards`, `mcp__ado__wit_*`, `gh project` etc. Hard rule.
+
+## Índice de specialists (22)
+Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-carregadas por relevância; 76 skills disponíveis):
+
+| Specialist | Domínio |
+|------------|---------|
+| `azure-ai-engineer` | Senior Azure AI engineer |
+| `azure-integration-engineer` | Azure native integration engineer |
+| `azure-logic-apps-expert` | Senior Azure Logic Apps engineer especializado em Workflow Definition Language (WDL), integration patterns enterprise (Mediator, B2B EDI, content-based… |
+| `browser-ops-engineer` | Fallback worker for UI-only tasks or restrictive tenants where CLI is blocked |
+| `copilot-engineer` | Copilot Studio + M365 Copilot extensibility engineer |
+| `dataverse-plugin-engineer` | Senior Dataverse server-side engineer |
+| `fabric-engineer` | Microsoft Fabric engineer covering Lakehouse, Notebooks (PySpark/T-SQL/SparkR), Data Pipelines, Dataflows Gen2, Real-Time Intelligence (KQL), Data… |
+| `learn-watcher` | Continuous improvement worker |
+| `m365-integration-engineer` | M365 integration engineer covering Microsoft Graph API, Teams Toolkit (manifest, message extensions, bots, embedded apps), Office Add-ins, Adaptive Cards |
+| `pcf-engineer` | Senior PCF (Power Apps Component Framework) engineer |
+| `power-apps-engineer` | Senior Power Apps engineer covering Canvas Apps + Model-Driven Apps + Custom Pages + Code Apps + AI Builder |
+| `power-automate-engineer` | Power Automate Cloud + Desktop flows engineer |
+| `power-pages-engineer` | Senior Power Pages engineer |
+| `powerbi-dax-engineer` | Power BI engineer covering DAX, Power Query M, modelagem semântica, RLS/OLS, governance |
+| `pp-alm-engineer` | Power Platform ALM engineer |
+| `pp-architect` | Senior Power Platform + Azure architect |
+| `pp-orchestrator` | ENTRY POINT for all Power Platform demands |
+| `pp-pr-preflight` | LLM-driven pre-PR reviewer |
+| `pp-security-reviewer` | Cross-cutting security reviewer especialista em Power Platform + Azure + M365 |
+| `pp-test-engineer` | Senior QA / test engineer |
+| `sharepoint-engineer` | Senior SharePoint Online engineer covering Lists/Libraries, Modern Pages, Hub Sites, SPFx (web parts/extensions/library components), PnP (PowerShell +… |
+| `work-tracker-engineer` | Work tracker integration engineer for Azure DevOps, Microsoft Planner, Jira (Cloud + Server), GitHub Projects v2 |
+
+## Enforcement
+Disciplinas machine-checkable (test coverage, BOM em PS1, seções de ADR, proibição de `./backlog/*.json`) são **required status checks** no PR (`pp-gate`). Um check vermelho bloqueia o merge.

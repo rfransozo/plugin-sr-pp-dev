@@ -1,0 +1,41 @@
+name: dual-harness-check
+
+# Garante que o bundle Copilot (copilot-bundle/) está em sync com a fonte
+# (agents/skills/commands/.mcp.json/CLAUDE.md). Uma PR que muda a fonte sem
+# regenerar o bundle → check vermelho. Sync mecânico, não por disciplina.
+# Ver CLAUDE.md § "Dual-harness discipline" + tools/build-copilot/COPILOT-FACTS.md.
+
+on:
+  pull_request:
+    paths:
+      - "agents/**"
+      - "skills/**"
+      - "commands/**"
+      - ".mcp.json"
+      - "CLAUDE.md"
+      - "tools/build-copilot/**"
+      - "copilot-bundle/**"
+      - ".github/workflows/dual-harness-check.yml"
+  push:
+    branches:
+      - main
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verificar sync fonte ↔ copilot-bundle/
+        run: node tools/build-copilot/index.cjs check
+
+      - name: Dica em caso de falha
+        if: failure()
+        run: |
+          echo "::error::copilot-bundle/ está fora de sync com a fonte."
+          echo "Rode 'node tools/build-copilot/index.cjs build' e commite copilot-bundle/ no mesmo PR."
+          echo "Ver CLAUDE.md § Dual-harness discipline."

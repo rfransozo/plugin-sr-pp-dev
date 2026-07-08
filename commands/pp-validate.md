@@ -179,6 +179,19 @@ for d in skills/*/; do
 done
 ```
 
+### 11. Dual-harness sync (CRITICAL)
+
+O bundle Copilot (`copilot-bundle/`) é **derivado** da fonte por `tools/build-copilot/index.cjs`. Uma PR que muda `agents/skills/commands/.mcp.json/CLAUDE.md` **sem** regenerar o bundle deixa os dois harnesses fora de sync — o `check` pega isso mecanicamente:
+
+```bash
+# Falha (exit 1) se copilot-bundle/ != o que o generator produziria da fonte atual.
+node tools/build-copilot/index.cjs check
+# "dual-harness OK" (exit 0)  → bundle em sync
+# "dual-harness OUT OF SYNC"  → rode `node tools/build-copilot/index.cjs build` e commite copilot-bundle/
+```
+
+Mesmo check roda no CI do repo (`.github/workflows/dual-harness-check.yml`, required status check). Severidade CRITICAL — bundle stale = a edição não chegou no harness VS Code (viola a Dual-harness discipline do `CLAUDE.md`).
+
 ## Output
 
 ### Markdown (default)
