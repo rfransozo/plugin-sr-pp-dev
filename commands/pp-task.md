@@ -72,11 +72,12 @@ Se `pp-orchestrator` está rodando (sessão de demanda em andamento), reutilizar
 ### Step 6 — Transition + Execute
 
 1. `work-tracker-engineer` SYNC mode: card `state=Active/In Progress`, comment "Iniciado por <agent>"
-2. Invoke executor com prompt incluindo:
+2. **Constitution injection (opt-in)** — `Test-Path ./CONSTITUTION.md`. Se existir, prepend ao prompt do executor um bloco `**Constitution rules (must respect):**` com `## Hard Rules` (top 8 itens) + `## Identity Duality`, separado do resto por `---`. Skip silencioso se ausente. Mesmo mecanismo do `pp-orchestrator` Execution Loop Step 2.5 — ver skill `pp-constitution-patterns`.
+3. Invoke executor com prompt incluindo:
    - `task.externalId`, `task.type`, `task.title`, `task.description`, `task.acceptanceCriteria`
    - Contexto cliente (resumo)
    - Handoff comments anteriores se houver
-3. Wait for executor return (handoff notes structured)
+4. Wait for executor return (handoff notes structured)
 
 ### Step 7 — Test Gate (opt-out via `--no-test-gate`)
 

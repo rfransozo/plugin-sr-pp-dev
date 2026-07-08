@@ -92,9 +92,10 @@ Aplica TopologicalSort respeitando `dependencies` declaradas (Predecessor links 
 A partir da escolha do usuário, segue o Execution Loop do `pp-orchestrator` (mesmo fluxo do `/pp-intake` pós-P10):
 
 1. `work-tracker-engineer` SYNC: state → in_progress, comment "Retomado em <ts>"
-2. Invoke executor com handoff anterior + acceptance criteria + contexto
-3. Test gate (`pp-test-engineer`)
-4. Mark done + sync card
+2. **Constitution injection** (Execution Loop Step 2.5): se `./CONSTITUTION.md` existe, prepend `## Hard Rules` (top 8) + `## Identity Duality` no prompt do executor (skip silencioso se ausente)
+3. Invoke executor com handoff anterior + acceptance criteria + contexto
+4. Test gate (`pp-test-engineer`)
+5. Mark done + sync card
 
 Loop por `--max-tasks N` (default: 3 — evita rodar 20 tasks numa session sem checkpoint do usuário).
 

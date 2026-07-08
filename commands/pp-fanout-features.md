@@ -75,6 +75,8 @@ Task(subagent="<chosen-engineer-2>", prompt="... feature 2 ...")
 Task(subagent="<chosen-engineer-3>", prompt="... feature 3 ...")
 ```
 
+**Constitution injection (opt-in)** — antes de spawnar os fanout agents, `Test-Path ./CONSTITUTION.md`. Se existir, prepend a cada prompt de fanout um bloco `**Constitution rules (must respect):**` com `## Hard Rules` (top 8) + `## Identity Duality`, separado por `---`. Mesmo mecanismo do Execution Loop Step 2.5 (ver `pp-constitution-patterns`). Skip silencioso se ausente.
+
 **Subagent selection** (passo 1 do fanout, antes de spawnar): para cada feature derive o engineer apropriado pela mesma matriz do `/pp-review`:
 
 | Feature pattern | Subagent |

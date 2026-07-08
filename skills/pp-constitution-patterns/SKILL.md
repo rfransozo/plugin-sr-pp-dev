@@ -64,7 +64,7 @@ Markdown puro (sem YAML frontmatter — é doc humano para o time). 5 seções f
 
 ## Constitution-as-gate (injection pattern)
 
-O `pp-orchestrator`, no **Execution Loop Step 2.5** (antes de invocar o executor via `Task`):
+Aplica em **todo ponto que delega a um executor** — Execution Loop **Step 2.5** (`pp-orchestrator`), `/pp-task` Step 6, `/pp-resume-demand` Step 6 e `/pp-fanout-features` (prompts de worktree). Em qualquer um deles, antes de invocar o executor via `Task`:
 
 1. `Test-Path ./CONSTITUTION.md` — se ausente, skip silencioso (zero overhead; é opt-in).
 2. Lê o arquivo. Extrai as seções `## Hard Rules` (**top 8 itens — numerados ou bullets, conforme o schema do projeto**) + `## Identity Duality`.
