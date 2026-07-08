@@ -72,17 +72,19 @@ Se `pp-orchestrator` está rodando (sessão de demanda em andamento), reutilizar
 ### Step 6 — Transition + Execute
 
 1. `work-tracker-engineer` SYNC mode: card `state=Active/In Progress`, comment "Iniciado por <agent>"
-2. Invoke executor com prompt incluindo:
+2. **Constitution injection (opt-in)** — `Test-Path ./CONSTITUTION.md`. Se existir, prepend ao prompt do executor um bloco `**Constitution rules (must respect):**` com `## Hard Rules` (top 8 itens) + `## Identity Duality`, separado do resto por `---`. Skip silencioso se ausente. Mesmo mecanismo do `pp-orchestrator` Execution Loop Step 2.5 — ver skill `pp-constitution-patterns`.
+3. Invoke executor com prompt incluindo:
    - `task.externalId`, `task.type`, `task.title`, `task.description`, `task.acceptanceCriteria`
    - Contexto cliente (resumo)
    - Handoff comments anteriores se houver
-3. Wait for executor return (handoff notes structured)
+   - **Gatekeeper directive** (se `task.type` é code-heavy — mesma lista do Step 7): "antes de gerar código, liste premissas críticas, sinalize incertezas, PARE e reporte no return se uma premissa bloqueante for incerta, e considere erro/edge antes do happy path" (ver `pp-delivery-flow` → Gatekeeper)
+4. Wait for executor return (handoff notes structured)
 
 ### Step 7 — Test Gate (opt-out via `--no-test-gate`)
 
 Mesmo gate do `pp-orchestrator` Execution Loop:
 
-- Para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app}`: invoca `pp-test-engineer` (test-after default)
+- Para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow, power-pages}` (source-of-truth: `pp-orchestrator` Execution Loop Step 5): invoca `pp-test-engineer` (test-after default)
 - Verdict `pass` → mark done; `warning` → AskUserQuestion; `fail`/`blocked` → não mark done, post comment de bloqueio
 
 Use `--no-test-gate` quando:
