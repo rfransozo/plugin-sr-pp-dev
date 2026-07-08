@@ -84,7 +84,7 @@ Se `pp-orchestrator` está rodando (sessão de demanda em andamento), reutilizar
 
 Mesmo gate do `pp-orchestrator` Execution Loop:
 
-- Para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app}`: invoca `pp-test-engineer` (test-after default)
+- Para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow, power-pages}` (source-of-truth: `pp-orchestrator` Execution Loop Step 5): invoca `pp-test-engineer` (test-after default)
 - Verdict `pass` → mark done; `warning` → AskUserQuestion; `fail`/`blocked` → não mark done, post comment de bloqueio
 
 Use `--no-test-gate` quando:

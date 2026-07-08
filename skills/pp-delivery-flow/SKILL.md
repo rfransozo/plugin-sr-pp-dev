@@ -92,7 +92,7 @@ Verbosidade e formato dos 5 templates canônicos (Handoff, Test report, Status u
 
 O executor delegado é um subagent isolado: recebe só o prompt empacotado, não viu o refino que você fez com o orquestrador. Sem contrapeso, ele tende ao "otimismo tóxico" — gera o happy path e o test gate pega os furos *depois* (custa um ciclo). O **gatekeeper** move parte dessa checagem pra *antes*.
 
-**Quando aplica**: task.types **code-heavy** (mesma lista do test gate). Tasks de config/doc pulam.
+**Quando aplica**: `task.type` **code-heavy** (mesma lista do test gate — source-of-truth: `pp-orchestrator` Execution Loop Step 5). Tasks de config/doc pulam.
 
 **O que o orquestrador injeta no prompt do executor** (junto do bloco de constitution):
 
@@ -104,7 +104,7 @@ O executor delegado é um subagent isolado: recebe só o prompt empacotado, não
 
 ## Test gate antes de marcar done
 
-Após cada executor terminar uma task de implementação (`task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, azure-func, logic-app}`), o `pp-orchestrator` invoca **automaticamente** o `pp-test-engineer` antes de marcar a task `done`. O test-engineer:
+Após cada executor terminar uma task de implementação (`task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow, power-pages}` — source-of-truth: `pp-orchestrator` Execution Loop Step 5), o `pp-orchestrator` invoca **automaticamente** o `pp-test-engineer` antes de marcar a task `done`. O test-engineer:
 
 1. Lê os artefatos produzidos (paths do handoff)
 2. Identifica gaps de cobertura (happy / edge / exception / image-based delta)
