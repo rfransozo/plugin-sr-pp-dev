@@ -16,6 +16,31 @@ O `pp-orchestrator` é a porta de entrada: conduz uma entrevista estruturada de 
 
 ---
 
+## Dual-harness — Claude Code **e** VS Code Copilot
+
+O plugin roda em **dois harnesses a partir de uma única fonte**:
+
+| Harness | O que é | Superfície |
+|---------|---------|------------|
+| **Claude Code** (fonte de verdade) | O **motor orquestrado completo** — `pp-orchestrator` com intake 12-fases + P10 gate + test gate + ledger `_LLM/` + Delegation Discipline. | `agents/`, `skills/`, `commands/`, `.mcp.json`, `CLAUDE.md` |
+| **VS Code Copilot** (alvo derivado) | Um **knowledge-pack + CI gate** — 76 skills + MCP servers + instructions com as Hard Rules e o índice das personas. | `copilot-bundle/` (gerado) |
+
+> **Nota honesta**: o alvo VS Code Copilot é **knowledge-pack + CI gate**, **não** o motor orquestrado. As garantias duras (P10 gate inline, verdict bloqueando progressão, ledger `_LLM/`, constitution/gatekeeper per-invocation) vivem **só no harness Claude Code**. No VS Code o conhecimento e os MCP conectam, e o enforcement machine-checkable vai pro **CI (required status checks)**. Quem quer o motor completo usa o Claude Code; quem está no VS Code ganha o conhecimento + gate. É **aditivo**, não uma pivotagem.
+
+**Single-source**: `copilot-bundle/**` é **derivado** de `agents/skills/commands/.mcp.json/CLAUDE.md` pelo generator `tools/build-copilot/index.cjs` — **nunca editar à mão**. Toda edição na fonte roda `node tools/build-copilot/index.cjs build` no mesmo PR; o CI (`dual-harness-check.yml`) recusa PRs onde o bundle está fora de sync. Detalhes em [`tools/build-copilot/README.md`](tools/build-copilot/README.md).
+
+**Usar no VS Code** (uma vez pronto o bundle):
+
+```bash
+# Modo A — por-repo: copia .github/** + .vscode/mcp.json + AGENTS.md pro repo alvo
+node tools/build-copilot/index.cjs install --repo /caminho/do/repo
+
+# Modo B — perfil (cross-repo): instala as skills no perfil VS Code (vale em todos os repos)
+node tools/build-copilot/index.cjs install --profile
+```
+
+---
+
 ## Agentes incluídos (22)
 
 | Agente | Modelo | Função |
