@@ -1,0 +1,54 @@
+name: pp-gate
+
+# Required status check do PRÓPRIO repo do plugin: roda os checks machine-checkable
+# do /pp-validate (refs, JSON, backlog-block, counts, PS1-BOM, MCP refs, frontmatter)
+# + shellcheck + PSScriptAnalyzer. Previne o ciclo "merge → Copilot review → fix-PR".
+# Ver commands/pp-validate.md (spec dos checks) + tools/pp-gate/validate.cjs (impl).
+#
+# NOTA: spec_coverage (verdict do pp-test-engineer) NÃO roda aqui — precisa de test
+# results + toolchain do projeto e as specs vivem em _LLM/ (gitignored). Esse gate
+# permanece inline no harness Claude Code (ver CLAUDE.md § Test Gate Conventions).
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validators machine-checkable (refs / JSON / backlog / counts / BOM / MCP / frontmatter)
+        run: node tools/pp-gate/validate.cjs --strict
+
+  lint-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck (.sh / .bash)
+        run: |
+          files=$(find . -path ./node_modules -prune -o \( -name '*.sh' -o -name '*.bash' \) -print)
+          if [ -z "$files" ]; then echo "Nenhum .sh/.bash — skip."; exit 0; fi
+          sudo apt-get update && sudo apt-get install -y shellcheck
+          echo "$files" | xargs shellcheck --color=always
+
+      - name: PSScriptAnalyzer (.ps1)
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -SkipPublisherCheck
+          $ps1 = Get-ChildItem -Recurse -Filter *.ps1 |
+            Where-Object { $_.FullName -notmatch 'node_modules|copilot-bundle' }
+          if (-not $ps1) { Write-Host 'Nenhum .ps1 — skip.'; exit 0 }
+          $fail = $false
+          foreach ($f in $ps1) {
+            $r = Invoke-ScriptAnalyzer -Path $f.FullName -Severity Warning, Error
+            if ($r) { Write-Host "== $($f.Name) =="; $r | Format-Table -AutoSize; $fail = $true }
+          }
+          if ($fail) { Write-Error 'PSScriptAnalyzer encontrou warnings/errors.'; exit 1 }
+          Write-Host 'PSScriptAnalyzer OK.'

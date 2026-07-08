@@ -75,8 +75,8 @@ jq -r '.mcpServers | keys[]' .mcp.json
 # OU estar explicitamente documentado como "host-injected pre-req" (caso GitHub MCP).
 grep -rEnh 'mcp__[a-z_-]+__[a-z_]+' agents/ commands/ skills/ | \
   sed -E 's/.*mcp__([a-z_-]+)__.*/\1/' | sort -u
-# Servers OK: ado, microsoft-learn, playwright, azure,
-#             github (host pre-req documentado)
+# Servers OK: ado, microsoft-learn, playwright, azure (bundled),
+#             github + computer-use (host-injected documentados)
 # Servers desconhecidos = potencial bug; flag.
 ```
 

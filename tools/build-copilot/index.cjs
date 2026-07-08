@@ -195,7 +195,7 @@ Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-car
 ${personaRows.join('\n')}
 
 ## Enforcement
-O check ativo hoje é **\`dual-harness-check\`** (required status check): garante que este bundle está em sync com a fonte Claude Code. Disciplinas machine-checkable adicionais (test coverage, BOM em PS1, seções de ADR, proibição de \`./backlog/*.json\`) chegam como o gate **\`pp-gate\`** (planejado, M2). Um check vermelho bloqueia o merge.
+Neste harness (VS Code Copilot) as disciplinas acima são **guidance** — não há gate inline. O enforcement machine-checkable (refs, JSON, PS1-BOM, anti-\`backlog/*.json\`, counts, shellcheck/PSScriptAnalyzer) roda como **required status check** no repositório-fonte do plugin (\`pp-gate\` + \`dual-harness-check\`). O gate **duro de qualidade** do seu projeto de entrega (test coverage, \`spec_coverage\`) permanece inline no harness **Claude Code** via \`pp-test-engineer\` — não porta pro VS Code.
 `;
   writeFile(path.join(outRoot, '.github', 'copilot-instructions.md'), md);
   // AGENTS.md = mesmo conteúdo (VS Code lê por default chat.useAgentsMdFile)
