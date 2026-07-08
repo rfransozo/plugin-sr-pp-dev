@@ -195,7 +195,7 @@ Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-car
 ${personaRows.join('\n')}
 
 ## Enforcement
-Disciplinas machine-checkable (test coverage, BOM em PS1, seções de ADR, proibição de \`./backlog/*.json\`) são **required status checks** no PR (\`pp-gate\`). Um check vermelho bloqueia o merge.
+O check ativo hoje é **\`dual-harness-check\`** (required status check): garante que este bundle está em sync com a fonte Claude Code. Disciplinas machine-checkable adicionais (test coverage, BOM em PS1, seções de ADR, proibição de \`./backlog/*.json\`) chegam como o gate **\`pp-gate\`** (planejado, M2). Um check vermelho bloqueia o merge.
 `;
   writeFile(path.join(outRoot, '.github', 'copilot-instructions.md'), md);
   // AGENTS.md = mesmo conteúdo (VS Code lê por default chat.useAgentsMdFile)
@@ -249,18 +249,37 @@ function install(argv) {
   const repoIdx = argv.indexOf('--repo');
   const profIdx = argv.indexOf('--profile');
   if (!exists(OUT)) { console.error('copilot-bundle/ não existe — rode `build` primeiro.'); process.exit(1); }
-  const cp = (from, to) => { rmrf(to); fs.cpSync(from, to, { recursive: true }); };
+
+  // Copia um arquivo criando o diretório pai se faltar. NUNCA remove o pai —
+  // preserva o conteúdo não-gerado do repo alvo (workflows, issue templates, etc.).
+  const copyFile = (from, to) => { ensureDir(path.dirname(to)); fs.copyFileSync(from, to); };
+  // Espelha as skills geradas por-skill: rmrf só de cada <dest>/<name> (nosso namespace),
+  // deixando skills não-relacionadas no destino intactas.
+  const mirrorSkills = (fromDir, toDir) => {
+    ensureDir(toDir);
+    for (const name of fs.readdirSync(fromDir)) {
+      const dst = path.join(toDir, name);
+      rmrf(dst);
+      fs.cpSync(path.join(fromDir, name), dst, { recursive: true });
+    }
+    return fs.readdirSync(fromDir).length;
+  };
+
   if (repoIdx !== -1) {
     const target = path.resolve(argv[repoIdx + 1] || '.');
-    cp(path.join(OUT, '.github'), path.join(target, '.github'));
-    if (exists(path.join(OUT, '.vscode'))) fs.cpSync(path.join(OUT, '.vscode'), path.join(target, '.vscode'), { recursive: true });
-    if (exists(path.join(OUT, 'AGENTS.md'))) fs.copyFileSync(path.join(OUT, 'AGENTS.md'), path.join(target, 'AGENTS.md'));
-    console.log(`Instalado per-repo em ${target} (.github/ + .vscode/ + AGENTS.md).`);
+    // Só espelha os paths GERADOS — nunca rmrf .github/ ou .vscode/ inteiros
+    // (isso apagaria workflows/templates do repo alvo).
+    const n = mirrorSkills(path.join(OUT, '.github', 'skills'), path.join(target, '.github', 'skills'));
+    copyFile(path.join(OUT, '.github', 'copilot-instructions.md'), path.join(target, '.github', 'copilot-instructions.md'));
+    if (exists(path.join(OUT, '.vscode', 'mcp.json'))) copyFile(path.join(OUT, '.vscode', 'mcp.json'), path.join(target, '.vscode', 'mcp.json'));
+    if (exists(path.join(OUT, 'AGENTS.md'))) copyFile(path.join(OUT, 'AGENTS.md'), path.join(target, 'AGENTS.md'));
+    console.log(`Instalado per-repo em ${target}: ${n} skills + copilot-instructions.md + .vscode/mcp.json + AGENTS.md.`);
+    console.log('(.github/ e .vscode/ do repo alvo preservados — só os paths gerados foram tocados.)');
   } else if (profIdx !== -1) {
     const dir = argv[profIdx + 1] && !argv[profIdx + 1].startsWith('-')
       ? path.resolve(argv[profIdx + 1]) : path.join(os.homedir(), '.copilot', 'skills');
-    cp(path.join(OUT, '.github', 'skills'), dir);
-    console.log(`Skills instaladas no perfil: ${dir} (cross-repo).`);
+    const n = mirrorSkills(path.join(OUT, '.github', 'skills'), dir);
+    console.log(`${n} skills instaladas no perfil: ${dir} (cross-repo, espelhado por-skill — outras skills preservadas).`);
     console.log('Nota: prompts/agents user-profile e MCP global — ver COPILOT-FACTS §2.6.');
   } else {
     console.error('install requer --repo <path> ou --profile [dir].');

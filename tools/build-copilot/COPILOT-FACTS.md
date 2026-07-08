@@ -1,7 +1,8 @@
 # COPILOT-FACTS.md
 
 Authoritative, source-cited reference for the **build-copilot** code generator.
-This generator emits: `.github/skills/`, `.github/agents/`, `.github/prompts/`, `.vscode/mcp.json`, `.github/copilot-instructions.md`.
+This generator emits **today (M1)**: `.github/skills/`, `.vscode/mcp.json`, `.github/copilot-instructions.md` + `AGENTS.md`.
+**Target contract (M3, not yet emitted by `index.cjs`)**: `.github/agents/`, `.github/prompts/` — the facts below cover their format so the generator can adopt them without re-researching.
 
 **Rule for maintainers:** Do NOT invent facts. Every line below is either `CONFIRMED` (with a raw source URL that was actually fetched) or `UNCONFIRMED` (must be validated live in VS Code before the generator relies on it). Docs are the unversioned `main` branch of `microsoft/vscode-docs` and `github/docs` (rolling, not tagged) as of 2026-07.
 

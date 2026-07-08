@@ -44,4 +44,4 @@ Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-car
 | `work-tracker-engineer` | Work tracker integration engineer for Azure DevOps, Microsoft Planner, Jira (Cloud + Server), GitHub Projects v2 |
 
 ## Enforcement
-Disciplinas machine-checkable (test coverage, BOM em PS1, seções de ADR, proibição de `./backlog/*.json`) são **required status checks** no PR (`pp-gate`). Um check vermelho bloqueia o merge.
+O check ativo hoje é **`dual-harness-check`** (required status check): garante que este bundle está em sync com a fonte Claude Code. Disciplinas machine-checkable adicionais (test coverage, BOM em PS1, seções de ADR, proibição de `./backlog/*.json`) chegam como o gate **`pp-gate`** (planejado, M2). Um check vermelho bloqueia o merge.
