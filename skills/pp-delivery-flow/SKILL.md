@@ -88,6 +88,20 @@ Quando um executor termina, o resumo retornado é postado como **discussion comm
 
 Verbosidade e formato dos 5 templates canônicos (Handoff, Test report, Status update, Blocker, Close-out) vivem em `work-tracker-sync-flow` skill — consulte lá para a estrutura exata. Regra geral: **≤7 linhas por comment**, resumo + bullets essenciais; detalhe técnico completo vai pra `./_LLM/reports/<date>.md` e PR description, não pro card.
 
+## Gatekeeper — premissas explícitas antes de código
+
+O executor delegado é um subagent isolado: recebe só o prompt empacotado, não viu o refino que você fez com o orquestrador. Sem contrapeso, ele tende ao "otimismo tóxico" — gera o happy path e o test gate pega os furos *depois* (custa um ciclo). O **gatekeeper** move parte dessa checagem pra *antes*.
+
+**Quando aplica**: task.types **code-heavy** (mesma lista do test gate). Tasks de config/doc pulam.
+
+**O que o orquestrador injeta no prompt do executor** (junto do bloco de constitution):
+
+> Antes de gerar código/artefato: (1) liste as **premissas críticas** que assume (schema/tabelas, versões de SDK, contratos de API, ambiente/DLP); (2) sinalize qualquer premissa **incerta**; (3) se uma premissa incerta for **bloqueante ou cara de reverter**, PARE e reporte no seu return em vez de adivinhar; (4) considere o caminho de **erro/edge antes** do happy path.
+
+**Formato esperado no handoff do executor**: um bloco `**Premissas**` no início (assumidas + incertas). Se houver premissa incerta bloqueante, o executor **retorna sem gerar** e o orquestrador decide (surface ao usuário vs prosseguir).
+
+**Por quê**: é o lado "autor" do pipeline autor-revisor — o gatekeeper (autor declara premissas antes) + `pp-test-engineer` (revisor valida depois) fecham o ciclo sem loop extra. Injetado no prompt de delegação (Execution Loop Step 2.6 / `/pp-task` Step 6), não nos agent files.
+
 ## Test gate antes de marcar done
 
 Após cada executor terminar uma task de implementação (`task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, azure-func, logic-app}`), o `pp-orchestrator` invoca **automaticamente** o `pp-test-engineer` antes de marcar a task `done`. O test-engineer:

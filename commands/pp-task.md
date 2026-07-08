@@ -77,6 +77,7 @@ Se `pp-orchestrator` está rodando (sessão de demanda em andamento), reutilizar
    - `task.externalId`, `task.type`, `task.title`, `task.description`, `task.acceptanceCriteria`
    - Contexto cliente (resumo)
    - Handoff comments anteriores se houver
+   - **Gatekeeper directive** (se `task.type` é code-heavy — mesma lista do Step 7): "antes de gerar código, liste premissas críticas, sinalize incertezas, PARE e reporte no return se uma premissa bloqueante for incerta, e considere erro/edge antes do happy path" (ver `pp-delivery-flow` → Gatekeeper)
 4. Wait for executor return (handoff notes structured)
 
 ### Step 7 — Test Gate (opt-out via `--no-test-gate`)
