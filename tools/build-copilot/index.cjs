@@ -57,12 +57,15 @@ function parseFrontmatter(content) {
   return { fm, body: m[2] };
 }
 
-/** Escapa aspas duplas em string YAML entre aspas. */
+/** Escapa aspas duplas em string YAML entre aspas. Quota também quando começa com
+ * indicador YAML (`[`, `{`, `-`, `|`, `>`, `#`, `*`, `&`, `!`, `?`, `:`, `,`, `@`, `%`, `` ` ``, aspas)
+ * — senão `argument-hint: [--strict]` viraria uma flow sequence em vez de string. */
 function yamlStr(s) {
   if (s == null) return '""';
-  const needsQuote = /[:#"'\n]|^\s|\s$/.test(s);
-  if (!needsQuote) return s;
-  return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+  const str = String(s);
+  const needsQuote = /[:#"'\n]|^\s|\s$/.test(str) || /^[-?:,[\]{}#&*!|>%@`"']/.test(str);
+  if (!needsQuote) return str;
+  return '"' + str.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 }
 
 // ---------- 1. skills ----------
@@ -170,7 +173,7 @@ function buildPersonaIndex() {
   return rows;
 }
 
-function buildInstructions(outRoot, skillCount) {
+function buildInstructions(outRoot, skillCount, agentCount) {
   const hardRules = extractHardRules();
   const personaRows = buildPersonaIndex();
   const md = `# Copilot instructions — Power Platform delivery (pt-BR)
@@ -188,7 +191,7 @@ function buildInstructions(outRoot, skillCount) {
 ${hardRules.map((r, i) => `${i + 1}. ${r}`).join('\n') || '1. Tracker é a única fonte de verdade do backlog.'}
 
 ## Índice de specialists (${personaRows.length})
-Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-carregadas por relevância; ${skillCount} skills disponíveis):
+Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-carregadas por relevância; ${skillCount} skills disponíveis). Os ${agentCount} specialists abaixo também estão disponíveis como **custom agents** em \`.github/agents/\` (selecione no seletor de agent do Chat); os commands viram **prompt files** (\`/nome\` no Chat):
 
 | Specialist | Domínio |
 |------------|---------|
@@ -202,6 +205,137 @@ Neste harness (VS Code Copilot) as disciplinas acima são **guidance** — não 
   writeFile(path.join(outRoot, 'AGENTS.md'), md);
 }
 
+// ---------- 4. agents ----------
+
+const AGENT_BODY_CAP = 30000; // COPILOT-FACTS §2.3/§6 — hard cap do corpo do .agent.md
+
+/**
+ * Mapa de tools Claude Code → Copilot (COPILOT-FACTS §6b). Tool indisponível é
+ * silently ignored no Copilot, então mapear é seguro; o que não tem equivalente
+ * (AskUserQuestion, ExitPlanMode, Skill, …) é dropado.
+ */
+const TOOL_ALIAS = {
+  Read: 'read',
+  Grep: 'search', Glob: 'search',
+  Bash: 'execute',
+  Edit: 'edit', Write: 'edit', MultiEdit: 'edit', NotebookEdit: 'edit',
+  WebFetch: 'web', WebSearch: 'web',
+  TodoWrite: 'todo',
+  Task: 'agent',
+};
+
+function unquote(s) { return String(s || '').trim().replace(/^["']|["']$/g, ''); }
+
+/** Parse do campo `tools:` do frontmatter (formato observado: array JSON numa linha). */
+function parseToolsField(raw) {
+  if (!raw) return [];
+  const s = raw.trim();
+  if (s.startsWith('[')) { try { return JSON.parse(s); } catch { return []; } }
+  return s.split(',').map((x) => unquote(x)).filter(Boolean);
+}
+
+/** Traduz tools Claude Code → Copilot: `mcp__srv__tool`→`srv/tool` individual (preserva
+ * o subset exato — Delegation Discipline); aliases pros built-ins; dropa o resto. Dedup. */
+function mapTools(tools) {
+  const out = [];
+  const seen = new Set();
+  const push = (t) => { if (t && !seen.has(t)) { seen.add(t); out.push(t); } };
+  for (const t of tools) {
+    const mcp = /^mcp__([a-z0-9-]+)__(.+)$/.exec(t);
+    if (mcp) { push(`${mcp[1]}/${mcp[2]}`); continue; }
+    if (TOOL_ALIAS[t]) { push(TOOL_ALIAS[t]); }
+    // sem alias conhecido → drop (silently ignored no Copilot de qualquer forma)
+  }
+  return out;
+}
+
+/**
+ * Emite .github/agents/<name>.agent.md por agent-fonte. `description` obrigatório (§6a);
+ * `model` OMITIDO de propósito (§3.3 — display-names driftam / bug de array no CLI #2133);
+ * corpo truncado no cap de 30k com marcador honesto quando excede (só o pp-orchestrator).
+ */
+function buildAgents(outRoot) {
+  const dir = path.join(PLUGIN_ROOT, 'agents');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
+  for (const f of files) {
+    const name = f.replace(/\.md$/, '');
+    const { fm, body } = parseFrontmatter(read(path.join(dir, f)));
+    const desc = unquote(fm.description);
+    if (!desc) throw new Error(`agent '${name}': description vazia (required no Copilot §6a)`);
+    const tools = mapTools(parseToolsField(fm.tools));
+
+    let outBody = body.replace(/^\n+/, '');
+    const marker = `\n\n> Truncado no limite de 30.000 chars do Copilot. Fonte completa: \`agents/${f}\` (harness Claude Code).\n`;
+    if (outBody.length > AGENT_BODY_CAP) {
+      outBody = outBody.slice(0, AGENT_BODY_CAP - marker.length).replace(/\s+\S*$/, '') + marker;
+    }
+
+    const fmLines = [`description: ${yamlStr(desc)}`, `name: ${name}`];
+    if (tools.length) fmLines.push('tools:', ...tools.map((t) => `  - ${t}`));
+    writeFile(path.join(outRoot, '.github', 'agents', `${name}.agent.md`),
+      `---\n${fmLines.join('\n')}\n---\n\n${outBody}`);
+  }
+  return files.length;
+}
+
+// ---------- 5. prompt files (commands) ----------
+
+/**
+ * Emite .github/prompts/<name>.prompt.md por command-fonte. `agent: agent` (§4a — `agent`,
+ * NÃO `mode` legado); `$ARGUMENTS` (Claude Code) → `${input:args}` (§4b). Corpo passa como
+ * guidance (refs a subagent="X"/slash-commands viram prosa — Copilot não tem Task-delegation).
+ */
+function buildPrompts(outRoot) {
+  const dir = path.join(PLUGIN_ROOT, 'commands');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
+  for (const f of files) {
+    const name = f.replace(/\.md$/, '');
+    const { fm, body } = parseFrontmatter(read(path.join(dir, f)));
+    const fmLines = [];
+    const desc = unquote(fm.description);
+    if (desc) fmLines.push(`description: ${yamlStr(desc)}`);
+    fmLines.push('agent: agent');
+    if (fm['argument-hint']) fmLines.push(`argument-hint: ${yamlStr(unquote(fm['argument-hint']))}`);
+    const outBody = body.replace(/^\n+/, '').replace(/\$ARGUMENTS/g, '${input:args}');
+    writeFile(path.join(outRoot, '.github', 'prompts', `${name}.prompt.md`),
+      `---\n${fmLines.join('\n')}\n---\n\n${outBody}`);
+  }
+  return files.length;
+}
+
+// ---------- 6. issue template (intake via @copilot em issues) ----------
+
+function buildIssueTemplate(outRoot) {
+  const yml = `name: Power Platform intake
+description: Inicia uma demanda Power Platform (intake estruturado) — mencione @copilot.
+title: "[intake] "
+labels: ["pp-intake"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Aciona o fluxo de intake do plugin sr-pp-dev (harness Copilot). Preencha o
+        objetivo e mencione \`@copilot\` no issue para iniciar. Detalhe técnico completo
+        vai pros artefatos internos, não no card.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo de negócio
+      description: O que a demanda precisa entregar e por quê (1-2 frases).
+      placeholder: "Ex.: validar credit limit no plugin Account para reduzir retrabalho."
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto (sistemas, dados, restrições)
+      description: Tenant/ambiente, DLP, tracker, integrações relevantes.
+    validations:
+      required: false
+`;
+  writeFile(path.join(outRoot, '.github', 'ISSUE_TEMPLATE', 'pp-intake.yml'), yml);
+}
+
 // ---------- orquestração ----------
 
 function build(outRoot) {
@@ -209,13 +343,17 @@ function build(outRoot) {
   ensureDir(outRoot);
   const nSkills = buildSkills(outRoot);
   const nMcp = buildMcp(outRoot);
-  buildInstructions(outRoot, nSkills);
+  const nAgents = buildAgents(outRoot);
+  const nPrompts = buildPrompts(outRoot);
+  buildIssueTemplate(outRoot);
+  buildInstructions(outRoot, nSkills, nAgents);
   writeFile(path.join(outRoot, 'README.md'),
     `# copilot-bundle — bundle Copilot gerado (NÃO editar à mão)\n\n`
-    + `Derivado da fonte do plugin sr-pp-dev por \`tools/build-copilot\`. ${nSkills} skills, ${nMcp} MCP servers.\n`
+    + `Derivado da fonte do plugin sr-pp-dev por \`tools/build-copilot\`. `
+    + `${nSkills} skills, ${nMcp} MCP servers, ${nAgents} agents, ${nPrompts} prompt-file commands.\n`
     + `Instale com \`node tools/build-copilot/index.cjs install --repo <path>\` (per-repo) ou \`--profile\` (global VS Code).\n`
     + `Regenerar: \`node tools/build-copilot/index.cjs build\`. Verificar sync: \`... check\`.\n`);
-  return { nSkills, nMcp };
+  return { nSkills, nMcp, nAgents, nPrompts };
 }
 
 /** Compara copilot-bundle commitado com uma regeneração limpa. Exit 1 se diverge. */
@@ -264,23 +402,37 @@ function install(argv) {
     }
     return fs.readdirSync(fromDir).length;
   };
+  // Espelha arquivos flat (agents/prompts) preservando os não-gerados no destino.
+  const mirrorFiles = (fromDir, toDir) => {
+    if (!exists(fromDir)) return 0;
+    for (const name of fs.readdirSync(fromDir)) copyFile(path.join(fromDir, name), path.join(toDir, name));
+    return fs.readdirSync(fromDir).length;
+  };
 
   if (repoIdx !== -1) {
     const target = path.resolve(argv[repoIdx + 1] || '.');
     // Só espelha os paths GERADOS — nunca rmrf .github/ ou .vscode/ inteiros
     // (isso apagaria workflows/templates do repo alvo).
-    const n = mirrorSkills(path.join(OUT, '.github', 'skills'), path.join(target, '.github', 'skills'));
+    const nS = mirrorSkills(path.join(OUT, '.github', 'skills'), path.join(target, '.github', 'skills'));
+    const nA = mirrorFiles(path.join(OUT, '.github', 'agents'), path.join(target, '.github', 'agents'));
+    const nP = mirrorFiles(path.join(OUT, '.github', 'prompts'), path.join(target, '.github', 'prompts'));
     copyFile(path.join(OUT, '.github', 'copilot-instructions.md'), path.join(target, '.github', 'copilot-instructions.md'));
     if (exists(path.join(OUT, '.vscode', 'mcp.json'))) copyFile(path.join(OUT, '.vscode', 'mcp.json'), path.join(target, '.vscode', 'mcp.json'));
     if (exists(path.join(OUT, 'AGENTS.md'))) copyFile(path.join(OUT, 'AGENTS.md'), path.join(target, 'AGENTS.md'));
-    console.log(`Instalado per-repo em ${target}: ${n} skills + copilot-instructions.md + .vscode/mcp.json + AGENTS.md.`);
+    if (exists(path.join(OUT, '.github', 'ISSUE_TEMPLATE', 'pp-intake.yml'))) {
+      copyFile(path.join(OUT, '.github', 'ISSUE_TEMPLATE', 'pp-intake.yml'), path.join(target, '.github', 'ISSUE_TEMPLATE', 'pp-intake.yml'));
+    }
+    console.log(`Instalado per-repo em ${target}: ${nS} skills + ${nA} agents + ${nP} prompts + copilot-instructions.md + .vscode/mcp.json + AGENTS.md + ISSUE_TEMPLATE/pp-intake.yml.`);
     console.log('(.github/ e .vscode/ do repo alvo preservados — só os paths gerados foram tocados.)');
   } else if (profIdx !== -1) {
     const dir = argv[profIdx + 1] && !argv[profIdx + 1].startsWith('-')
       ? path.resolve(argv[profIdx + 1]) : path.join(os.homedir(), '.copilot', 'skills');
     const n = mirrorSkills(path.join(OUT, '.github', 'skills'), dir);
     console.log(`${n} skills instaladas no perfil: ${dir} (cross-repo, espelhado por-skill — outras skills preservadas).`);
-    console.log('Nota: prompts/agents user-profile e MCP global — ver COPILOT-FACTS §2.6.');
+    // agents cross-repo → ~/.copilot/agents (§2.6)
+    const nA = mirrorFiles(path.join(OUT, '.github', 'agents'), path.join(os.homedir(), '.copilot', 'agents'));
+    if (nA) console.log(`${nA} agents instalados no perfil: ${path.join(os.homedir(), '.copilot', 'agents')}.`);
+    console.log('Nota: prompts user-profile e MCP global — ver COPILOT-FACTS §2.6.');
   } else {
     console.error('install requer --repo <path> ou --profile [dir].');
     process.exit(1);
@@ -294,8 +446,8 @@ function main() {
   const cmd = argv[0] || 'build';
   try {
     if (cmd === 'build') {
-      const { nSkills, nMcp } = build(OUT);
-      console.log(`build OK: ${nSkills} skills + ${nMcp} MCP servers + instructions em copilot-bundle/`);
+      const { nSkills, nMcp, nAgents, nPrompts } = build(OUT);
+      console.log(`build OK: ${nSkills} skills + ${nMcp} MCP servers + ${nAgents} agents + ${nPrompts} prompts + instructions em copilot-bundle/`);
     } else if (cmd === 'check') {
       check();
     } else if (cmd === 'install') {
