@@ -10,11 +10,11 @@ Detecta tipo de projeto na pasta atual ou subpastas e roda o build apropriado.
 ## Detection logic
 
 ```bash
-# C# (.cs ou .csproj)
-if [ -f "*.csproj" ] || [ -d "src/Plugins" ]; then dotnet build --nologo; fi
+# C# (.cs ou .csproj) — glob-safe: `ls glob` retorna 0 só se houver match ([ -f "*.csproj" ] testa arquivo literal)
+if ls ./*.csproj >/dev/null 2>&1 || [ -d "src/Plugins" ]; then dotnet build --nologo; fi
 
-# PCF
-if [ -f "pcfproj" ] || [ -f "ControlManifest.Input.xml" ]; then npm run build; fi
+# PCF (.pcfproj)
+if ls ./*.pcfproj >/dev/null 2>&1 || [ -f "ControlManifest.Input.xml" ]; then npm run build; fi
 
 # Teams app
 if [ -f "teamsapp.yml" ]; then npx @microsoft/teamsapp-cli validate manifest && npm run build; fi

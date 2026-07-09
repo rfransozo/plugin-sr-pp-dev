@@ -21,11 +21,11 @@ Deploy de solution Power Platform com confirmação explícita.
 pac auth select --name <target>
 pac solution export --name <solution> --managed true --path ./backup/<solution>_pre.zip
 
-# Pack source
-pac solution pack --folder ./solution --zipfile ./out/<solution>.zip
+# Pack source (managed para deploy no target — mesmo artefato usado no check e import)
+pac solution pack --folder ./solution --zipfile ./out/<solution>_managed.zip --packagetype Managed
 
 # Solution checker pre-import
-pac solution check --path ./out/<solution>.zip
+pac solution check --path ./out/<solution>_managed.zip
 
 # Import
 pac solution import --path ./out/<solution>_managed.zip \
