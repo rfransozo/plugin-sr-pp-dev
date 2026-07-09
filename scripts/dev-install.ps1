@@ -81,7 +81,7 @@ $item = Get-Item -LiteralPath $target -Force
 $isReparsePoint = ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
 if ($isReparsePoint) {
     $currentTarget = $null
-    try { $currentTarget = (Get-Item -LiteralPath $target -Force).Target } catch { }
+    try { $currentTarget = (Get-Item -LiteralPath $target -Force).Target } catch { Write-Verbose "Get-Item falhou (best-effort): $_" }
     if ($currentTarget -and ($currentTarget -ieq $Source)) {
         Write-Ok "Junction já existe e aponta para o source. Nada a fazer."
         Write-Info "Target: $target -> $Source"

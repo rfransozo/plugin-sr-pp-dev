@@ -1,0 +1,234 @@
+#!/usr/bin/env node
+/**
+ * pp-gate/validate — validador machine-checkable do repositório DO PLUGIN.
+ *
+ * Implementa em código os checks do `commands/pp-validate.md` que são
+ * verificáveis por máquina sobre arquivos commitados — pra rodar como
+ * required status check no CI (`.github/workflows/pp-gate.yml`) e localmente.
+ * Previne o ciclo "merge → Copilot review → fix-PR de follow-up".
+ *
+ * Cobertura (subset machine-checkable, sem toolchain externo):
+ *   - JSON parseable (plugin.json, package.json, marketplace.json, .mcp.json, hooks.json)
+ *   - refs `subagent="X"` apontam pra agents existentes
+ *   - refs `mcp__<server>__` usam um server bundled/documentado
+ *   - proibição de `backlog/*.json` (tracker é fonte única)
+ *   - counts (agents/skills/commands) coerentes com README/package.json/plugin.json/marketplace.json
+ *   - frontmatter `name` casa com pasta/arquivo (agents, skills)
+ *   - PS1 tem UTF-8 BOM
+ *   - spec frontmatter sanity (se `_LLM/specs/SPEC-*.md` presentes — no-op no repo do plugin)
+ *
+ * FORA de escopo (ficam como steps do workflow / gate inline do Claude Code):
+ *   - shellcheck (.sh/.bash) e PSScriptAnalyzer (.ps1)   → steps do pp-gate.yml
+ *   - dual-harness sync (copilot-bundle)                 → dual-harness-check.yml
+ *   - spec_coverage (verdict do pp-test-engineer)        → precisa de test results + toolchain
+ *                                                          do projeto; permanece o gate inline
+ *                                                          do harness Claude Code (ver CLAUDE.md)
+ *
+ * Uso:
+ *   node tools/pp-gate/validate.cjs            # exit 1 se houver CRITICAL/HIGH
+ *   node tools/pp-gate/validate.cjs --strict   # exit 1 em qualquer finding (incl. MEDIUM/LOW)
+ *   node tools/pp-gate/validate.cjs --json      # output JSON estruturado
+ *
+ * CommonJS puro, só stdlib.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+
+// Arquivos que documentam OS PRÓPRIOS checks e por isso contêm refs de EXEMPLO
+// (ex.: `subagent="bar-engineer"` inexistente). Excluídos das varreduras de refs.
+const META_FILES = new Set(['commands/pp-validate.md']);
+
+// MCP servers bundled (.mcp.json) + host-injected documentados (github, computer-use).
+// bundled:      ado, microsoft-learn, playwright, azure
+// host-injected: github (integração GitHub), computer-use (browser-ops desktop fallback)
+const MCP_SERVERS = new Set(['ado', 'microsoft-learn', 'playwright', 'azure', 'github', 'computer-use']);
+
+const SEV_RANK = { CRITICAL: 3, HIGH: 2, MEDIUM: 1, LOW: 0 };
+const findings = [];
+function add(severity, category, file, issue) {
+  findings.push({ severity, category, file, issue });
+}
+
+function read(p) { return fs.readFileSync(p, 'utf8'); }
+function rel(p) { return path.relative(ROOT, p).split(path.sep).join('/'); }
+
+/** Lista arquivos recursivamente sob `dir`, pulando node_modules/.git/copilot-bundle. */
+function walk(dir, out = []) {
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries) {
+    // copilot-bundle é gerado (~80 arquivos) e validado à parte por dual-harness-check;
+    // pular no traversal evita varredura desnecessária em todo PR.
+    if (e.name === 'node_modules' || e.name === '.git' || e.name === 'copilot-bundle') continue;
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walk(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+/** Parse do frontmatter YAML-ish (só `key: value` simples). */
+function frontmatterName(content) {
+  const m = content.match(/^---\n([\s\S]*?)\n---/);
+  if (!m) return null;
+  const line = m[1].split('\n').find((l) => /^name:\s*/.test(l));
+  return line ? line.replace(/^name:\s*/, '').trim().replace(/^["']|["']$/g, '') : null;
+}
+
+function mdFiles(dir) {
+  return walk(path.join(ROOT, dir)).filter((f) => f.endsWith('.md'));
+}
+
+// ---------- 1. JSON parseable (CRITICAL) ----------
+for (const r of ['.claude-plugin/plugin.json', 'package.json', 'marketplace.json',
+  '.claude-plugin/marketplace.json', '.mcp.json', 'hooks/hooks.json']) {
+  const p = path.join(ROOT, r);
+  if (!fs.existsSync(p)) continue;
+  try { JSON.parse(read(p)); }
+  catch (e) { add('CRITICAL', 'json', r, `JSON inválido: ${e.message}`); }
+}
+
+// ---------- 2. backlog paralelo proibido (CRITICAL) ----------
+for (const f of walk(ROOT)) {
+  const r = rel(f);
+  if (r.startsWith('copilot-bundle/')) continue; // bundle é gerado
+  if (/(^|\/)backlog\/[^/]+\.json$/.test(r)) {
+    add('CRITICAL', 'backlog', r, 'backlog/*.json proibido — tracker é a única fonte de verdade do backlog');
+  }
+}
+
+// ---------- valid agents/skills/commands ----------
+const validAgents = new Set(
+  fs.readdirSync(path.join(ROOT, 'agents')).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, '')));
+const skillDirs = fs.readdirSync(path.join(ROOT, 'skills'))
+  .filter((d) => fs.existsSync(path.join(ROOT, 'skills', d, 'SKILL.md')));
+const commandNames = fs.readdirSync(path.join(ROOT, 'commands'))
+  .filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, ''));
+
+const counts = { agents: validAgents.size, skills: skillDirs.length, commands: commandNames.length };
+
+// arquivos-fonte varridos por refs (agents/, commands/, skills/), menos META.
+const sourceMd = [...mdFiles('agents'), ...mdFiles('commands'), ...mdFiles('skills')]
+  .filter((f) => !META_FILES.has(rel(f)));
+
+// ---------- 3. refs subagent="X" existem (CRITICAL) ----------
+for (const f of sourceMd) {
+  const content = read(f);
+  for (const m of content.matchAll(/subagent="([a-z0-9-]+)"/g)) {
+    if (!validAgents.has(m[1])) {
+      add('CRITICAL', 'ref-existence', rel(f), `subagent="${m[1]}" mas agents/${m[1]}.md não existe`);
+    }
+  }
+}
+
+// ---------- 4. refs mcp__<server>__ usam server conhecido (HIGH) ----------
+for (const f of sourceMd) {
+  const content = read(f);
+  const seen = new Set();
+  for (const m of content.matchAll(/mcp__([a-z0-9-]+)__[a-z0-9_]+/g)) {
+    if (!MCP_SERVERS.has(m[1]) && !seen.has(m[1])) {
+      seen.add(m[1]);
+      add('HIGH', 'mcp-ref', rel(f), `mcp__${m[1]}__* referencia server não-bundled/não-documentado (bundled: ${[...MCP_SERVERS].join(', ')})`);
+    }
+  }
+}
+
+// ---------- 5. counts coerentes (MEDIUM) ----------
+// Só exige PRESENÇA do count correto (ignora números históricos de changelog).
+const countDocs = ['README.md', 'package.json', '.claude-plugin/plugin.json', 'marketplace.json'];
+for (const r of countDocs) {
+  const p = path.join(ROOT, r);
+  if (!fs.existsSync(p)) continue;
+  const txt = read(p);
+  // skills/commands têm phrasing consistente "N skills"/"N commands".
+  if (!txt.includes(`${counts.skills} skills`)) {
+    add('MEDIUM', 'counts', r, `esperado "${counts.skills} skills" (count real) não encontrado — possível drift`);
+  }
+  if (!txt.includes(`${counts.commands} commands`)) {
+    add('MEDIUM', 'counts', r, `esperado "${counts.commands} commands" (count real) não encontrado — possível drift`);
+  }
+  // agents aparece como "N agentes" | "N sub-agentes" | "N agents".
+  const agentRe = new RegExp(`${counts.agents}\\s+(sub-)?agentes?|${counts.agents}\\s+agents`);
+  if (!agentRe.test(txt)) {
+    add('MEDIUM', 'counts', r, `esperado "${counts.agents} agentes" (count real) não encontrado — possível drift`);
+  }
+}
+
+// ---------- 6. frontmatter name casa com pasta/arquivo (LOW) ----------
+for (const name of validAgents) {
+  const fm = frontmatterName(read(path.join(ROOT, 'agents', `${name}.md`)));
+  if (fm !== null && fm !== name) {
+    add('LOW', 'frontmatter', `agents/${name}.md`, `frontmatter name="${fm}" != arquivo "${name}"`);
+  }
+}
+for (const d of skillDirs) {
+  const fm = frontmatterName(read(path.join(ROOT, 'skills', d, 'SKILL.md')));
+  if (fm !== null && fm !== d) {
+    add('LOW', 'frontmatter', `skills/${d}/SKILL.md`, `frontmatter name="${fm}" != pasta "${d}"`);
+  }
+}
+
+// ---------- 7. PS1 tem UTF-8 BOM (HIGH) ----------
+for (const f of walk(ROOT)) {
+  if (!f.endsWith('.ps1')) continue;
+  const r = rel(f);
+  if (r.startsWith('copilot-bundle/')) continue;
+  const buf = fs.readFileSync(f);
+  if (buf.length < 3 || !(buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF)) {
+    add('HIGH', 'ps1-bom', r, 'PS1 sem UTF-8 BOM (PS 5.1 lê como Windows-1252 → mojibake)');
+  }
+}
+
+// ---------- 8. spec frontmatter sanity (MEDIUM) — no-op se sem specs ----------
+const specsDir = path.join(ROOT, '_LLM', 'specs');
+if (fs.existsSync(specsDir)) {
+  const VALID_STATUS = new Set(['draft', 'approved', 'implemented', 'deprecated']);
+  for (const f of fs.readdirSync(specsDir).filter((n) => /^SPEC-.*\.md$/.test(n))) {
+    const content = read(path.join(specsDir, f));
+    const fm = (content.match(/^---\n([\s\S]*?)\n---/) || [, ''])[1];
+    const get = (k) => (fm.split('\n').find((l) => l.startsWith(`${k}:`)) || '').replace(`${k}:`, '').trim();
+    if (!/^SPEC-\d{3}$/.test(get('spec_id'))) add('MEDIUM', 'spec', `_LLM/specs/${f}`, `spec_id inválido: "${get('spec_id')}" (esperado SPEC-NNN)`);
+    if (!VALID_STATUS.has(get('status'))) add('MEDIUM', 'spec', `_LLM/specs/${f}`, `status inválido: "${get('status')}"`);
+    if (!/## Acceptance criteria/.test(content)) add('MEDIUM', 'spec', `_LLM/specs/${f}`, 'seção "## Acceptance criteria" ausente');
+    if (!/## Test scenarios/.test(content)) add('MEDIUM', 'spec', `_LLM/specs/${f}`, 'seção "## Test scenarios" ausente');
+  }
+}
+
+// ---------- output ----------
+const strict = process.argv.includes('--strict');
+const asJson = process.argv.includes('--json');
+
+findings.sort((a, b) => SEV_RANK[b.severity] - SEV_RANK[a.severity]);
+const summary = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+for (const f of findings) summary[f.severity]++;
+
+const blocking = findings.filter((f) => strict || SEV_RANK[f.severity] >= SEV_RANK.HIGH);
+
+if (asJson) {
+  console.log(JSON.stringify({
+    summary, counts,
+    findings,
+    verdict: blocking.length ? 'fail' : (findings.length ? 'warnings' : 'clean'),
+  }, null, 2));
+} else {
+  const icon = { CRITICAL: '🔴', HIGH: '🟠', MEDIUM: '🟡', LOW: '🟢' };
+  console.log(`# pp-gate validate — ${counts.agents} agents / ${counts.skills} skills / ${counts.commands} commands`);
+  if (!findings.length) {
+    console.log('\n✅ Clean — nenhum finding.');
+  } else {
+    console.log(`\nSumário: 🔴 ${summary.CRITICAL} · 🟠 ${summary.HIGH} · 🟡 ${summary.MEDIUM} · 🟢 ${summary.LOW}\n`);
+    for (const f of findings) {
+      console.log(`${icon[f.severity]} ${f.severity} — ${f.file} (${f.category})`);
+      console.log(`   ${f.issue}`);
+    }
+    console.log('');
+    if (blocking.length) console.log(`🛑 ${blocking.length} finding(s) bloqueante(s)${strict ? ' (--strict)' : ' (CRITICAL/HIGH)'}.`);
+    else console.log('⚠️  Só findings não-bloqueantes (MEDIUM/LOW). Use --strict pra falhar neles.');
+  }
+}
+
+process.exit(blocking.length ? 1 : 0);

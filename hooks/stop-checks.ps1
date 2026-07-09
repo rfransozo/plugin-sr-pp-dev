@@ -77,7 +77,7 @@ if (Test-Path $logDir) {
                             '. Considere modo test-first com iteracao capped (max 5) — invoke pp-test-engineer ' +
                             'com mode=test-first-green + lista de failing tests para hint estruturado ao executor.')
             }
-        } catch { }
+        } catch { Write-Verbose "leitura de test status falhou (best-effort): $_" }
     }
 
     if ($intake) {
