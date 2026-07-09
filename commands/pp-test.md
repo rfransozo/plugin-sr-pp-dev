@@ -15,9 +15,9 @@ find . -name "*.Tests.csproj" -exec dotnet test {} --nologo \;
 # PCF tests (Jest)
 if [ -f "package.json" ] && grep -q '"jest"' package.json; then npx jest; fi
 
-# Power Apps Test Engine
-if find ./tests -name "*.test.yaml" 2>/dev/null | head -1 > /dev/null; then
-    pac test run --test-plan-file ./tests/*.test.yaml
+# Power Apps Test Engine — só roda se houver ≥1 plano (find|head sempre sai 0; use -n "$(...)")
+if [ -n "$(find ./tests -name '*.test.yaml' 2>/dev/null)" ]; then
+    find ./tests -name '*.test.yaml' | while IFS= read -r plan; do pac test run --test-plan-file "$plan"; done
 fi
 
 # Coverage threshold check (>= 80%)

@@ -24,17 +24,21 @@ mkdir -p $1 && cd $1
 func init --worker-runtime dotnet-isolated --target-framework net8.0
 func new --name $1 --template "$TRIGGER" --authlevel "$AUTH"
 
-# Update local.settings.json with KV reference template
+# local.settings.json.example — placeholder LITERAL pro dev local. Atenção:
+# @Microsoft.KeyVault(...) NÃO é resolvido pelo runtime local (Core Tools) —
+# só pelo Function App no Azure (App Setting + Managed Identity com acesso ao KV).
 cat > local.settings.json.example <<EOF
 {
   "IsEncrypted": false,
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
-    "ACME_API_KEY": "@Microsoft.KeyVault(SecretUri=https://kv-acme-dev.vault.azure.net/secrets/AcmeApiKey/)"
+    "ACME_API_KEY": "<preencher-local-ou-user-secrets>"
   }
 }
 EOF
+# No Azure, setar o App Setting ACME_API_KEY como Key Vault reference:
+#   @Microsoft.KeyVault(SecretUri=https://<kv>.vault.azure.net/secrets/<name>/)
 
 # .gitignore
 echo "local.settings.json" >> .gitignore

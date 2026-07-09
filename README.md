@@ -23,7 +23,7 @@ O plugin roda em **dois harnesses a partir de uma única fonte**:
 | Harness | O que é | Superfície |
 |---------|---------|------------|
 | **Claude Code** (fonte de verdade) | O **motor orquestrado completo** — `pp-orchestrator` com intake 12-fases + P10 gate + test gate + ledger `_LLM/` + Delegation Discipline. | `agents/`, `skills/`, `commands/`, `.mcp.json`, `CLAUDE.md` |
-| **VS Code Copilot** (alvo derivado) | Um **knowledge-pack + CI gate** — 76 skills + MCP servers + instructions com as Hard Rules e o índice das personas. | `copilot-bundle/` (gerado) |
+| **VS Code Copilot** (alvo derivado) | Um **knowledge-pack + CI gate** — 76 skills + 4 MCP servers + 22 custom agents + 30 prompt-file commands + instructions com as Hard Rules e o índice das personas. | `copilot-bundle/` (gerado) |
 
 > **Nota honesta**: o alvo VS Code Copilot é **knowledge-pack + CI gate**, **não** o motor orquestrado. As garantias duras (P10 gate inline, verdict bloqueando progressão, ledger `_LLM/`, constitution/gatekeeper per-invocation) vivem **só no harness Claude Code**. No VS Code o conhecimento e os MCP conectam, e o enforcement machine-checkable vai pro **CI (required status checks)**. Quem quer o motor completo usa o Claude Code; quem está no VS Code ganha o conhecimento + gate. É **aditivo**, não uma pivotagem.
 
@@ -32,12 +32,14 @@ O plugin roda em **dois harnesses a partir de uma única fonte**:
 **Usar no VS Code** (uma vez pronto o bundle):
 
 ```bash
-# Modo A — por-repo: copia .github/** + .vscode/mcp.json + AGENTS.md pro repo alvo
+# Modo A — por-repo: copia .github/** (skills/agents/prompts/instructions/issue-template) + .vscode/mcp.json + AGENTS.md
 node tools/build-copilot/index.cjs install --repo /caminho/do/repo
 
-# Modo B — perfil (cross-repo): instala as skills no perfil VS Code (vale em todos os repos)
+# Modo B — perfil (cross-repo): instala skills + agents no perfil VS Code (vale em todos os repos)
 node tools/build-copilot/index.cjs install --profile
 ```
+
+No VS Code: as **skills** auto-carregam por relevância, os **custom agents** aparecem no seletor de agent do Chat, os **commands** viram prompt files (`/pp-intake`, `/pp-task`, …), e os **MCP servers** conectam via `.vscode/mcp.json`. As garantias duras de orquestração continuam só no Claude Code.
 
 ---
 

@@ -1,0 +1,125 @@
+---
+description: Pre-flight LLM-driven review do diff atual antes de abrir PR. Roda /pp-validate primeiro (shell-only) e depois delega ao pp-pr-preflight agent (semantic review). Reporta findings priorizados que o Copilot reviewer provavelmente pegaria, deixando o usuário corrigir localmente em vez de virar fix-PR.
+agent: agent
+argument-hint: "[--base <branch>] [--no-validate] [--strict]"
+---
+
+# /pp-pr-preflight
+
+**Input**: ${input:args}
+
+Pre-flight review do diff atual contra a branch base (default `origin/main`). Foco: pegar **antes do PR** os bugs que historicamente o Copilot reviewer pega depois — quebrando o ciclo `merge → review → fix-PR`.
+
+## Flags
+
+- `--base <branch>` — **nome local** da branch base (ex: `main`, `develop`). Sem prefixo `origin/`. O comando monta `origin/<base>` internamente. Default: `main` (cai pra `master` se `main` não existe no remote).
+- `--no-validate` — pula o `/pp-validate` shell-only (use só se já rodou recentemente)
+- `--strict` — exit 1 se veredicto for HOLD; útil em CI ou pre-commit hook
+
+## Comportamento
+
+1. **Detect base branch**: usa `--base <name>` (nome local) ou auto-detecta via `git remote show origin | sed -n '/HEAD branch/s/.*: //p'`. **Nunca** receba `origin/X` no flag — o comando sempre prefixa `origin/` ao construir `origin/<base>`.
+2. **Detect diff**: `git fetch origin <base>` + `git diff --name-status origin/<base>...HEAD`
+3. **Step 1 — Shell-only validation** (skip se `--no-validate`):
+   ```
+   /pp-validate --json
+   ```
+   Captura findings estruturais (JSON malformado, refs órfãs, BOM em PS1, counts, backlog/*.json proibido).
+4. **Step 2 — Semantic review (LLM)**:
+   ```
+   Task(subagent="pp-pr-preflight", prompt="Pre-flight review do diff origin/<base>...HEAD. Findings do /pp-validate: <json>. Foque em coerência semântica, fictional refs, schema vs uso, antipatterns do plugin, secrets.")
+   ```
+5. **Step 3 — Veredicto consolidado**:
+   - **READY** ✅ — pode abrir PR (`gh pr create` ou `/pp-review-pr`)
+   - **REVIEW** ⚠️ — abra com mention dos findings no body
+   - **HOLD** 🛑 — fix antes (CRITICAL ou ≥5 HIGH detected)
+
+   Em `--strict`, HOLD = exit 1.
+
+6. **Output**: markdown estruturado (mesmo schema do `pp-pr-preflight` agent), com link clicável para os arquivos com findings.
+
+## Quando rodar
+
+Use **antes** de:
+- `gh pr create` ou `az repos pr create`
+- `/pp-review-pr` (mas tipicamente o /pp-review-pr é depois do PR já criado; este é antes)
+- Mergeing direto via push (raro, mas possível)
+
+Idealmente integrado em **PreToolUse hook** (em `.claude/settings.json` do usuário, opcional):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'gh\\s+pr\\s+create' -and $env:PP_PREFLIGHT_OK -ne '1') { Write-Warning '[preflight] Sugestão: rode /pp-pr-preflight antes para evitar fix-PR de Copilot. Set \\$env:PP_PREFLIGHT_OK = 1 para suprimir.' }\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+(Não bundlamos esse hook por padrão para não bloquear users que não querem o gate; é opt-in.)
+
+## Examples
+
+```
+/pp-pr-preflight
+# → diff contra origin/main, validate + preflight, veredicto
+
+/pp-pr-preflight --base develop
+# → diff contra develop em vez de main
+
+/pp-pr-preflight --no-validate
+# → pula shell checks, só LLM semantic review (mais rápido se /pp-validate já rodou)
+
+/pp-pr-preflight --strict
+# → exit 1 se HOLD; pode usar em pre-commit hook ou CI step
+```
+
+## Saída esperada
+
+```markdown
+# /pp-pr-preflight — claude/feat-X → origin/main
+
+**Arquivos revisados**: 7
+**Veredicto**: ⚠️ REVIEW (3 HIGH detected)
+
+## Step 1 — /pp-validate
+
+✅ Clean — 0 findings estruturais
+
+## Step 2 — Semantic review
+
+| Severity | Count | Predicted Copilot catch |
+|----------|-------|--------------------------|
+| 🟠 HIGH | 3 | 3 |
+| 🟡 MEDIUM | 2 | 1 |
+
+## Findings
+
+### 🟠 HIGH — agents/pp-test-engineer.md:69
+**Categoria**: schema-enum-mismatch
+verdict declared como pass|fail|blocked mas orchestrator decide com warning também
+**Fix**: adicionar warning ao enum.
+
+[mais 4 findings ...]
+
+## Veredicto: REVIEW
+
+PR pode ser aberto, mas corrija ou justifique os 3 HIGH no body do PR.
+Estimativa de fix-PR cycle se ignorado: ~80% chance Copilot vai pegar pelo menos 2 destes.
+```
+
+## Reference
+
+- `pp-pr-preflight` agent — implementação do semantic review
+- `commands/pp-validate.md` — shell-only structural validation (Step 1)
+- `commands/pp-review-pr.md` — review **após** PR ser criado (este é antes)
+- `CLAUDE.md` — `## PR Review Standards` lista categorias cobertas
