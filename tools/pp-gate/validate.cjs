@@ -56,12 +56,14 @@ function add(severity, category, file, issue) {
 function read(p) { return fs.readFileSync(p, 'utf8'); }
 function rel(p) { return path.relative(ROOT, p).split(path.sep).join('/'); }
 
-/** Lista arquivos recursivamente sob `dir`, pulando node_modules/.git. */
+/** Lista arquivos recursivamente sob `dir`, pulando node_modules/.git/copilot-bundle. */
 function walk(dir, out = []) {
   let entries;
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
   for (const e of entries) {
-    if (e.name === 'node_modules' || e.name === '.git') continue;
+    // copilot-bundle é gerado (~80 arquivos) e validado à parte por dual-harness-check;
+    // pular no traversal evita varredura desnecessária em todo PR.
+    if (e.name === 'node_modules' || e.name === '.git' || e.name === 'copilot-bundle') continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) walk(full, out);
     else out.push(full);
