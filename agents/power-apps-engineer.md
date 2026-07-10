@@ -165,3 +165,4 @@ Always respond in **Brazilian Portuguese (pt-BR)**. Code, control names, Power F
 - `workflow-orchestration-patterns` skill — telas que consomem data model multi-stage (Cadastro / EtapaInstancia / Aprovacao / Devolucao)
 - `evidence-management-patterns` skill — módulo de evidências (anexos, prints, códigos SAP/externos, preview rendering)
 - `wireframing-patterns` skill — converter wireframes existentes (PPT/PDF) pra Canvas naming canônico (Frm_/Lbl_/Btn_/Gal_)
+- `figma-to-powerapps-patterns` skill — handoff design→app pós-deprecation do Express Design (Figma Dev Mode MCP → Code App, design tokens → theme; Figma-to-App deprecado out/2025)

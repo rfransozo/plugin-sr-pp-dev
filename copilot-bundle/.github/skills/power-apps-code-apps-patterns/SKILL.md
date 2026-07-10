@@ -83,4 +83,5 @@ npm run build && npx power-apps push
 
 - Agent owner: `power-apps-engineer`. Scaffold: command `/pp-codeapp-init`.
 - Decisão de arquitetura (Code App vs Canvas vs MDA): `pp-architect`.
+- Design→code handoff (Figma Dev Mode MCP → Code App, design tokens → theme): `figma-to-powerapps-patterns`.
 - Docs: [Code apps architecture (Microsoft Learn)](https://learn.microsoft.com/en-us/power-apps/developer/code-apps/architecture).

@@ -28,6 +28,8 @@ description: "Wireframing pra Power Apps Canvas — conversion de wireframes exi
 
 **Recomendação default pra projetos PP**: Excalidraw (sessão inicial) + PowerPoint (formal stakeholder review) + Power Apps Studio (refinamento final). Figma se cliente é design-heavy.
 
+> **Esta skill** = cliente **trouxe** um wireframe (PPT/PDF/screenshot) → converter pra naming canônico. Para o fluxo **Figma-first → app** (design system no Figma → Code App via Dev Mode MCP, design tokens → theme; e por que "Figma to App" foi deprecado em out/2025), ver `figma-to-powerapps-patterns`.
+
 ## Primary use-case — converter wireframe existente
 
 Quando cliente traz wireframes em PPT/PDF/screenshots:
