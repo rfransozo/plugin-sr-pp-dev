@@ -1,6 +1,6 @@
 # Plugin Sr Power Platform Dev
 
-> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **22 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**, **+ Spec-Driven mode opt-in por task.type** com `pp-test-engineer` consumindo spec como ground truth do verdict), **76 skills** (5 portadas de [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT, 6 portadas + 3 enriquecidas de [microsoft/azure-skills](https://github.com/microsoft/azure-skills) MIT — RBAC / compliance-azqr / App Insights / diagnostics / cost / AKS / Event Hubs / AZD-Terraform / Foundry agent lifecycle / Entra ID; **6 para workflow apps** — process-modeling / workflow-orchestration / evidence-management / uat-formal / end-user-documentation / wireframing; **3 pra dev PP sênior 2026** — power-apps-code-apps / dataverse-virtual-tables / process-mining; **`power-pages-pro-patterns`** — pac pages CLI + ALM + SPA + Server Logic 2026; **constitution model** alinhado com [github/spec-kit](https://github.com/github/spec-kit) — `pp-constitution-patterns` + injection no Execution Loop; `pp-architect` com WAF 5-pillars; `pp-spec-authoring`), **30 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-workflow-init`, `/pp-codeapp-init`, `/pp-constitution-init`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 4 MCP servers bundled (Azure DevOps + Microsoft Learn Docs + Playwright + Azure), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
+> **Plugin Claude Code que se comporta como um desenvolvedor sênior em Microsoft Power Platform**, com **22 sub-agentes** especializados (`pp-orchestrator` com **5 entry modes**: intake / single-task / resume-demand / pickup / onboard, **+ Delegation Discipline canônica via File Ownership Matrix**, **+ Spec-Driven mode opt-in por task.type** com `pp-test-engineer` consumindo spec como ground truth do verdict), **77 skills** (5 portadas de [github/awesome-copilot](https://github.com/github/awesome-copilot) MIT, 6 portadas + 3 enriquecidas de [microsoft/azure-skills](https://github.com/microsoft/azure-skills) MIT — RBAC / compliance-azqr / App Insights / diagnostics / cost / AKS / Event Hubs / AZD-Terraform / Foundry agent lifecycle / Entra ID; **6 para workflow apps** — process-modeling / workflow-orchestration / evidence-management / uat-formal / end-user-documentation / wireframing; **3 pra dev PP sênior 2026** — power-apps-code-apps / dataverse-virtual-tables / process-mining; **`power-pages-pro-patterns`** — pac pages CLI + ALM + SPA + Server Logic 2026; **`figma-to-powerapps-patterns`** — design→Power Apps handoff (Figma Dev Mode MCP → Code App; Figma-to-App deprecado out/2025); **constitution model** alinhado com [github/spec-kit](https://github.com/github/spec-kit) — `pp-constitution-patterns` + injection no Execution Loop; `pp-architect` com WAF 5-pillars; `pp-spec-authoring`), **30 commands** (`/pp-intake`, `/pp-task <id>`, `/pp-resume-demand <slug>`, `/pp-pickup`, `/pp-onboard <scope>`, `/pp-workflow-init`, `/pp-codeapp-init`, `/pp-constitution-init`, `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`, `/pp-fanout-features`, etc.), 4 MCP servers bundled (Azure DevOps + Microsoft Learn Docs + Playwright + Azure), `CLAUDE.md` com PR Review Standards + Delegation Discipline, **hierarquia 4-level de contexto** (`me → consultoria → cliente → projeto`, suporte a **multi-cliente / multi-consultoria** numa máquina) com **identity duality** (tracker user vs tenant user), **`work-tracker-engineer` posta comments em PRIMEIRA PESSOA do usuário**, **hook `PreToolUse Edit|Write|MultiEdit` que classifica file_path por extensão+path e nomeia o specialist owner** (mitiga decay de delegação em sessões longas — orchestrator só edita state files / intake / context / reports; tudo o resto delega), e hooks de workflow (`shellcheck`/`PSScriptAnalyzer`, validators de ADR/BOM, gates de PRD, TDD iteration limit). Saída em **pt-BR**, código/identifiers em inglês.
 
 ---
 
@@ -23,7 +23,7 @@ O plugin roda em **dois harnesses a partir de uma única fonte**:
 | Harness | O que é | Superfície |
 |---------|---------|------------|
 | **Claude Code** (fonte de verdade) | O **motor orquestrado completo** — `pp-orchestrator` com intake 12-fases + P10 gate + test gate + ledger `_LLM/` + Delegation Discipline. | `agents/`, `skills/`, `commands/`, `.mcp.json`, `CLAUDE.md` |
-| **VS Code Copilot** (alvo derivado) | Um **knowledge-pack + CI gate** — 76 skills + 4 MCP servers + 22 custom agents + 30 prompt-file commands + instructions com as Hard Rules e o índice das personas. | `copilot-bundle/` (gerado) |
+| **VS Code Copilot** (alvo derivado) | Um **knowledge-pack + CI gate** — 77 skills + 4 MCP servers + 22 custom agents + 30 prompt-file commands + instructions com as Hard Rules e o índice das personas. | `copilot-bundle/` (gerado) |
 
 > **Nota honesta**: o alvo VS Code Copilot é **knowledge-pack + CI gate**, **não** o motor orquestrado. As garantias duras (P10 gate inline, verdict bloqueando progressão, ledger `_LLM/`, constitution/gatekeeper per-invocation) vivem **só no harness Claude Code**. No VS Code o conhecimento e os MCP conectam, e o enforcement machine-checkable vai pro **CI (required status checks)**. Quem quer o motor completo usa o Claude Code; quem está no VS Code ganha o conhecimento + gate. É **aditivo**, não uma pivotagem.
 
@@ -102,7 +102,7 @@ Detalhes completos em `skills/pp-spec-authoring/SKILL.md` (template + 2 exemplos
 
 ---
 
-## Skills incluídas (70)
+## Skills incluídas (77)
 
 Agrupadas em 11 categorias:
 
@@ -122,7 +122,7 @@ Agrupadas em 11 categorias:
 
 ---
 
-## Commands (27)
+## Commands (30)
 
 ### Entry points (5 modos diferentes de iniciar trabalho)
 

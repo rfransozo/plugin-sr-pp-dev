@@ -16,7 +16,7 @@
 4. **`work-tracker-engineer` é o único agent que toca tracker** — outros agents nunca chamam `az boards`, `mcp__ado__wit_*`, `gh project` etc. Hard rule.
 
 ## Índice de specialists (22)
-Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-carregadas por relevância; 76 skills disponíveis). Os 22 specialists abaixo também estão disponíveis como **custom agents** em `.github/agents/` (selecione no seletor de agent do Chat); os commands viram **prompt files** (`/nome` no Chat):
+Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-carregadas por relevância; 77 skills disponíveis). Os 22 specialists abaixo também estão disponíveis como **custom agents** em `.github/agents/` (selecione no seletor de agent do Chat); os commands viram **prompt files** (`/nome` no Chat):
 
 | Specialist | Domínio |
 |------------|---------|
