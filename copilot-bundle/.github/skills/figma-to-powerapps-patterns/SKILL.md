@@ -38,7 +38,7 @@ Segue a política de MCPs user-specific do plugin (SharePoint/SQL/M365 Remote ta
 { "figma": { "type": "http", "url": "http://127.0.0.1:3845/mcp" } }
 ```
 
-**Remote server** (recomendado pela Figma, feature set mais amplo) — hospedado, **OAuth**. URL + fluxo em `developers.figma.com/docs/figma-mcp-server/remote-server-installation`.
+**Remote server** (recomendado pela Figma, feature set mais amplo) — hospedado, **OAuth**. URL + fluxo em [Figma — remote server installation](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/).
 
 > **Caveat de harness (honesto)**: o remote (OAuth) tende a conectar melhor no **VS Code** (OAuth de MCP maduro) do que no **Claude Code**, que tem limitação conhecida de OAuth/DCR pra MCP remoto (RFC 7591) — **o mesmo motivo do rollback do Fabric Core MCP e Foundry MCP do bundle na v1.9.1** (`anthropics/claude-code#2527`). No Claude Code, prefira o **desktop server** local; no VS Code, o remote é ok. Bundlar o Figma MCP por default quebraria sessões de quem não tem Figma aberto/licenciado.
 
@@ -73,7 +73,7 @@ Figma **variables** (cores, spacing, typography) → **theme** do Power Apps:
 
 ## Referências
 
-- Deprecation MC1172509 (Image to App & Figma to App): https://blog.tophhie.cloud/m365-message-center/message/mc1172509/ · https://learn.microsoft.com/en-us/power-platform/important-changes-coming
+- Deprecation "Image to App & Figma to App" (MC1172509) — **oficial**: [Important changes (deprecations) — Power Platform | Microsoft Learn](https://learn.microsoft.com/en-us/power-platform/important-changes-coming). O texto do MC1172509 em si vive no Microsoft 365 Message Center (admin, não-público); *mirror* do texto: https://blog.tophhie.cloud/m365-message-center/message/mc1172509/
 - Figma Dev Mode MCP — desktop: https://developers.figma.com/docs/figma-mcp-server/local-server-installation/ · remote: https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/ · guia: https://help.figma.com/hc/en-us/articles/32132100833559-Guide-to-the-Figma-MCP-server
 - Power Apps for Figma (community) + UI Kit: https://www.figma.com/community/file/1110934196623232680/microsoft-power-apps-create-apps-from-figma-ui-kit-preview
 - Skills relacionadas: `power-apps-code-apps-patterns` (Code App/React target), `wireframing-patterns` (wireframe→naming), `accessibility-patterns`.
