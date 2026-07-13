@@ -27,7 +27,7 @@ Repo público — instala **direto do GitHub, sem clonar**:
 /plugin install plugin-sr-pp-dev@plugin-sr-pp-dev
 ```
 
-**Atualizar**: `/plugin update` + `/reload-plugins`.
+**Atualizar**: reinstale do marketplace (`/plugin install plugin-sr-pp-dev@plugin-sr-pp-dev`) + `/reload-plugins`.
 
 <details>
 <summary>Modo dev / multi-máquina (git clone + junction — sync automático no `git pull`)</summary>
@@ -35,6 +35,7 @@ Repo público — instala **direto do GitHub, sem clonar**:
 Windows-only. Clona em local fixo e deixa uma directory junction sincronizar o clone com o cache do Claude Code:
 
 ```powershell
+mkdir C:\dev -ErrorAction SilentlyContinue
 cd C:\dev
 git clone https://github.com/rfransozo/plugin-sr-pp-dev.git
 cd plugin-sr-pp-dev
@@ -109,7 +110,7 @@ Outros entry points: `/pp-task <id>` (card único), `/pp-resume-demand <slug>` (
 
 Verificar: `/mcp` deve listar os servers como *connected*. Bug conhecido de expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin ([#9427](https://github.com/anthropics/claude-code/issues/9427)) — workaround: copiar pra `.mcp.json` local com o nome literal.
 
-**MCPs opcionais por demanda** (não-bundled — auth tenant-específico): Fabric/Foundry (bloqueados no Claude Code por Entra sem DCR — [#2527](https://github.com/anthropics/claude-code/issues/2527)), SharePoint, SQL, M365 remotos, Figma Dev Mode. Detalhes e workarounds no `CLAUDE.md` e nas skills correspondentes.
+**MCPs opcionais por demanda** (não-bundled — auth tenant-específico): os **MCPs remotos** Fabric Core / Foundry (bloqueados no Claude Code por Entra sem DCR — [#2527](https://github.com/anthropics/claude-code/issues/2527); Foundry tem cobertura parcial via `@azure/mcp` bundled), SharePoint, SQL, M365 remotos, Figma Dev Mode. Detalhes e workarounds no `CLAUDE.md` e nas skills correspondentes.
 
 ---
 
