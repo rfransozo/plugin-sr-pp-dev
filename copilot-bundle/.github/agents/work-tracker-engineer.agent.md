@@ -201,10 +201,10 @@ Retorne ao caller **inline** (JSON dentro da resposta de texto), shape:
     {
       "externalId": "AB#1234",
       "title": "...",
-      "type": "Task|Bug|User Story|Feature|Epic",
+      "type": "Task",
       "sourceType": "Task",
-      "state": "...",
-      "normalizedState": "pending|in_progress|blocked|done",
+      "state": "Active",
+      "normalizedState": "in_progress",
       "originalEstimate": 8,
       "remainingWork": 8,
       "completedWork": 0,
@@ -223,7 +223,7 @@ Retorne ao caller **inline** (JSON dentro da resposta de texto), shape:
 | Campo | Vocabulário | Regra |
 |-------|-------------|-------|
 | `state` | **literal da ferramenta** (`Active`, `Doing`, `In Review`…) | preservado verbatim, sem tradução |
-| `normalizedState` | **`pending \| in_progress \| blocked \| done`** | é o que o caller usa para decidir fluxo. Enum canônico em `pp-knowledge-curation-patterns`; mapeamento por ferramenta em `work-tracker-sync-flow` |
+| `normalizedState` | **`pending \| in_progress \| blocked \| done`**, ou **`null`** quando o literal não está no mapa | é o que o caller usa para decidir fluxo. Enum canônico em `pp-knowledge-curation-patterns`; mapeamento por ferramenta em `work-tracker-sync-flow`. Ver a regra de `unmapped_states` abaixo |
 | `type` | vocabulário do contrato (`Task\|Bug\|User Story\|Feature\|Epic`) | normalizado |
 | `sourceType` | **literal da ferramenta** | preservado verbatim; igual a `type` quando a ferramenta já usa esse vocabulário (caso do ADO) |
 
@@ -245,13 +245,13 @@ Same normalization shape; map Jira fields:
 - `fields.summary` → `title`
 - `fields.description` (ADF) → flatten to text → `description`
 - `fields.status.name` → `state`
-- `fields.issuetype.name` → `type`
+- `fields.issuetype.name` → `sourceType` (literal, verbatim)
+- `sourceType` mapeado → `type` (`Story`→`User Story`, `Sub-task`→`Task`, `Bug`→`Bug`, `Epic`→`Epic`; tipo custom desconhecido → `Task`)
 - `fields.timeoriginalestimate` (seconds) → `/3600` → `originalEstimate`
 - `fields.timeestimate` → `remainingWork`
 - `fields.aggregatetimespent` → `completedWork`
 - `fields.customfield_10001` (epic link) → `parent`
 - `fields.labels` → `tags`
-- `fields.issuetype.name` → `sourceType` (literal, além do `type` normalizado)
 - `fields.status.statusCategory.key` (`new|indeterminate|done`) + tabela da skill → `normalizedState`
 
 ### Microsoft Planner

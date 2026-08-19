@@ -39,7 +39,7 @@ Markdown puro (sem YAML frontmatter — é doc humano para o time). 5 seções f
 - Compliance: <LGPD | GDPR | HIPAA | …>
 
 ## Hard Rules
-1. Tracker (<azure-devops|jira|planner|github-projects>) é fonte única do backlog — sem ./backlog/*.json.
+1. Tracker (`azure-devops` | `jira` | `planner` | `github-projects`) é fonte única do backlog — sem ./backlog/*.json.
 2. Comentários no tracker em 1ª pessoa do operador.
 3. <Regra específica deste projeto — ex: "Toda integração SAP via SP `acme-sap-sp`">.
 4. <…>

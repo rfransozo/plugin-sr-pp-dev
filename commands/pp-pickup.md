@@ -14,7 +14,7 @@ Caso típico: você abre Claude Code de manhã sem saber qual task pegar. `/pp-p
 ### Step 1 — Detect tool + auth
 
 Mesma detecção do `/pp-task`:
-- Sem `--tool`: infere por env (`AZURE_DEVOPS_ORG` setado → ado), `gh auth status` → github, `JIRA_TOKEN` → jira
+- Sem `--tool`: infere por env (`AZURE_DEVOPS_ORG` setado → `azure-devops`), `gh auth status` → `github-projects`, `JIRA_TOKEN` → `jira` — sempre no enum canônico, nunca no alias
 - Com `--tool <X>`: força a ferramenta especificada
 - Múltiplos disponíveis: `AskUserQuestion` ("Qual tracker buscar?")
 
