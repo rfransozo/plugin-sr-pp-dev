@@ -112,7 +112,9 @@ Respeite `limits.minIntervalMs` entre requests já nesta varredura.
 
 ### 0.8 — Capabilities de escrita
 
-Não há como descobrir permissão de INSERT/UPDATE sem escrever. Faça **um** comentário de teste em **um** chamado seu, confirme na UI, e reverta manualmente. Registre em `capabilities`. **Nunca** faça probe de DELETE.
+**Pré-condição: `authorization.informed == true` (G11).** Sem isso, pule o passo inteiro — `capabilities.comment` e `updateStatus` **permanecem `false`** e a instância opera read-only. Probar escrita num sistema de terceiro que não foi avisado é exatamente o que o G11 existe para impedir.
+
+Com a autorização registrada: não há como descobrir permissão de INSERT/UPDATE sem escrever. Faça **um** comentário de teste em **um** chamado seu, confirme na UI, e reverta manualmente. Registre o resultado em `capabilities`. **Nunca** faça probe de DELETE.
 
 ### Branches
 
@@ -120,9 +122,19 @@ Não há como descobrir permissão de INSERT/UPDATE sem escrever. Faça **um** c
 |---|---|---|
 | **(a)** PostgREST OK | spec responde, login retorna token | Segue; preenche o `trackerConfig` |
 | **(a2)** password grant off | `email_provider_disabled` / 422 | Login manual no browser → DevTools → Local Storage → `sb-<ref>-auth-token` → guarde o `refresh_token` no credential store e renove via `grant_type=refresh_token`. É a sessão dele próprio. Só muda `api.authMode: refresh-token` |
-| **(b)** não é Supabase | sem endpoint no bundle; chamadas para a própria origem (`/api/…`) ou `functions/v1` | Descoberta via `browser-ops-engineer` (`/pp-browser-do`) — ele tem `browser_network_requests`. API REST estável e autenticada por Bearer → `api.kind: custom-rest`, mesmo shape de config. GraphQL/RPC opaco → (d) |
-| **(c)** chave elevada vazada **ou** RLS aberta | GATE 1 ou GATE 2 falhou | **PARE.** Ver §Guardrails — vira obrigação de avisar, não cortesia |
-| **(d)** sem API utilizável | (b) sem API estável, (c), ou RLS bloqueia os próprios chamados | Fallback Playwright. `api.kind: none`. A modelagem toda continua valendo; muda só a camada de acesso |
+| **(b)** não é Supabase | sem endpoint no bundle; chamadas para a própria origem (`/api/…`) ou `functions/v1` | Descoberta pelo `work-tracker-engineer` em modo browser (§Fallback de browser), lendo as requisições XHR da app. API REST estável e autenticada por Bearer → `api.kind: custom-rest`, mesmo shape de config. GraphQL/RPC opaco → (d) |
+| **(c)** chave elevada vazada **ou** RLS aberta | GATE 1 ou GATE 2 falhou | **PARE — terminal.** Não existe rota de (c) para (d): o browser não é contorno de gate. Ver §Guardrails — avisar vira obrigação, não cortesia |
+| **(d)** sem API utilizável | (b) sem API estável, ou a RLS bloqueia até os chamados do próprio operador | Fallback de browser **conduzido pelo `work-tracker-engineer`** (§Fallback de browser). `api.kind: none`. A modelagem toda continua valendo; muda só a camada de acesso |
+
+### Fallback de browser
+
+Quando não há API REST utilizável (branches (b) e (d)), a app é operada pelo browser. Duas regras não-negociáveis:
+
+**Quem conduz é o `work-tracker-engineer`, não o `browser-ops-engineer`.** A hard rule do `CLAUDE.md` — só o tracker engineer toca tracker — não abre exceção por camada de acesso. Um helpdesk dirigido por browser continua sendo tracker, e passar por outro agent romperia o audit trail e a identity duality.
+
+**Nenhum artefato em disco.** O `browser-ops-engineer` grava screenshots e DOM snapshots em `./browser-ops-logs/<task-id>/` por design — adequado para automação de tenant, inadequado aqui: persistiria chamados e dados de clientes de terceiro. O `work-tracker-engineer` recebe um subset de tools de browser **sem `browser_take_screenshot`**, de modo que o artefato com PII é impossível de produzir, não apenas proibido. O G10 continua valendo: só a linha de audit log, sem conteúdo.
+
+Nada disso vale para o branch (c). Chave elevada vazada ou RLS aberta encerra a operação — o browser não é rota alternativa para um gate que falhou.
 
 ## `trackerConfig` do helpdesk
 
@@ -146,7 +158,7 @@ trackerConfig:
     date: null
   discovery:
     discoveredAt: <ISO 8601>
-    openapiHash: <sha256 dos 12KB iniciais da spec>   # G12 — detecta drift
+    openapiHash: <sha256 da spec OpenAPI completa, canonicalizada>   # G12 — detecta drift
     rlsProbe: pass             # pass | fail — fail ⇒ nada roda
   tables: { tickets: <t>, comments: <t>, profiles: <t> }
   fields:                      # conceito → coluna real; null = não existe nesta instância
@@ -198,7 +210,7 @@ Acesso automatizado a um sistema de terceiro com credencial pessoal. Estes não 
 | G9 | **Token nunca vaza** — nunca ecoado, nunca em `./_LLM/`, nunca no audit log |
 | G10 | **Audit log local** em `./_LLM/tracker-logs/<data>.md`: `<ts> · <METHOD> /rest/v1/<tabela> · filtro=<forma, sem valores> · <status> · rows=<n>`. **Sem corpos de resposta** — são PII de terceiro |
 | G11 | **Gate de autorização** — se `authorization.informed != true`, o provider opera **read-only** e recusa escrita |
-| G12 | **Drift de schema** — confira `openapiHash`; divergiu, peça re-descoberta em vez de escrever contra schema mudado |
+| G12 | **Drift de schema** — confira `openapiHash`; divergiu, peça re-descoberta em vez de escrever contra schema mudado. Hash da resposta **inteira**, chaves ordenadas: prefixo curto não detecta coluna alterada mais adiante na serialização |
 | G13 | **Nenhum valor de instância no repo** — enforced pelo check 12 do `pp-gate` |
 
 ### Avisar a consultoria
@@ -241,6 +253,6 @@ O que já está decidido e vale independente do schema:
 - Schema canônico do `trackerConfig` e enum de tracker: `pp-knowledge-curation-patterns`
 - Contrato de retorno (`normalizedState`, `unmapped_states`), templates de comment e idempotência: `work-tracker-sync-flow`
 - Molde de tracker REST não-Microsoft: `jira-patterns`
-- Fallback de browser: `browser-automation-patterns`, `browser-ops-engineer`
+- Fallback de browser: `browser-automation-patterns` (o `browser-ops-engineer` **não** conduz helpdesk — ver §Fallback de browser)
 - Credential store: `secrets-management-patterns`, `scripts/pp-helpdesk-auth.ps1`
 - Entrada: `/pp-tracker-connect`

@@ -209,13 +209,23 @@ const INSTANCE_LITERALS = [
   [/sb_(publishable|secret)_[A-Za-z0-9_-]{20,}/, 'chave Supabase de formato novo'],
   [/[a-z0-9][a-z0-9-]{2,}\.lovable\.app/, 'host concreto de app Lovable'],
 ];
-const SCANNED_EXT = new Set(['.md', '.json', '.ps1', '.cjs', '.js', '.mjs', '.yml', '.yaml', '.sh', '.bash', '.txt']);
+// Sem allowlist de extensão: a promessa é "nenhum literal no repo", e allowlist
+// deixa passar formato não previsto (.cmd, .env, .tsx, .xml, extensão maiúscula,
+// ou qualquer um que ainda não exista). Binário é descartado por heurística.
+const MAX_SCAN_BYTES = 2 * 1024 * 1024;
+function isProbablyBinary(buf) {
+  const n = Math.min(buf.length, 8192);
+  for (let i = 0; i < n; i++) if (buf[i] === 0) return true;
+  return false;
+}
 for (const f of walk(ROOT)) {
   const r = rel(f);
   if (r.startsWith('copilot-bundle/')) continue; // gerado a partir da fonte já varrida
   if (META_FILES.has(r)) continue;
-  if (!SCANNED_EXT.has(path.extname(f))) continue;
-  const content = read(f);
+  let buf;
+  try { buf = fs.readFileSync(f); } catch { continue; }
+  if (buf.length > MAX_SCAN_BYTES || isProbablyBinary(buf)) continue;
+  const content = buf.toString('utf8');
   for (const [re, what] of INSTANCE_LITERALS) {
     const m = content.match(re);
     if (m) {

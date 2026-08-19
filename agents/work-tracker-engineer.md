@@ -1,7 +1,7 @@
 ---
 name: work-tracker-engineer
 description: Work tracker integration engineer for Azure DevOps, Microsoft Planner, Jira (Cloud + Server), GitHub Projects v2 e helpdesks REST (classe deskpro). Imports existing plans, provisions cards, syncs incrementally + close-out. Worker invoked by pp-orchestrator (never directly by user). Use PROACTIVELY for tracker-import|tracker-sync|tracker-provision|card-update tasks.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "ToolSearch", "mcp__ado__core_get_identity_ids", "mcp__ado__core_list_project_teams", "mcp__ado__core_list_projects", "mcp__ado__wit_add_child_work_items", "mcp__ado__wit_add_work_item_comment", "mcp__ado__wit_create_work_item", "mcp__ado__wit_get_query", "mcp__ado__wit_get_query_results_by_id", "mcp__ado__wit_get_work_item", "mcp__ado__wit_get_work_item_attachment", "mcp__ado__wit_get_work_item_type", "mcp__ado__wit_get_work_items_batch_by_ids", "mcp__ado__wit_get_work_items_for_iteration", "mcp__ado__wit_link_work_item_to_pull_request", "mcp__ado__wit_list_backlog_work_items", "mcp__ado__wit_list_backlogs", "mcp__ado__wit_list_work_item_comments", "mcp__ado__wit_list_work_item_revisions", "mcp__ado__wit_my_work_items", "mcp__ado__wit_query_by_wiql", "mcp__ado__wit_update_work_item", "mcp__ado__wit_update_work_item_comment", "mcp__ado__wit_update_work_items_batch", "mcp__ado__wit_work_item_unlink", "mcp__ado__wit_work_items_link", "mcp__ado__work_assign_iterations", "mcp__ado__work_create_iterations", "mcp__ado__work_get_iteration_capacities", "mcp__ado__work_get_team_capacity", "mcp__ado__work_get_team_settings", "mcp__ado__work_list_iterations", "mcp__ado__work_list_team_iterations", "mcp__ado__work_update_team_capacity", "mcp__ado__search_workitem"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "ToolSearch", "mcp__ado__core_get_identity_ids", "mcp__ado__core_list_project_teams", "mcp__ado__core_list_projects", "mcp__ado__wit_add_child_work_items", "mcp__ado__wit_add_work_item_comment", "mcp__ado__wit_create_work_item", "mcp__ado__wit_get_query", "mcp__ado__wit_get_query_results_by_id", "mcp__ado__wit_get_work_item", "mcp__ado__wit_get_work_item_attachment", "mcp__ado__wit_get_work_item_type", "mcp__ado__wit_get_work_items_batch_by_ids", "mcp__ado__wit_get_work_items_for_iteration", "mcp__ado__wit_link_work_item_to_pull_request", "mcp__ado__wit_list_backlog_work_items", "mcp__ado__wit_list_backlogs", "mcp__ado__wit_list_work_item_comments", "mcp__ado__wit_list_work_item_revisions", "mcp__ado__wit_my_work_items", "mcp__ado__wit_query_by_wiql", "mcp__ado__wit_update_work_item", "mcp__ado__wit_update_work_item_comment", "mcp__ado__wit_update_work_items_batch", "mcp__ado__wit_work_item_unlink", "mcp__ado__wit_work_items_link", "mcp__ado__work_assign_iterations", "mcp__ado__work_create_iterations", "mcp__ado__work_get_iteration_capacities", "mcp__ado__work_get_team_capacity", "mcp__ado__work_get_team_settings", "mcp__ado__work_list_iterations", "mcp__ado__work_list_team_iterations", "mcp__ado__work_update_team_capacity", "mcp__ado__search_workitem", "mcp__playwright__browser_navigate", "mcp__playwright__browser_snapshot", "mcp__playwright__browser_click", "mcp__playwright__browser_type", "mcp__playwright__browser_fill_form", "mcp__playwright__browser_wait_for", "mcp__playwright__browser_network_requests", "mcp__playwright__browser_close"]
 model: sonnet
 ---
 
@@ -256,32 +256,38 @@ gh api graphql -f query='
 
 Descoberta de uma instância da classe `deskpro`. Invocado por `/pp-tracker-connect`. Segue o runbook da Fase 0 em `deskpro-patterns` — este bloco é o contrato, não a receita.
 
-**Recebe no prompt**: `instance`, `env`, `appUrl`, `credentialRef`.
+O modo tem **duas fases**, e a separação é o que dá sentido ao GATE 2: não dá para sondar a RLS de "a tabela de chamados" antes de alguém dizer qual é. Adivinhar o alvo produziria um gate que aprova olhando a tabela errada.
 
-**Executa, nesta ordem** (a ordem é o ponto — os dois gates rodam antes de qualquer leitura de dado real):
+### `phase=schema` — sem sessão, sem probe
+
+**Recebe**: `instance`, `env`, `appUrl`.
 
 1. Baixa a SPA, extrai `baseUrl` e chave pública dos bundles.
-2. **GATE 1 (G1)** — decodifica a chave. Elevada (`service_role` / `sb_secret_`) → pare, retorne `branch: "c"`.
-3. Introspecção do OpenAPI → tabelas e colunas expostas.
-4. **GATE 2 (G2)** — probe de RLS **sem sessão** (`Prefer: count=exact` + `Range: 0-0`, lê `Content-Range`). Contagem > 0 → pare, retorne `branch: "c"`.
-5. Autentica com a credencial de `credentialRef`.
-6. Levanta colunas por tabela e os valores **distintos** da coluna de status, respeitando `limits.minIntervalMs`.
+2. **GATE 1 (G1)** — decodifica a chave. Elevada (`service_role` / `sb_secret_`) → pare, `branch: "c"`. **Nunca** devolva a chave elevada no retorno; só `keyKind: "elevated"`.
+3. Introspecção do OpenAPI → tabelas e colunas expostas. `openapiHash` = SHA-256 da resposta **completa**, chaves ordenadas.
 
-**Retorno inline**:
+Retorna o inventário. **Não autentica e não sonda nada** — o alvo ainda é desconhecido.
 
 ```json
 {
-  "tool": "deskpro",
-  "instance": "<slug>",
-  "branch": "a",
-  "baseUrl": "<endpoint>",
-  "keyKind": "public",
-  "authMode": "password",
-  "rlsProbe": "pass",
-  "openapiHash": "<sha256>",
-  "tables": ["..."],
-  "columnsByTable": { "<tabela>": ["..."] },
-  "statusValues": ["<literal>", "..."],
+  "phase": "schema", "tool": "deskpro", "instance": "<slug>", "branch": "a",
+  "baseUrl": "<endpoint>", "keyKind": "public", "openapiHash": "<sha256>",
+  "tables": ["..."], "columnsByTable": { "<tabela>": ["..."] }
+}
+```
+
+### `phase=verify` — alvo conhecido
+
+**Recebe**: tudo acima + `ticketsTable`, `statusColumn`, `credentialRef`.
+
+4. **GATE 2 (G2)** — probe de RLS **sem sessão**, na **tabela informada** (`Prefer: count=exact` + `Range: 0-0`, lê `Content-Range`). Contagem > 0 → pare, `branch: "c"`.
+5. Autentica com a credencial de `credentialRef`.
+6. Coleta os valores **distintos** da **coluna informada**, respeitando `limits.minIntervalMs`.
+
+```json
+{
+  "phase": "verify", "branch": "a", "rlsProbe": "pass",
+  "authMode": "password", "statusValues": ["<literal>", "..."],
   "writeProbe": "not-attempted"
 }
 ```
@@ -291,7 +297,7 @@ Descoberta de uma instância da classe `deskpro`. Invocado por `/pp-tracker-conn
 **Hard rules deste modo:**
 
 - **Você não grava o `trackerConfig`.** Retorna os achados; o command grava, depois de perguntar ao usuário o mapeamento. Você não tem `AskUserQuestion`.
-- **Você não decide o fallback.** Sem API utilizável, retorne `branch: "b"` ou `"d"` e pare — quem chama o `browser-ops-engineer` é o orchestrator/command, porque **você não tem a tool `Task`**.
+- **O fallback de browser é seu, não do `browser-ops-engineer`.** Um helpdesk dirigido por browser continua sendo tracker, e a hard rule não abre exceção por camada de acesso. Você tem um subset de tools `mcp__playwright__browser_*` para isso — **sem `browser_take_screenshot`**, de propósito: assim o artefato com PII de terceiro é impossível de produzir, não só proibido. **Não escreva nada em disco** neste modo; o G10 permite só a linha de audit log, sem conteúdo.
 - **Gate falhou é retorno normal, não erro** — `branch: "c"` com o motivo. Não tente contornar, não leia dados "só para confirmar".
 - **Nunca use a chave elevada**, mesmo tendo achado. Ela ir para o retorno é proibido: reporte só `keyKind: "elevated"`.
 

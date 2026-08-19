@@ -197,7 +197,7 @@ Mesmo check roda no CI do repo (`.github/workflows/dual-harness-check.yml`, requ
 
 O plugin é **genérico**: endpoint, chave e host de uma instância concreta de cliente pertencem ao `trackerConfig` (em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md`), **nunca** ao repositório. É o que permite a segunda e a terceira consultoria entrarem como config nova, sem código novo — e evita vazar identificador de sistema de terceiro num repo público.
 
-Padrões proibidos em `.md`, `.json`, `.ps1`, `.cjs`, `.js`, `.yml`, `.sh`:
+Padrões proibidos em **qualquer arquivo textual** do repo:
 
 | Padrão | O que é |
 |--------|---------|
@@ -207,6 +207,8 @@ Padrões proibidos em `.md`, `.json`, `.ps1`, `.cjs`, `.js`, `.yml`, `.sh`:
 | `<sub>.lovable.app` | host concreto de app Lovable |
 
 Os padrões exigem o **valor concreto**. Placeholders (`<ref>`, `${baseUrl}`, `<appUrl>`) e as próprias regexes documentadas em `deskpro-patterns` **não** casam — verificado por teste negativo.
+
+Não há allowlist de extensão — allowlist deixa passar formato não previsto (`.cmd`, `.env`, `.tsx`, `.xml`, extensão em maiúscula, ou qualquer um que ainda não exista no repo). Binário é descartado por heurística (byte `0x00` nos primeiros 8KB, ou arquivo acima de 2MB).
 
 Exclusões: `copilot-bundle/` (gerado da fonte já varrida) e os `META_FILES` (`commands/pp-validate.md`, `tools/pp-gate/validate.cjs`), que contêm os padrões por documentarem o próprio check.
 

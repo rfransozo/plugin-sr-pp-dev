@@ -67,6 +67,14 @@ function Get-PlainTextFromSecureString {
     }
 }
 
+function Get-SecureStringFromText {
+    param([Parameter(Mandatory)][string]$Value)
+    $secure = New-Object System.Security.SecureString
+    foreach ($ch in $Value.ToCharArray()) { $secure.AppendChar($ch) }
+    $secure.MakeReadOnly()
+    $secure
+}
+
 function Request-AccessToken {
     param(
         [Parameter(Mandatory)][string]$Endpoint,
@@ -133,15 +141,16 @@ switch ($Mode) {
                 -Payload @{ refresh_token = $plain }
         }
 
-        # Rotacao: o Supabase pode devolver um refresh novo e invalidar o anterior.
+        # Rotacao: o Supabase invalida o refresh anterior ao emitir um novo. Gravamos
+        # sozinhos — este modo roda sob automacao, entao pedir input aqui travaria o
+        # chamador, que alias nem tem o valor novo (ele veio na resposta).
         # PSObject.Properties porque StrictMode derruba acesso a propriedade ausente.
         $newRefresh = $response.PSObject.Properties['refresh_token']
-        if ($record.authMode -eq 'refresh-token' -and $newRefresh -and $newRefresh.Value -ne $plain) {
-            $rotated = Read-Host -Prompt 'refresh_token rotacionado. Cole o novo valor para regravar (Enter ignora)' -AsSecureString
-            if ($rotated.Length -gt 0) {
-                $record.secret = ($rotated | ConvertFrom-SecureString)
-                $record | ConvertTo-Json | Set-Content -LiteralPath $secretPath -Encoding UTF8
-            }
+        if ($record.authMode -eq 'refresh-token' -and $newRefresh -and $newRefresh.Value -and $newRefresh.Value -ne $plain) {
+            $rotatedSecure = Get-SecureStringFromText -Value $newRefresh.Value
+            $record.secret = ($rotatedSecure | ConvertFrom-SecureString)
+            $record | ConvertTo-Json | Set-Content -LiteralPath $secretPath -Encoding UTF8
+            Write-Verbose 'refresh_token rotacionado e regravado.'
         }
 
         # Unica saida do modo token: o access token. Nada de expiry, user id ou refresh.

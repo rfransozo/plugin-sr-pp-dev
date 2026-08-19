@@ -24,13 +24,13 @@ Re-execute sempre que a app for redeployada e o schema mudar (`openapiHash` dive
 - Pergunte a URL da app (ou reaproveite a gravada).
 - **Pergunte se a consultoria foi avisada** do acesso automatizado (guardrail G11). A resposta vai para `authorization.informed` / `contact` / `date`. **`informed: false` não bloqueia a conexão** — bloqueia escrita depois. Não empurre para `true` por conveniência; o texto sugerido está em `deskpro-patterns`.
 
-### Step 3 — Descoberta + gates (delegado)
+### Step 3 — Descoberta de schema (delegado, sem sessão)
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode: instance=<slug>, env=<env>, appUrl=<url>. Execute a Fase 0 da skill deskpro-patterns: extraia baseUrl + chave pública do bundle, aplique GATE 1 (chave elevada) e GATE 2 (probe de RLS sem sessão), introspeccione o OpenAPI, autentique com a credencial de <credentialRef> e levante tabelas, colunas e os valores DISTINTOS da coluna de status. NÃO escreva arquivo. Retorne JSON inline com: baseUrl, keyKind, rlsProbe, openapiHash, tables[], columnsByTable{}, statusValues[], authMode, branch (a|a2|b|c|d).")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=schema: instance=<slug>, env=<env>, appUrl=<url>. Extraia baseUrl + chave pública do bundle, aplique GATE 1 (chave elevada), introspeccione o OpenAPI. NÃO autentique e NÃO sonde tabela nenhuma — o alvo ainda é desconhecido. NÃO escreva arquivo. Retorne JSON inline com: baseUrl, keyKind, openapiHash, tables[], columnsByTable{}, branch.")`
 
-**Se o retorno trouxer `rlsProbe: fail` ou `keyKind: elevated`** (branch (c)): **pare aqui**. Não grave `trackerConfig`, não prossiga para o Step 4. Reporte o achado ao usuário e diga que avisar a consultoria deixou de ser cortesia — é vazamento no sistema deles.
+**`keyKind: elevated`** (branch (c)): **pare aqui.** Não grave `trackerConfig`, não siga para o Step 4. Reporte e diga que avisar a consultoria deixou de ser cortesia — é vazamento no sistema deles.
 
-**Se `branch: b` ou `d`**: sem API utilizável por REST. Ofereça o caminho de browser (`/pp-browser-do` → `browser-ops-engineer`) e grave `api.kind` conforme. O fallback é decidido **aqui**, não pelo tracker engineer — ele não tem a tool `Task`.
+**`branch: b` ou `d`**: sem PostgREST. O fallback é browser conduzido pelo **próprio `work-tracker-engineer`** (ver §Fallback de browser em `deskpro-patterns`) — não delegue ao `browser-ops-engineer`: a hard rule não abre exceção por camada de acesso, e aquele agent grava screenshots/DOM em disco, o que persistiria PII de terceiro. Grave `api.kind` conforme.
 
 ### Step 4 — Propor o mapeamento
 
@@ -38,9 +38,18 @@ Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode: instance=<
 
 - Qual tabela é a de chamados, qual é a de comentários
 - Qual coluna é título / descrição / status / prioridade / solicitante / SLA
-- Para cada valor distinto de status encontrado: qual `normalizedState` corresponde (`pending` / `in_progress` / `blocked` / `done`)
 
-**Todo valor de status precisa de mapa.** Deixar um de fora significa `unmapped_states` em runtime, não default silencioso.
+Este passo vem **antes** do GATE 2 de propósito: sondar a RLS de "a tabela de chamados" sem saber qual é significaria adivinhar o alvo, e um gate que aprova olhando a tabela errada é pior que gate nenhum.
+
+### Step 4.5 — Gates de acesso + valores de status (delegado)
+
+Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada), só então autentique, e colete os valores DISTINTOS da coluna informada. Retorne JSON inline: rlsProbe, authMode, statusValues[], branch.")`
+
+**`rlsProbe: fail`** (branch (c)): **pare.** Sem `trackerConfig` gravado.
+
+Com os valores em mãos, `AskUserQuestion`: para cada status distinto, qual `normalizedState` corresponde (`pending` / `in_progress` / `blocked` / `done`).
+
+**Todo valor precisa de mapa.** Deixar um de fora significa `unmapped_states` em runtime, não default silencioso.
 
 ### Step 5 — Persistir
 
@@ -48,15 +57,16 @@ Escreve o bloco `trackerConfig` no `consultancy.md` da instância (schema em `pp
 
 **Segredo nenhum entra aqui** — só `credentialRef`. A credencial em si vai por `scripts/pp-helpdesk-auth.ps1 -Mode setup`.
 
-### Step 6 — Smoke test read-only
+### Step 6 — Critérios de aceite da conexão
 
-Delegue um INSPECT de poucos itens e confira contra a UI. Critérios de aceite:
+O INSPECT ainda não tem receita para `deskpro` (as operações da skill estão pendentes até a primeira descoberta real), então **este comando não lista chamados**. O que ele verifica:
 
-- Todos os itens retornados pertencem ao operador (um que não pertença = falha de escopo, G3)
-- 100% dos status mapeiam — nenhum `unmapped_states`
-- `./_LLM/tracker-logs/<data>.md` tem uma linha por request, sem token e sem corpo de resposta
+- Os dois gates passaram (`keyKind: public`, `rlsProbe: pass`)
+- A autenticação funcionou com a credencial do operador
+- **Todo** valor de status coletado tem `normalizedState` mapeado
+- `capabilities` reflete o que foi de fato provado — escrita fica `false` até o probe do passo 0.8, que por sua vez exige `authorization.informed == true`
 
-Falhou qualquer um: corrija o mapa e repita **antes** de habilitar escrita.
+O smoke test com chamados reais (escopo por operador, audit log sem corpo) entra junto com o INSPECT, no PR seguinte. Prometer aqui um veredito que o provider não sabe produzir seria pior que não prometer.
 
 ## Output
 
