@@ -92,9 +92,10 @@ Tests still GREEN.
 
 ```xml
 <!-- Projeto de teste: targeta o MESMO framework do código sob teste.
-     Plugin/CWA rodam no sandbox → net462. FakeXrmEasy.v9 é o flavor que
-     casa com Microsoft.CrmSdk.CoreAssemblies. -->
-<TargetFramework>net462</TargetFramework>
+     Plugin/CWA rodam no sandbox do Dataverse, que suporta 4.6.2 a 4.8 —
+     projeto novo deve usar net48. FakeXrmEasy.v9 é o flavor que casa
+     com Microsoft.CrmSdk.CoreAssemblies. -->
+<TargetFramework>net48</TargetFramework>
 
 <PackageReference Include="FakeXrmEasy.v9" Version="3.4.0" />
 <PackageReference Include="xunit" Version="2.6.0" />

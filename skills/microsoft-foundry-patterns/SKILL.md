@@ -1,13 +1,13 @@
 ---
 name: microsoft-foundry-patterns
-description: Microsoft Foundry (ex-Microsoft Foundry, renomeado no Ignite nov/2025; ex-Azure AI Studio antes disso) — projects, model catalog, prompt flow, evaluations, Agent Service, content safety filters, deployment endpoints, agent lifecycle (create/deploy/invoke/observe/trace), RBAC para projects e agents, eval patterns (groundedness, relevance, coherence, fluency, retrieval).
+description: Microsoft Foundry — nome anterior Azure AI Foundry (renomeado no Ignite de nov/2025), e Azure AI Studio antes disso — projects, model catalog, prompt flow, evaluations, Agent Service, content safety filters, deployment endpoints, agent lifecycle (create/deploy/invoke/observe/trace), RBAC para projects e agents, eval patterns (groundedness, relevance, coherence, fluency, retrieval).
 origin: Plugin Sr PP Dev
 delta: microsoft/azure-skills (MIT, Copyright Microsoft 2025) — agent lifecycle + RBAC + eval patterns
 ---
 
 # Microsoft Foundry Patterns
 
-> **Nome**: o produto se chama **Microsoft Foundry** desde o Ignite de 18/nov/2025, efetivo 01/jan/2026. A linhagem é Azure AI Studio → Microsoft Foundry → Microsoft Foundry; a funcionalidade não mudou e deployments existentes transicionaram sozinhos. Documentação e tutorial antigos ainda dizem "Microsoft Foundry" ou "AI Studio" — são o mesmo produto, não versões diferentes.
+> **Nome**: o produto se chama **Microsoft Foundry** desde o Ignite de 18/nov/2025, efetivo 01/jan/2026. A linhagem é **Azure AI Studio** → **Azure AI Foundry** → **Microsoft Foundry**; a funcionalidade não mudou e deployments existentes transicionaram sozinhos. Documentação e tutorial antigos dizem "Azure AI Foundry" ou "Azure AI Studio" — são o mesmo produto sob nomes anteriores, não versões diferentes.
 
 ## Project structure
 
