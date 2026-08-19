@@ -145,29 +145,32 @@ Document **legend** of colors/shapes if used. Document **data flow direction** (
 
 ## Licensing & Cost block (returned to pp-orchestrator)
 
-Compute estimated monthly cost. Use `pp-licensing-cost-patterns` skill for current SKU prices and AI capacity costs. Format:
+Monte a estimativa mensal. **Consulte `pp-licensing-cost-patterns` antes** — ela define o método, os nomes corretos dos SKUs, o que dispara licença premium e a regra de que **preço não se cita de memória**.
+
+**Os valores abaixo são placeholders, não exemplos para copiar.** Preencha cada linha com número consultado no dia, e registre de onde veio.
 
 ```markdown
 ## Licenciamento e Custos (estimativa mensal)
 
 | Componente | Tipo | Quantidade | Unidade | Custo unit (USD) | Custo total (USD) |
 |------------|------|------------|---------|------------------|-------------------|
-| Power Apps Premium | Per User | 40 users | mês | $20 | $800 |
-| Power Automate Premium | Per User | 5 makers | mês | $15 | $75 |
-| AI Builder credits | Capacity | 1M credits | mês | $500 | $500 |
-| Azure Function Consumption | execução | 1M execs | mês | ~$0.20 | $0.20 |
-| Azure OpenAI GPT-4o input | tokens | 10M tokens | mês | $2.50/M | $25 |
-| Azure OpenAI GPT-4o output | tokens | 2M tokens | mês | $10/M | $20 |
-| AI Search Standard | tier | 1 SU | mês | $250 | $250 |
-| Key Vault Standard | operations | 100K ops | mês | ~$0.03/10K | $0.30 |
-| **Total estimado** | | | | | **~$1670/mês** |
+| <SKU — use o nome atual> | <licença\|capacity\|consumo> | <qtd> | <unidade> | <unit> | <total> |
+| … | | | | | |
+| **Total estimado** | | | | | **<total>** |
 
-**Premissas**: <listar usuários, volumes, retenção, etc.>
-**Risco de variação**: ±30% (consumo Azure depende de uso real)
-**Otimizações sugeridas**: <reservadas para fase 2 — ex: cache, rate limit, batch>
+**Fonte dos preços**: <licensing guide / Azure pricing calculator> · consultado em <YYYY-MM-DD> · canal do cliente: <EA | CSP | MPSA | direto>
+**Premissas**: <usuários ativos, volumes, retenção, região>
+**Risco de variação**: <faixa> (consumo Azure depende de uso real)
+**Otimizações sugeridas**: <ex: cache, rate limit, batch — ver pp-licensing-cost-patterns>
 ```
 
-Use cotação BRL = 5.00 USD para conversão se solicitado.
+Regras do bloco:
+
+- **Sem preço de memória.** Se não consultou, não preencha — declare que a estimativa está pendente. Número errado num PRD é pior que número ausente.
+- **Nome de SKU atual** (Power Apps Premium, não "Per User Plan"). Ver a tabela de renomeações na skill.
+- **Canal importa** — recomendar SKU que o cliente não pode comprar no acordo dele invalida a proposta.
+- **Conversão para BRL** só com a cotação e a data explícitas na linha.
+- Um **único connector premium** licencia todos os usuários do app — cheque antes de fechar o total.
 
 ## Well-Architected Framework (WAF) — methodology
 

@@ -41,7 +41,7 @@ Evidencia
 | Critério | Dataverse File column | SharePoint Document Library |
 |----------|----------------------|----------------------------|
 | **Tamanho** | ≤ 32MB por arquivo | até 250GB (limit técnico) |
-| **Custo storage** | Conta no Dataverse capacity (~$2.50/GB) | Conta no SP storage (~$0.20/GB) |
+| **Custo storage** | Conta no Dataverse capacity (File capacity — bem mais barata que Database; ver `pp-licensing-cost-patterns`) | Conta no storage do SharePoint (ver `pp-licensing-cost-patterns`) |
 | **Performance** | Dataverse-native; query rápida | Requer SP REST/Graph (latência maior) |
 | **Versioning** | Sem versioning nativo (precisa CRUD próprio) | Versioning automático (major/minor) |
 | **Collaboration** | Não — single-tenant Dataverse | Sim — co-authoring, share links |

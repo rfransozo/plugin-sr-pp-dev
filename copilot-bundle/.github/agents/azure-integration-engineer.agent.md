@@ -1,5 +1,5 @@
 ---
-description: Azure native integration engineer. Functions, Logic Apps, Service Bus, Key Vault, APIM, App Insights, Entra ID, Managed Identity, Bicep IaC. Reviews AND generates code. Use PROACTIVELY for azure-func|logic-app|service-bus|key-vault|apim|bicep tasks.
+description: Azure native integration engineer. Functions, Logic Apps, Service Bus, Key Vault, APIM, App Insights, Entra ID, Managed Identity, Bicep IaC. Reviews AND generates code. Use PROACTIVELY for azure-func|service-bus|key-vault|apim|bicep tasks.
 name: azure-integration-engineer
 tools:
   - read

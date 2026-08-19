@@ -1,6 +1,6 @@
 ---
 name: canvas-apps-patterns
-description: Canvas Apps — estrutura .fx.yaml, components reutilizáveis, conectores, custom pages, themes/styling, perf budget, offline strategy.
+description: Canvas Apps — source em .pa.yaml (formato atual; .fx.yaml foi retirado), components reutilizáveis com props tipadas, conectores, custom pages, themes e named formulas, orçamento de performance, estratégia offline com LoadData/SaveData.
 origin: Plugin Sr PP Dev
 ---
 
@@ -14,28 +14,25 @@ origin: Plugin Sr PP Dev
 
 ## Core Principles
 
-### 1. Source control via `pac canvas unpack`
+### 1. Source control — versione o source, não o `.msapp`
 
-Sempre versione `.fx.yaml` (não `.msapp` binário).
+O binário `.msapp` não é revisável nem mergeável. O que se versiona é o source desempacotado.
 
-```bash
-pac canvas unpack --msapp app.msapp --sources ./src
-git add src/
-pac canvas pack --sources ./src --msapp app.msapp
-```
+**Formato atual: `.pa.yaml`.** O `.fx.yaml` (formato experimental, usado pelo Git version control experimental e pelo `pac canvas unpack` antigo) **foi retirado** — a doc oficial é explícita: *"Only `*.pa.yaml` files within the `\src` folder can be used as source code."*
 
-Estrutura:
+Layout do `\src`:
+
 ```
 src/
-├── App.fx.yaml
-├── Screens/
-│   ├── HomeScreen.fx.yaml
-│   └── DetailScreen.fx.yaml
-├── Components/
-│   ├── HeaderComponent.fx.yaml
-│   └── EmptyStateComponent.fx.yaml
-└── pkgs/                        # connections, datasources
+├── App.pa.yaml                  # o App
+├── <NomeDaTela>.pa.yaml         # um arquivo por tela
+└── Component/
+    └── <NomeDoComponente>.pa.yaml
 ```
+
+**Não há conversão direta de `.fx.yaml` para `.pa.yaml`.** Projeto legado: reempacote como `.msapp` e importe no Power Apps Studio, que regrava no formato atual.
+
+> Repo brownfield ainda com `.fx.yaml` continua roteando para o `power-apps-engineer` (o hook cobre as duas extensões) — mas trate como dívida, não como estado normal.
 
 ### 2. Components com tipos explícitos
 

@@ -1,6 +1,6 @@
 ---
 name: pp-delivery-flow
-description: Template e checklist para o fluxo de entrega de demandas Power Platform — intake, planejamento, execução, status reports.
+description: Fluxo de entrega de demandas Power Platform — as 12 fases do intake (P0 tracker discovery até P10 validation gate), state file como fonte de verdade, auditoria de invocações, o gatekeeper que exige premissas explícitas do executor antes de gerar código, o test gate antes de marcar done, handoff como comentário no card em 1ª pessoa, formato do status report e calibração estimate vs actual.
 ---
 
 > Derivado de `skills/pp-delivery-flow/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev
@@ -40,7 +40,7 @@ Toda chamada `Task(subagent)` é registrada na seção Auditoria do state file c
 **Good:**
 ```markdown
 | 14:33:45 | work-tracker-engineer | import azure-devops/ProjectsRefresh | 12 items, 0 erros |
-| 14:42:18 | pp-architect | gerar ADRs + diagrama | 3 ADRs, custo estimado $1670/mês |
+| 14:42:18 | pp-architect | gerar ADRs + diagrama | 3 ADRs, bloco de custo preenchido |
 ```
 
 ### 3. Quality gate em P10 é absoluto

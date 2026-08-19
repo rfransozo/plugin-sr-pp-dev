@@ -1,6 +1,6 @@
 ---
 name: workflow-orchestration-patterns
-description: Workflow multi-stage em Dataverse + Power Automate — data model paramétrico (Cadastro, Etapa, EtapaInstancia, Aprovacao, Devolucao, LogAcao), state machine pattern, SLA timer scheduled, devolução/retrabalho flow, audit trail via PostImage compare, métricas DAX (TempoMedio, %DentroPrazo, Gargalos). Pattern combinado dataverse + flows + Power BI pra workflow apps corporativos.
+description: Workflow multi-stage em Dataverse + Power Automate — data model paramétrico (Cadastro, Etapa, EtapaInstancia, Aprovacao, Devolucao, LogAcao), state machine pattern, SLA timer scheduled, devolução/retrabalho flow, audit trail comparando imagens de plugin (o pipeline e as Entity Images em si vivem em dataverse-patterns), métricas DAX (TempoMedio, %DentroPrazo, Gargalos). Pattern combinado dataverse + flows + Power BI pra workflow apps corporativos.
 ---
 
 > Derivado de `skills/workflow-orchestration-patterns/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev

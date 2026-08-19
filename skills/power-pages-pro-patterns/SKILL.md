@@ -1,6 +1,6 @@
 ---
 name: power-pages-pro-patterns
-description: Power Pages pro-development 2026 — pac pages CLI workflow (download/upload com delta), source control + branching por env, ALM via solutions + PP Pipelines (pré-req Enhanced Data Model), multi-env promotion, SPA embedding (React/Angular/Vue, GA fev/2026), Server Logic (GA abr/2026), performance (server-side cache, Liquid+FetchXML vs Web API), testing E2E (Playwright), migration legacy → Enhanced/Bootstrap 5/Entra External ID.
+description: Power Pages (portal externo) ponta a ponta — authoring com Liquid templating, Basic/Multi-step/Web Forms, Code Editor, Web API e web templates/content snippets; e delivery com pac pages CLI, source control, ALM via solutions + PP Pipelines, SPA embedding (GA fev/2026), Server Logic (GA abr/2026), performance e E2E com Playwright. Migração legacy → Enhanced Data Model / Bootstrap 5 / Entra External ID.
 origin: Plugin Sr PP Dev
 ---
 

@@ -19,7 +19,7 @@ Triage de review baseado em path/extension do arquivo.
 | `*.tsx`/`*.ts` em `spfx-*` / `SharePointFramework` / `*.sppkg` parent | `sharepoint-engineer` |
 | SP list formatting JSON, hub site templates, PnP templates XML | `sharepoint-engineer` |
 | `*.tsx` em `teams-app/` ou contém `@microsoft/teams-js` | `m365-integration-engineer` |
-| `*.fx.yaml`, `*.msapp` extracted | `power-apps-engineer` |
+| `*.pa.yaml`, `*.fx.yaml` (legado), `*.msapp` extraído | `power-apps-engineer` |
 | `FormXml`, `RibbonXml`, `SiteMap.xml`, business-rule JSON, web resource JS | `power-apps-engineer` |
 | `*.json` de Workflows folder (cloud flow) | `power-automate-engineer` |
 | `*.dax`, `*.tmdl`, `*.bim` extracted | `powerbi-dax-engineer` |

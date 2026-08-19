@@ -1,5 +1,5 @@
 ---
-description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes, literais de instância hardcoded, refs a skills inexistentes. Reporta findings agrupados por severidade.
+description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes, literais de instância hardcoded, refs a skills inexistentes, qualidade das descriptions. Reporta findings agrupados por severidade.
 agent: agent
 argument-hint: "[--strict] [--json]"
 ---
@@ -229,6 +229,25 @@ Duas regras, ambas de baixo falso-positivo:
 Escopo: `agents/`, `commands/`, `skills/`, menos `META_FILES`. Nomes de agent e de command não casam com nenhuma das duas regras, então não geram ruído.
 
 Severidade HIGH: uma skill referenciada e inexistente é instrução que o agent não consegue seguir — falha silenciosa, não erro.
+
+### 14. Qualidade da description (HIGH / MEDIUM / LOW)
+
+A `description` **é o mecanismo de seleção**: o modelo vê `name` + `description` e decide se puxa a skill ou invoca o agent; o corpo só entra depois. Description ruim não gera erro — gera conteúdo inalcançável, que passa em todos os outros checks.
+
+| Regra | Severidade | Racional |
+|---|---|---|
+| `description` ausente no frontmatter | HIGH | O artefato existe e nunca é selecionado |
+| `< 80` chars (skills e agents) | MEDIUM | Limite do `CLAUDE.md`. Commands ficam de fora: são invocados por `/nome`, não por seleção do modelo |
+| Duas descriptions **idênticas** | HIGH | Os dois artefatos competem pelo mesmo gatilho e a escolha vira sorte |
+| Cobertura de heading `< 10%` | LOW | Heurística: os termos dos próprios `##`/`###` da skill deveriam ter alguma presença na description |
+
+Sobre a heurística de cobertura — limite deliberadamente baixo, e com uma exclusão: heading de **cache datado** (`## X — fetched 2026-04-26`) é dado, não tópico ensinado, e contar seus termos puniria description correta. Foi exatamente o falso-positivo que apareceu no primeiro teste real do check.
+
+**O que este check NÃO pega**, e continua exigindo julgamento no `/pp-validate`:
+
+- Termo que existe no corpo de uma skill e em **nenhuma** description do repo — conteúdo inalcançável. Exigiria saber quais termos um usuário digitaria
+- Duas skills que competem por sobreposição **semântica** (não lexical)
+- Termo cuja description existe, mas aponta para a skill **errada** — pior que órfão, porque entrega resposta errada com confiança
 
 ## Output
 

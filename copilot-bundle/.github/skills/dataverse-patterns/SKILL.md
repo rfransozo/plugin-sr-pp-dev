@@ -1,6 +1,6 @@
 ---
 name: dataverse-patterns
-description: Dataverse server-side — plugin pipeline, IOrganizationService, ITracingService, queries, Custom APIs, security model.
+description: Dataverse — modelagem de tabelas e relacionamentos, plugins e o pipeline de execução, Pre/PostImage (Entity Images) para delta, Custom API, webhooks, alternate keys para upsert idempotente, batch operations, queries (FetchXML/OData) e security model. Inclui Dataverse → Fabric (analytics zero-copy).
 ---
 
 > Derivado de `skills/dataverse-patterns/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev

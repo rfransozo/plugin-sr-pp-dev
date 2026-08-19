@@ -1,6 +1,6 @@
 ---
 name: microsoft-learn-research-patterns
-description: Como pesquisar Microsoft Learn efetivamente — WebFetch + WebSearch, parse de conteúdo, comparar com knowledge atual, detectar mudanças (API versions, SKUs, deprecated features), formato de cache.
+description: Pesquisa em documentação Microsoft para detectar mudança de produto — deprecations, GA de feature, renomeação de SKU, mudança de API version — via MCP microsoft-learn e WebFetch, com cache por demanda, comparação contra o conhecimento atual do plugin e proposta de atualização de skill quando a doc diverge.
 ---
 
 > Derivado de `skills/microsoft-learn-research-patterns/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev

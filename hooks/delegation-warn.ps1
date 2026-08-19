@@ -42,7 +42,7 @@ $matrix = @(
     @{ rx = '/(_LLM/)?decisions/ADR-\d+-.+\.md$';                                    sp = 'pp-architect';              dm = 'ADR (Architecture Decision Record)' }
     @{ rx = '/(__tests__|tests?|Tests?)/.+\.(cs|tsx?|spec\.ts|test\.ts|py)$';        sp = 'pp-test-engineer';          dm = 'Tests (FakeXrmEasy / Jest / Pytest)' }
     @{ rx = 'playwright\.config\.(ts|js|mjs|cjs)$|/e2e/';                              sp = 'pp-test-engineer';          dm = 'E2E tests (Playwright)' }
-    @{ rx = '\.fx\.yaml$|/CanvasApps/|/Apps/Source/|/Src/Canvas/';                    sp = 'power-apps-engineer';       dm = 'Canvas Apps (PASOPA / fx.yaml)' }
+    @{ rx = '\.pa\.yaml$|\.fx\.yaml$|/CanvasApps/|/Apps/Source/';                     sp = 'power-apps-engineer';       dm = 'Canvas Apps (.pa.yaml; .fx.yaml legado)' }
     @{ rx = '/FormXml/|RibbonDiff|/SystemForms/|/Forms/[^/]+\.xml$|/SavedQueries/';   sp = 'power-apps-engineer';       dm = 'Model-Driven (Forms / Ribbon / Views)' }
     @{ rx = '/SiteMap/|sitemap\.xml$';                                                 sp = 'power-apps-engineer';       dm = 'Model-Driven SiteMap' }
     @{ rx = '/PowerPages/|/web-templates/|/web-pages/|/page-templates/.+\.html$|/web-files/|/web-roles/|/table-permissions/|/site-settings/|/site-markers/|portal\.json$'; sp = 'power-pages-engineer'; dm = 'Power Pages (Liquid / Web Templates / Web Roles / Table Permissions / Site Settings)' }

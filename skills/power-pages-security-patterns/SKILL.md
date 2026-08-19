@@ -1,6 +1,6 @@
 ---
 name: power-pages-security-patterns
-description: Segurança avançada em Power Pages — Web API row-level security, Column Security Profiles para portais, proteção contra BOLA/IDOR via Table Permissions, CSP headers, WAF integration, anti-CSRF, rate limiting.
+description: Segurança de portal Power Pages — Web Roles e Table Permissions (o default é deny), BOLA/IDOR, column security, Web API restritiva com anti-CSRF, CSP e headers de hardening, WAF/Front Door, escolha de identity provider (Entra External ID; Azure AD B2C em sunset), session timeout e lockout, rate limiting, LGPD/GDPR e checklist de auditoria.
 origin: Plugin Sr PP Dev
 ---
 
