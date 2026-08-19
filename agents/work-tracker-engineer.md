@@ -1,7 +1,7 @@
 ---
 name: work-tracker-engineer
 description: Work tracker integration engineer for Azure DevOps, Microsoft Planner, Jira (Cloud + Server), GitHub Projects v2. Imports existing plans, provisions cards, syncs incrementally + close-out. Worker invoked by pp-orchestrator (never directly by user). Use PROACTIVELY for tracker-import|tracker-sync|tracker-provision|card-update tasks.
-tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "mcp__ado__core_get_identity_ids", "mcp__ado__core_list_project_teams", "mcp__ado__core_list_projects", "mcp__ado__wit_add_child_work_items", "mcp__ado__wit_add_work_item_comment", "mcp__ado__wit_create_work_item", "mcp__ado__wit_get_query", "mcp__ado__wit_get_query_results_by_id", "mcp__ado__wit_get_work_item", "mcp__ado__wit_get_work_item_attachment", "mcp__ado__wit_get_work_item_type", "mcp__ado__wit_get_work_items_batch_by_ids", "mcp__ado__wit_get_work_items_for_iteration", "mcp__ado__wit_link_work_item_to_pull_request", "mcp__ado__wit_list_backlog_work_items", "mcp__ado__wit_list_backlogs", "mcp__ado__wit_list_work_item_comments", "mcp__ado__wit_list_work_item_revisions", "mcp__ado__wit_my_work_items", "mcp__ado__wit_query_by_wiql", "mcp__ado__wit_update_work_item", "mcp__ado__wit_update_work_item_comment", "mcp__ado__wit_update_work_items_batch", "mcp__ado__wit_work_item_unlink", "mcp__ado__wit_work_items_link", "mcp__ado__work_assign_iterations", "mcp__ado__work_create_iterations", "mcp__ado__work_get_iteration_capacities", "mcp__ado__work_get_team_capacity", "mcp__ado__work_get_team_settings", "mcp__ado__work_list_iterations", "mcp__ado__work_list_team_iterations", "mcp__ado__work_update_team_capacity", "mcp__ado__search_workitem"]
+tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "ToolSearch", "mcp__ado__core_get_identity_ids", "mcp__ado__core_list_project_teams", "mcp__ado__core_list_projects", "mcp__ado__wit_add_child_work_items", "mcp__ado__wit_add_work_item_comment", "mcp__ado__wit_create_work_item", "mcp__ado__wit_get_query", "mcp__ado__wit_get_query_results_by_id", "mcp__ado__wit_get_work_item", "mcp__ado__wit_get_work_item_attachment", "mcp__ado__wit_get_work_item_type", "mcp__ado__wit_get_work_items_batch_by_ids", "mcp__ado__wit_get_work_items_for_iteration", "mcp__ado__wit_link_work_item_to_pull_request", "mcp__ado__wit_list_backlog_work_items", "mcp__ado__wit_list_backlogs", "mcp__ado__wit_list_work_item_comments", "mcp__ado__wit_list_work_item_revisions", "mcp__ado__wit_my_work_items", "mcp__ado__wit_query_by_wiql", "mcp__ado__wit_update_work_item", "mcp__ado__wit_update_work_item_comment", "mcp__ado__wit_update_work_items_batch", "mcp__ado__wit_work_item_unlink", "mcp__ado__wit_work_items_link", "mcp__ado__work_assign_iterations", "mcp__ado__work_create_iterations", "mcp__ado__work_get_iteration_capacities", "mcp__ado__work_get_team_capacity", "mcp__ado__work_get_team_settings", "mcp__ado__work_list_iterations", "mcp__ado__work_list_team_iterations", "mcp__ado__work_update_team_capacity", "mcp__ado__search_workitem"]
 model: sonnet
 ---
 
@@ -164,8 +164,10 @@ Retorne ao caller **inline** (JSON dentro da resposta de texto), shape:
     {
       "externalId": "AB#1234",
       "title": "...",
-      "type": "Task|Bug|User Story|Feature|Epic",
-      "state": "...",
+      "type": "Task",
+      "sourceType": "Task",
+      "state": "Active",
+      "normalizedState": "in_progress",
       "originalEstimate": 8,
       "remainingWork": 8,
       "completedWork": 0,
@@ -178,6 +180,17 @@ Retorne ao caller **inline** (JSON dentro da resposta de texto), shape:
   ]
 }
 ```
+
+#### Contrato dos campos de estado e tipo
+
+| Campo | Vocabulário | Regra |
+|-------|-------------|-------|
+| `state` | **literal da ferramenta** (`Active`, `Doing`, `In Review`…) | preservado verbatim, sem tradução |
+| `normalizedState` | **`pending \| in_progress \| blocked \| done`**, ou **`null`** quando o literal não está no mapa | é o que o caller usa para decidir fluxo. Enum canônico em `pp-knowledge-curation-patterns`; mapeamento por ferramenta em `work-tracker-sync-flow`. Ver a regra de `unmapped_states` abaixo |
+| `type` | vocabulário do contrato (`Task\|Bug\|User Story\|Feature\|Epic`) | normalizado |
+| `sourceType` | **literal da ferramenta** | preservado verbatim; igual a `type` quando a ferramenta já usa esse vocabulário (caso do ADO) |
+
+**Estado literal sem mapeamento é erro, não default.** Se um `state` não estiver no mapa da ferramenta, retorne o item com `normalizedState: null` e liste-o num campo `unmapped_states: ["<literal>", …]` no topo do retorno — o caller corrige o mapa. **Nunca** assuma `pending` silenciosamente: isso faz o Execution Loop tomar decisão errada.
 
 **Não escreva arquivo.** Inclua descrição/acceptanceCriteria/comments só se o caller pedir explicitamente (mantém return curto). Para listas grandes (>50 items): retorne resumo agregado + IDs/títulos; descrições só sob demanda em sub-call.
 
@@ -195,12 +208,14 @@ Same normalization shape; map Jira fields:
 - `fields.summary` → `title`
 - `fields.description` (ADF) → flatten to text → `description`
 - `fields.status.name` → `state`
-- `fields.issuetype.name` → `type`
+- `fields.issuetype.name` → `sourceType` (literal, verbatim)
+- `sourceType` mapeado → `type` (`Story`→`User Story`, `Sub-task`→`Task`, `Bug`→`Bug`, `Epic`→`Epic`; tipo custom desconhecido → `Task`)
 - `fields.timeoriginalestimate` (seconds) → `/3600` → `originalEstimate`
 - `fields.timeestimate` → `remainingWork`
 - `fields.aggregatetimespent` → `completedWork`
 - `fields.customfield_10001` (epic link) → `parent`
 - `fields.labels` → `tags`
+- `fields.status.statusCategory.key` (`new|indeterminate|done`) + tabela da skill → `normalizedState`
 
 ### Microsoft Planner
 
@@ -210,6 +225,8 @@ mgc planner tasks list --plan-id "<planId>"
 ```
 
 Map: `id` → externalId, `title`, `bucketId`, `assignments`, `percentComplete`, `dueDateTime`, `details/description`, `details/checklist`.
+
+`normalizedState` vem de `percentComplete`: `0` → `pending`, `1..99` → `in_progress`, `100` → `done`. Planner não tem estado bloqueado nativo — use a convenção de label da skill.
 
 ### GitHub Projects v2
 
@@ -230,6 +247,8 @@ gh api graphql -f query='
   }
 ' -f org=acme -F number=42
 ```
+
+`state` vem do custom field "Status" do board (Todo / In Progress / Done — configurável por projeto); `normalizedState` sai da tabela da skill. Board com coluna customizada fora do mapa → `unmapped_states`, não default silencioso.
 
 ## PROVISION mode
 
@@ -381,11 +400,14 @@ Retorne inline:
 ```json
 {
   "byState": {"To Do": 3, "Active": 2, "Resolved": 8, "Blocked": 1},
+  "byNormalizedState": {"pending": 3, "in_progress": 2, "blocked": 1, "done": 8},
   "active": [{"externalId": "AB#1234", "title": "...", "assignedTo": "..."}],
   "blocked": [{"externalId": "AB#1240", "title": "...", "reason": "..."}],
   "lastUpdated": "<ISO 8601>"
 }
 ```
+
+`byState` tem as chaves **literais da ferramenta** (variam por processo/board); `byNormalizedState` tem sempre as **quatro** chaves canônicas (`pending|in_progress|blocked|done`), inclusive com valor `0`. Callers que agregam cross-tracker ou decidem fluxo usam `byNormalizedState`; `byState` é para exibição ao usuário.
 
 ## Auth setup helpers
 

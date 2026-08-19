@@ -1,6 +1,6 @@
 ---
 name: pp-knowledge-curation-patterns
-description: Knowledge curation — formato observed-changes (per-cliente + global), proposed-skill-updates, error-patterns, decision rules para "isto é mudança real ou anomalia", aplicação de updates em skills do plugin install dir.
+description: Knowledge curation + schema dos arquivos de contexto — hierarquia 4-level (me/consultoria/cliente/projeto), enum canônico de tracker e bloco trackerConfig, formato observed-changes (per-cliente + global), proposed-skill-updates, error-patterns, decision rules para "isto é mudança real ou anomalia", aplicação de updates em skills do plugin install dir.
 origin: Plugin Sr PP Dev
 ---
 
@@ -69,6 +69,67 @@ Plugin lê na ordem `me → consultoria → cliente → projeto` em todo entry m
 
 Path `./_LLM/context/<client>.md` (legacy, no projeto) **continua funcionando**. Quando ambos canônico e legacy existem para o mesmo cliente, **canônico ganha** (mais centralizado, multi-projeto). Recomendação: usar canônico em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/clients/<X>.md` como source of truth; deixar `./_LLM/context/<client>.md` apenas se você quer versionar com o repo do projeto.
 
+## Tracker — enum canônico e `trackerConfig`
+
+### Enum canônico (source of truth)
+
+Todo lugar que decide fluxo com base na ferramenta de tracker usa **estes valores**, literalmente:
+
+```
+azure-devops | jira | planner | github-projects
+```
+
+Aliases aceitos **apenas** em argumento de CLI (`--tool`), normalizados para o canônico antes de qualquer decisão:
+
+| Alias | Canônico |
+|-------|----------|
+| `ado` | `azure-devops` |
+| `github`, `gh` | `github-projects` |
+| `msplanner` | `planner` |
+
+> Regra do `CLAUDE.md` ("Enum value usado em decisão de fluxo deve estar declarado no schema/contrato"): não invente grafia nova. Ao adicionar um tracker, adicione **aqui primeiro**, depois nos consumidores.
+
+### Enum de estado normalizado
+
+Independente da ferramenta, o plugin raciocina sobre **quatro** estados. Este é o vocabulário que o Execution Loop usa para decidir transição:
+
+```
+pending | in_progress | blocked | done
+```
+
+O estado literal da ferramenta (`Active`, `Em andamento`, `In Review`…) é preservado à parte — ver `normalizedState` no contrato do `work-tracker-engineer`. Mapeamento literal→normalizado por ferramenta: `work-tracker-sync-flow`.
+
+### `trackerConfig` — bloco de configuração da instância
+
+Declarado no **`consultancy.md`** (a ferramenta pertence à consultoria, não ao cliente). O `client.md` pode sobrescrever campos pontuais; o projeto apenas **aponta** para qual instância usar.
+
+```yaml
+trackerConfig:
+  tool: azure-devops                # enum canônico acima
+  displayName: "ADO Contoso"        # rótulo humano desta instância
+  instance: contoso                 # slug — namespace de credencial e de config
+  defaultEnvironment: prod
+  environments:
+    prod: { orgUrl: https://dev.azure.com/contoso, project: PowerPlatform }
+    hml:  { ... }                   # opcional
+  credentialRef: ado-contoso        # chave lógica no credential store — NUNCA o valor
+  capabilities:                     # o que esta instância permite de fato
+    read: true
+    comment: true
+    updateStatus: true
+    create: true                    # false em trackers read-mostly (helpdesk)
+    delete: false                   # sempre false, por política
+  limits: { maxRowsPerRequest: 200, maxPagesPerQuery: 5, minIntervalMs: 0 }
+```
+
+**Regras**:
+
+- **Nenhum segredo aqui.** `credentialRef` é uma chave lógica; o valor vive no credential store da máquina. Token/senha/PAT nunca entram em arquivo de contexto.
+- **`capabilities` é descoberto, nunca presumido.** É o que permite um tracker read-mostly degradar com elegância em vez de falhar.
+- **`instance` namespaceia credenciais** — é o que torna possível operar várias consultorias na mesma máquina sem colisão.
+
+Consumidores: `commands/pp-tracker-status.md`, `commands/pp-deploy.md`, `agents/work-tracker-engineer.md`.
+
 ## Schema dos 4 arquivos de contexto
 
 ### Nível 1: `me.md`
@@ -104,6 +165,23 @@ Path `./_LLM/context/<client>.md` (legacy, no projeto) **continua funcionando**.
   - Não-autorizado: <X>, <Y>
 - **Tracker padrão**: Azure DevOps (org default `<consultoria-org>` se nada específico)
 
+## Tracker desta consultoria
+
+```yaml
+trackerConfig:
+  tool: azure-devops
+  displayName: "ADO Contoso"
+  instance: contoso
+  defaultEnvironment: prod
+  environments:
+    prod: { orgUrl: https://dev.azure.com/contoso, project: PowerPlatform }
+  credentialRef: ado-contoso
+  capabilities: { read: true, comment: true, updateStatus: true, create: true, delete: false }
+  limits: { maxRowsPerRequest: 200, maxPagesPerQuery: 5, minIntervalMs: 0 }
+```
+
+(schema completo em `## Tracker — enum canônico e trackerConfig` acima)
+
 ## Billing
 - Rate por task.type (USD/h):
   - dataverse-schema: 150
@@ -128,7 +206,8 @@ Path `./_LLM/context/<client>.md` (legacy, no projeto) **continua funcionando**.
 ## Identity duality
 
 ### Tracker (quem está logado no sistema de gestão)
-- **Tool**: azure-devops | jira | planner | github-projects
+- **Tool**: `azure-devops | jira | planner | github-projects` (enum canônico — ver seção acima)
+- **Instância**: `contoso` (herda o `trackerConfig` do `consultancy.md`; declare aqui só o que for override)
 - **Org/Project**: dev.azure.com/contoso → projeto "PowerPlatform"
 - **Auth method**: az login (Entra ID corporate) | PAT | Service Principal
 - **Identity source**: `mcp__ado__core_get_identity_ids` resolve em runtime (não armazene email/UPN aqui)
@@ -185,8 +264,11 @@ Reduzir 70% retrabalho em relatórios de visita técnica.
 - Consumidores do output: Engenheiros (web/desktop)
 
 ## Sponsor + tracker
+- `tracker: azure-devops` · `tracker_instance: contoso` · `tracker_environment: prod`
 - Tracker query: tag `demanda:visitas-obra` no ADO contoso/PowerPlatform
 - Parent epic: AB#100 "Visitas de Obra"
+
+> O projeto **aponta** para a instância; não redeclara URLs nem credenciais. Trocar `tracker_instance` reaponta a demanda inteira sem tocar em mais nada.
 
 ## Deadline / scope cobrado
 - Go-live: 2026-06-15

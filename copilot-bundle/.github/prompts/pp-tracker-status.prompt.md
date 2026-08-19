@@ -13,7 +13,7 @@ Puxa estado atual dos cards do tracker, compara com o **state file local** (`./_
 ## Comportamento
 
 1. Identifica demanda (slug do `${input:args}` ou intake ativa em `./_LLM/intake/`)
-2. Lê `trackerConfig` + `tasks[].externalId` do `./_LLM/intake/<slug>.md`
+2. Resolve o `trackerConfig` da instância (declarado no `consultancy.md`, apontado por `tracker_instance` no `project.md`/state file — schema em `pp-knowledge-curation-patterns`) e lê `tasks[].externalId` do `./_LLM/intake/<slug>.md`
 3. Invoca: `Task(subagent="work-tracker-engineer", prompt="STATUS mode: fetch latest state of cards <externalIds> from <tool>. Para cada card retornar (externalId, state, assignedTo, lastModified, comments_count, blockers, parent, tags). Compare com state file local (./_LLM/intake/<slug>.md, seção P9). Return divergence report.")`
 4. Tracker engineer faz PULL + diff
 5. Apresenta tabela:

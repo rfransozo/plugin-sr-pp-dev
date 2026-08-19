@@ -49,7 +49,7 @@ Sem `Aprovar` explícito no AskUserQuestion P10, **nenhum** agente executor é i
 
 ### 4. Tracker é a única fonte de verdade do backlog
 
-Backlog/tasks/issues/epics/stories vivem **só no tracker** (Azure DevOps / Planner / Jira / GitHub Projects). O plugin **nunca** cria `./backlog/<slug>.json` ou `<slug>-imported.json`. State file mantém apenas cache de IDs (resumability), não conteúdo de work items.
+Backlog/tasks/issues/epics/stories vivem **só no tracker** (`azure-devops` / `jira` / `planner` / `github-projects` — enum canônico em `pp-knowledge-curation-patterns`). O plugin **nunca** cria `./backlog/<slug>.json` ou `<slug>-imported.json`. State file mantém apenas cache de IDs (resumability), não conteúdo de work items.
 
 ## Phase Cheat Sheet
 

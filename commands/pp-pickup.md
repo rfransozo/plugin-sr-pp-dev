@@ -1,6 +1,6 @@
 ---
 description: Lista cards atribuídos ao usuário no tracker (Azure DevOps / Planner / Jira / GitHub Projects) com state Active/To Do, deixa escolher um e delega via /pp-task. Útil para sessões "qual a próxima coisa?" sem ter ID em mãos.
-argument-hint: "[--tool <ado|planner|jira|github>] [--state <active|todo|blocked|open|all>] [--top N]"
+argument-hint: "[--tool <azure-devops|jira|planner|github-projects>] [--state <active|todo|blocked|open|all>] [--top N]"
 ---
 
 # /pp-pickup
@@ -14,7 +14,7 @@ Caso típico: você abre Claude Code de manhã sem saber qual task pegar. `/pp-p
 ### Step 1 — Detect tool + auth
 
 Mesma detecção do `/pp-task`:
-- Sem `--tool`: infere por env (`AZURE_DEVOPS_ORG` setado → ado), `gh auth status` → github, `JIRA_TOKEN` → jira
+- Sem `--tool`: infere por env (`AZURE_DEVOPS_ORG` setado → `azure-devops`), `gh auth status` → `github-projects`, `JIRA_TOKEN` → `jira` — sempre no enum canônico, nunca no alias
 - Com `--tool <X>`: força a ferramenta especificada
 - Múltiplos disponíveis: `AskUserQuestion` ("Qual tracker buscar?")
 
@@ -82,7 +82,7 @@ Após escolha, invoca o fluxo do `/pp-task <externalId>` (Step 4 onwards do `/pp
 
 ## Flags
 
-- `--tool <ado|planner|jira|github>` — força a ferramenta. Útil em multi-tracker setups.
+- `--tool <azure-devops|jira|planner|github-projects>` — força a ferramenta. Útil em multi-tracker setups. Enum canônico em `pp-knowledge-curation-patterns`; os aliases `ado`, `github`/`gh` e `msplanner` são aceitos aqui e normalizados antes de qualquer decisão.
 - `--state <active|todo|blocked|open|all>` — filtro de state. **Default `open`** = `Active` + `To Do` + `Doing` + `Pending` + `Blocked` (excluindo done/closed/resolved). `active` = só Active/Doing. `todo` = só To Do/Pending. `blocked` = só blocked (útil para resolver bloqueios em batch). `all` inclui done recentes para retrospectiva.
 - `--top N` — limita quantos cards mostrar (default 10). Use `--top 30` se sua fila é grande.
 
