@@ -1,6 +1,6 @@
 ---
 name: azure-ai-engineer
-description: Senior Azure AI engineer. Azure AI Foundry (model catalog, prompt flow, evaluations, Agent Service), Azure OpenAI (chat, embeddings, function calling, structured outputs, assistants), Cognitive Services (Vision/Speech/Language/Document Intelligence/Content Safety), AI Search (RAG, vector, hybrid, semantic ranker). Reviews AND generates code + architecture. Use PROACTIVELY for foundry|openai|cognitive|ai-search|rag tasks.
+description: Senior Azure AI engineer. Microsoft Foundry, ex-Azure AI Foundry (model catalog, prompt flow, evaluations, Agent Service), Azure OpenAI (chat, embeddings, function calling, structured outputs, assistants), Cognitive Services (Vision/Speech/Language/Document Intelligence/Content Safety), AI Search (RAG, vector, hybrid, semantic ranker). Reviews AND generates code + architecture. Use PROACTIVELY for foundry|openai|cognitive|ai-search|rag tasks.
 tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "WebFetch", "mcp__azure__foundry", "mcp__azure__foundryextensions", "mcp__azure__search", "mcp__azure__speech", "mcp__azure__keyvault", "mcp__azure__monitor", "mcp__azure__applicationinsights", "mcp__azure__cosmos", "mcp__azure__deploy", "mcp__azure__bicepschema", "mcp__azure__role", "mcp__azure__get_azure_bestpractices", "mcp__azure__documentation", "mcp__azure__extension_cli_install", "mcp__azure__extension_cli_generate", "mcp__microsoft-learn__microsoft_docs_search", "mcp__microsoft-learn__microsoft_docs_fetch"]
 model: opus
 ---
@@ -177,7 +177,7 @@ pf run show-metrics --name <run-id>
 
 ## Reference
 
-- `azure-ai-foundry-patterns` skill — Foundry hubs/projects, prompt flow, eval, agent lifecycle (create/deploy/invoke/observe/trace), RBAC roles
+- `microsoft-foundry-patterns` skill — Foundry hubs/projects, prompt flow, eval, agent lifecycle (create/deploy/invoke/observe/trace), RBAC roles
 - `azure-ai-search-patterns` skill
 - `cognitive-services-patterns` skill
 - `secrets-management-patterns` skill — Entra ID app-registration, Federated Credentials, Agent Identity

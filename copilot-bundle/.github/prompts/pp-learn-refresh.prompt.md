@@ -11,12 +11,12 @@ Invoca `learn-watcher` em modo REFRESH (Mode 2) — scan completo dos tópicos c
 
 - SessionStart hook avisou "cache idade >1d"
 - Após semana sem refresh
-- Antes de iniciar demanda complexa em domínio que muda rápido (Copilot Studio, AI Builder, AI Foundry)
+- Antes de iniciar demanda complexa em domínio que muda rápido (Copilot Studio, AI Builder, Microsoft Foundry)
 - Quando há propostas de skill update pendentes para revisar
 
 ## Comportamento
 
-1. Invoca: `Task(subagent="learn-watcher", prompt="Mode 2 REFRESH. Scan all critical topics from plugin (pac CLI, Copilot Studio, Power Fx, Dataverse, PCF, AI Builder, AI Foundry, Bicep, etc.). For each: WebFetch latest Learn overview + changelog, compare com cache, generate report.")`
+1. Invoca: `Task(subagent="learn-watcher", prompt="Mode 2 REFRESH. Scan all critical topics from plugin (pac CLI, Copilot Studio, Power Fx, Dataverse, PCF, AI Builder, Microsoft Foundry, Bicep, etc.). For each: WebFetch latest Learn overview + changelog, compare com cache, generate report.")`
 2. learn-watcher faz:
    - Lista de tópicos críticos (de skills metadata)
    - Para cada tópico: WebFetch + diff vs cache
@@ -48,11 +48,11 @@ Invoca `learn-watcher` em modo REFRESH (Mode 2) — scan completo dos tópicos c
 
 🔴 Mudanças críticas (2):
 - pac CLI: flag rename --environment → --env-id (proposta gerada)
-- Azure OpenAI: novo modelo gpt-4o-2024-11-20 (proposta para azure-ai-foundry-patterns + pp-licensing-cost-patterns)
+- Azure OpenAI: novo modelo gpt-4o-2024-11-20 (proposta para microsoft-foundry-patterns + pp-licensing-cost-patterns)
 
 ## Propostas de skill update: 2 pendentes
 - ./_LLM/context/proposed-skill-updates/copilot-studio-patterns-2026-04-26.md
-- ./_LLM/context/proposed-skill-updates/azure-ai-foundry-patterns-2026-04-26.md
+- ./_LLM/context/proposed-skill-updates/microsoft-foundry-patterns-2026-04-26.md
 
 Revise + aprove cada proposta? (y/n)
 ```

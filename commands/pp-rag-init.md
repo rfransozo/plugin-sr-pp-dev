@@ -53,4 +53,4 @@ Set(gblResposta,
 );
 ```
 
-Skills: `azure-ai-foundry-patterns`, `azure-ai-search-patterns`, `azure-integration-patterns`, `custom-connector-patterns`.
+Skills: `microsoft-foundry-patterns`, `azure-ai-search-patterns`, `azure-integration-patterns`, `custom-connector-patterns`.

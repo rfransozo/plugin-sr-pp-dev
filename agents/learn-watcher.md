@@ -67,7 +67,7 @@ User pergunta sobre um tópico específico. Workflow:
 
 Scan completo dos tópicos críticos do plugin:
 
-1. Lista de tópicos cobertos (de skills metadata): pac CLI, Copilot Studio, Power Fx, Dataverse plugins, AI Builder, AI Foundry, etc.
+1. Lista de tópicos cobertos (de skills metadata): pac CLI, Copilot Studio, Power Fx, Dataverse plugins, AI Builder, Microsoft Foundry, etc.
 2. Para cada tópico, prefira `mcp__microsoft-learn__microsoft_docs_search` + `microsoft_docs_fetch`; caia para `WebFetch` se o MCP indisponível
 3. Compare com `~/.claude/plugin-data/sr-pp-dev/learn-cache-index.md`
 4. Generate report em pt-BR:
