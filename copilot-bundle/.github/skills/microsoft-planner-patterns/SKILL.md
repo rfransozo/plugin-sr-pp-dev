@@ -127,8 +127,8 @@ mgc planner tasks details patch \
 | `externalId` | task `id` |
 | `title` | `title` |
 | `description` | `details.description` |
-| `state=in_progress` | `percentComplete=50` |
-| `state=done` | `percentComplete=100` |
+| `normalizedState=in_progress` | `percentComplete=50` (leitura: `1..99`) |
+| `normalizedState=done` | `percentComplete=100` |
 | `acceptanceCriteria[]` | `details.checklist[]` |
 | `agent` | label (categoria 1-25; preset names per plan) |
 | `dependencies[]` | n/a (Planner não suporta nativamente — use label "blocks:T05") |

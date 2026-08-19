@@ -184,7 +184,7 @@ GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com 
 
 - `agents/` — 22 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
 - `commands/` — 30 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
-- `skills/` — 76 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
+- `skills/` — 77 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
 - `hooks/hooks.json` — hooks de workflow (PreToolUse / PostToolUse / SessionStart / Stop). Ver `## MCP servers bundled` no README.
 - `.mcp.json` — MCP servers bundled.
 - `scripts/` — scripts de instalação (PowerShell + Node CommonJS).

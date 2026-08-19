@@ -145,6 +145,18 @@ Próximo executor que pegar uma task dependente lê o comentário do card pai/pr
 
 (o "Local concept" abaixo é mental/em-contexto — **não persiste em arquivo**)
 
+### Enum de estado normalizado
+
+O plugin raciocina sobre **quatro** estados, independente da ferramenta:
+
+```
+pending | in_progress | blocked | done
+```
+
+É o vocabulário que o Execution Loop usa para decidir transição, e o que o `work-tracker-engineer` devolve em `normalizedState` (INSPECT) e `byNormalizedState` (STATUS). O estado **literal** da ferramenta (`Active`, `Doing`, `In Review`, `Aguardando`…) é preservado à parte em `state` / `byState` e serve só para exibição.
+
+As tabelas abaixo são o mapa `normalizedState → campo da ferramenta` (escrita). Na leitura o mapa é invertido; **literal sem correspondência é erro** (`unmapped_states`), nunca default silencioso para `pending`.
+
 ### Azure DevOps
 
 | Local concept | Azure DevOps field |
@@ -159,10 +171,10 @@ Próximo executor que pegar uma task dependente lê o comentário do card pai/pr
 | estimateHours | `Microsoft.VSTS.Scheduling.OriginalEstimate` |
 | actualHours | `Microsoft.VSTS.Scheduling.CompletedWork` |
 | acceptanceCriteria | `Microsoft.VSTS.Common.AcceptanceCriteria` (HTML list) |
-| state=pending | `System.State=To Do` |
-| state=in_progress | `System.State=Active` (or `Doing`) |
-| state=done | `System.State=Resolved` (leaf) or `Closed` |
-| state=blocked | `System.State=Active` + tag `blocked` |
+| normalizedState=pending | `System.State=To Do` |
+| normalizedState=in_progress | `System.State=Active` (or `Doing`) |
+| normalizedState=done | `System.State=Resolved` (leaf) or `Closed` |
+| normalizedState=blocked | `System.State=Active` + tag `blocked` |
 | handoff summary | Discussion comment |
 
 ### Microsoft Planner
@@ -172,8 +184,10 @@ Próximo executor que pegar uma task dependente lê o comentário do card pai/pr
 | externalId | `id` |
 | title | `title` |
 | description | `details/description` |
-| state=in_progress | `percentComplete=50` |
-| state=done | `percentComplete=100` |
+| normalizedState=pending | `percentComplete=0` |
+| normalizedState=in_progress | `percentComplete=50` (leitura: `1..99`) |
+| normalizedState=done | `percentComplete=100` |
+| normalizedState=blocked | sem equivalente nativo — label `blocked` + `percentComplete` inalterado |
 | acceptanceCriteria | `details/checklist` (each criterion = checklist item) |
 | dependencies | n/a (Planner não suporta nativamente; use label "depends-on:Tnn") |
 
@@ -189,7 +203,7 @@ Próximo executor que pegar uma task dependente lê o comentário do card pai/pr
 | estimateHours | `timeoriginalestimate` (em segundos) |
 | actualHours | worklog (`/issue/{key}/worklog`) |
 | acceptanceCriteria | custom field (configurável) ou checklist |
-| state | workflow transition (POST `/issue/{key}/transitions`) |
+| normalizedState | escrita: workflow transition (POST `/issue/{key}/transitions`). Leitura: `fields.status.statusCategory.key` → `new`=pending, `indeterminate`=in_progress, `done`=done. `blocked` não tem categoria própria — detecte por label/flag do projeto |
 | dependencies | issue links (`blocks` / `is blocked by`) |
 | handoff summary | comment |
 
@@ -200,7 +214,7 @@ Próximo executor que pegar uma task dependente lê o comentário do card pai/pr
 | externalId | item id (graph node id) |
 | title | issue/PR title |
 | description | issue body |
-| state | custom field (Status: Todo/In Progress/Done) |
+| normalizedState | custom field Status: `Todo`=pending, `In Progress`=in_progress, `Done`=done. Coluna customizada fora desses três → `unmapped_states` |
 | estimateHours | custom field (number) |
 | dependencies | sub-issues / linked issues |
 | handoff summary | issue comment |

@@ -202,7 +202,9 @@ Retorne ao caller **inline** (JSON dentro da resposta de texto), shape:
       "externalId": "AB#1234",
       "title": "...",
       "type": "Task|Bug|User Story|Feature|Epic",
+      "sourceType": "Task",
       "state": "...",
+      "normalizedState": "pending|in_progress|blocked|done",
       "originalEstimate": 8,
       "remainingWork": 8,
       "completedWork": 0,
@@ -215,6 +217,17 @@ Retorne ao caller **inline** (JSON dentro da resposta de texto), shape:
   ]
 }
 ```
+
+#### Contrato dos campos de estado e tipo
+
+| Campo | Vocabulário | Regra |
+|-------|-------------|-------|
+| `state` | **literal da ferramenta** (`Active`, `Doing`, `In Review`…) | preservado verbatim, sem tradução |
+| `normalizedState` | **`pending \| in_progress \| blocked \| done`** | é o que o caller usa para decidir fluxo. Enum canônico em `pp-knowledge-curation-patterns`; mapeamento por ferramenta em `work-tracker-sync-flow` |
+| `type` | vocabulário do contrato (`Task\|Bug\|User Story\|Feature\|Epic`) | normalizado |
+| `sourceType` | **literal da ferramenta** | preservado verbatim; igual a `type` quando a ferramenta já usa esse vocabulário (caso do ADO) |
+
+**Estado literal sem mapeamento é erro, não default.** Se um `state` não estiver no mapa da ferramenta, retorne o item com `normalizedState: null` e liste-o num campo `unmapped_states: ["<literal>", …]` no topo do retorno — o caller corrige o mapa. **Nunca** assuma `pending` silenciosamente: isso faz o Execution Loop tomar decisão errada.
 
 **Não escreva arquivo.** Inclua descrição/acceptanceCriteria/comments só se o caller pedir explicitamente (mantém return curto). Para listas grandes (>50 items): retorne resumo agregado + IDs/títulos; descrições só sob demanda em sub-call.
 
@@ -238,6 +251,8 @@ Same normalization shape; map Jira fields:
 - `fields.aggregatetimespent` → `completedWork`
 - `fields.customfield_10001` (epic link) → `parent`
 - `fields.labels` → `tags`
+- `fields.issuetype.name` → `sourceType` (literal, além do `type` normalizado)
+- `fields.status.statusCategory.key` (`new|indeterminate|done`) + tabela da skill → `normalizedState`
 
 ### Microsoft Planner
 
@@ -247,6 +262,8 @@ mgc planner tasks list --plan-id "<planId>"
 ```
 
 Map: `id` → externalId, `title`, `bucketId`, `assignments`, `percentComplete`, `dueDateTime`, `details/description`, `details/checklist`.
+
+`normalizedState` vem de `percentComplete`: `0` → `pending`, `1..99` → `in_progress`, `100` → `done`. Planner não tem estado bloqueado nativo — use a convenção de label da skill.
 
 ### GitHub Projects v2
 
@@ -267,6 +284,8 @@ gh api graphql -f query='
   }
 ' -f org=acme -F number=42
 ```
+
+`state` vem do custom field "Status" do board (Todo / In Progress / Done — configurável por projeto); `normalizedState` sai da tabela da skill. Board com coluna customizada fora do mapa → `unmapped_states`, não default silencioso.
 
 ## PROVISION mode
 
@@ -418,11 +437,14 @@ Retorne inline:
 ```json
 {
   "byState": {"To Do": 3, "Active": 2, "Resolved": 8, "Blocked": 1},
+  "byNormalizedState": {"pending": 3, "in_progress": 2, "blocked": 1, "done": 8},
   "active": [{"externalId": "AB#1234", "title": "...", "assignedTo": "..."}],
   "blocked": [{"externalId": "AB#1240", "title": "...", "reason": "..."}],
   "lastUpdated": "<ISO 8601>"
 }
 ```
+
+`byState` tem as chaves **literais da ferramenta** (variam por processo/board); `byNormalizedState` tem sempre as **quatro** chaves canônicas (`pending|in_progress|blocked|done`), inclusive com valor `0`. Callers que agregam cross-tracker ou decidem fluxo usam `byNormalizedState`; `byState` é para exibição ao usuário.
 
 ## Auth setup helpers
 

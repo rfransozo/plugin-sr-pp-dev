@@ -30,7 +30,7 @@ Cria o artefato **`./CONSTITUTION.md`** na raiz do working dir — consolida pri
 - Compliance: <LGPD | GDPR | HIPAA | …>
 
 ## Hard Rules
-1. Tracker (<tool>) é fonte única do backlog — sem ./backlog/*.json.
+1. Tracker (<azure-devops|jira|planner|github-projects>) é fonte única do backlog — sem ./backlog/*.json.
 2. Comentários no tracker em 1ª pessoa do operador.
 3. <Regra específica deste projeto>
 4. <…>

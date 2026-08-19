@@ -36,7 +36,7 @@ pac solution import --path ./out/<solution>_managed.zip \
 
 5. Pós-deploy:
    - Smoke test simples: `pac org who`
-   - Lembra rodar `/pp-tracker-sync --final` se trackerConfig existe
+   - Lembra rodar `/pp-tracker-sync --final` se a demanda tem `trackerConfig` resolvido (schema em `pp-knowledge-curation-patterns`)
    - Sugere monitorar App Insights por 30min
 
 Em caso de falha: instrução clara para rollback usando `./backup/<solution>_pre.zip`.
