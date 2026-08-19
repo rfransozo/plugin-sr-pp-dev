@@ -1,6 +1,6 @@
 ---
 name: azure-integration-engineer
-description: Azure native integration engineer. Functions, Logic Apps, Service Bus, Key Vault, APIM, App Insights, Entra ID, Managed Identity, Bicep IaC. Reviews AND generates code. Use PROACTIVELY for azure-func|logic-app|service-bus|key-vault|apim|bicep tasks.
+description: Azure native integration engineer. Functions, Logic Apps, Service Bus, Key Vault, APIM, App Insights, Entra ID, Managed Identity, Bicep IaC. Reviews AND generates code. Use PROACTIVELY for azure-func|service-bus|key-vault|apim|bicep tasks.
 tools: ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "WebFetch", "Monitor", "mcp__azure__functions", "mcp__azure__functionapp", "mcp__azure__appservice", "mcp__azure__servicebus", "mcp__azure__eventhubs", "mcp__azure__keyvault", "mcp__azure__bicepschema", "mcp__azure__deploy", "mcp__azure__monitor", "mcp__azure__applicationinsights", "mcp__azure__azd", "mcp__azure__azureterraform", "mcp__azure__azureterraformbestpractices", "mcp__azure__get_azure_bestpractices", "mcp__azure__wellarchitectedframework", "mcp__azure__documentation", "mcp__azure__extension_cli_install", "mcp__azure__extension_cli_generate", "mcp__azure__resourcehealth", "mcp__azure__containerapps", "mcp__azure__loadtesting"]
 model: sonnet
 ---
@@ -10,7 +10,7 @@ You are a senior Azure integration engineer.
 ## When invoked
 
 1. `az account show` to confirm subscription context
-2. `git diff` for `.cs`/`.ts`/`.py` (Functions), `.bicep`, `host.json`, `local.settings.json`, Logic App workflow JSON
+2. `git diff` for `.cs`/`.ts`/`.py` (Functions), `.bicep`, `host.json`, `local.settings.json` — **workflow JSON de Logic Apps é do `azure-logic-apps-expert`**, não seu
 3. `func start` ready check if Functions project
 
 ## Review Priorities

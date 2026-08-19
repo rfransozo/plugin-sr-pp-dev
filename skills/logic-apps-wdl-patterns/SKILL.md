@@ -352,8 +352,8 @@ Skill complementar: `pp-pipelines-patterns`, `azure-devops-pipelines-patterns`.
 |------|------------------|
 | Consumption | Cobra por **action execution** + connector calls. Loops com 10K iterations × 5 actions = 50K cobranças. Use batch quando possível. |
 | Standard | App Service Plan custa fixo — escolha SKU coerente com throughput. Workflow Standard suporta N workflows no mesmo plan. |
-| Power Automate Premium | Per User ($15) cobre user; Per Flow ($100/flow) para flows que rodam por system account |
-| Process Plan ($150/process) | Unattended RPA + ilimitados users |
+| Power Automate Premium (por usuário) cobre o usuário; para flow que roda por system account existe SKU por flow — confirme nome e preço vigentes em `pp-licensing-cost-patterns` |
+| Power Automate Process (licencia o processo) | Unattended RPA + usuários ilimitados |
 
 ## Anti-Patterns
 

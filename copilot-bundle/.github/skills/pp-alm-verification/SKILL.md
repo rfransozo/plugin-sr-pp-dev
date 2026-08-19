@@ -1,6 +1,6 @@
 ---
 name: pp-alm-verification
-description: ALM verification multi-phase para Power Platform — pre-commit checks (solution checker), build, deploy dry-run, smoke tests, ALM Accelerator for Power Platform.
+description: "Verificação de ALM antes do deploy — build e deploy dry-run, solution checker, validação de dependências e connection references, solution layering, plano de rollback, GitFlow/GitOps para Power Platform. É a fase de conferência: não executa o deploy, atesta que ele pode acontecer."
 ---
 
 > Derivado de `skills/pp-alm-verification/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev

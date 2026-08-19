@@ -23,7 +23,7 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 
 ## Delegation Discipline
 
-**Hard rule**: o `pp-orchestrator` (e qualquer agent não-owner) **NUNCA** cria/edita arquivos de domínio. Apenas **delega** via `Task` tool ao specialist correto. **Specialists criam scripts, código, IaC, configs** — sejam `.cs`, `.py`, `.bicep`, `.ps1`, `.tsx` PCF, `.fx.yaml`, JSON de Logic Apps, manifest Teams, `.kql`, etc.
+**Hard rule**: o `pp-orchestrator` (e qualquer agent não-owner) **NUNCA** cria/edita arquivos de domínio. Apenas **delega** via `Task` tool ao specialist correto. **Specialists criam scripts, código, IaC, configs** — sejam `.cs`, `.py`, `.bicep`, `.ps1`, `.tsx` PCF, `.pa.yaml`, JSON de Logic Apps, manifest Teams, `.kql`, etc.
 
 Em sessões longas o LLM tende a **esquecer disso** (instruction decay) e começa a editar direto. Reforços ativos:
 

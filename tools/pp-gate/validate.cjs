@@ -263,6 +263,65 @@ for (const f of sourceMd) {
   }
 }
 
+// ---------- 11. qualidade da description (HIGH/MEDIUM/LOW) ----------
+// A description E o mecanismo de selecao: o modelo ve name+description e decide
+// se puxa a skill / invoca o agent. Description ruim = conteudo inalcancavel —
+// falha silenciosa que passa em todos os outros checks.
+const DESC_MIN = 80; // CLAUDE.md: "minimo ~80 chars, descritivo o suficiente"
+const DESC_STOP = new Set(('de da do das dos e ou para por com sem em no na nos nas a o os as um uma que se como via ao aos ' +
+  'the and for with of to in on is are power platform microsoft skill patterns quando cada mais entre sobre pra tem ser ' +
+  'usar uso quais qual anti reference activate when to use core principles exemplo exemplos').split(' '));
+const descSeen = new Map();
+function descTokens(s) {
+  return new Set((s.toLowerCase().match(/[a-zà-ÿ][\wà-ÿ.-]{2,}/g) || []).filter((w) => !DESC_STOP.has(w)));
+}
+function frontmatterField(content, key) {
+  const m = content.match(/^---\n([\s\S]*?)\n---/);
+  if (!m) return null;
+  const re = new RegExp(`^${key}:\\s*(.*(?:\\n(?!\\w+:)(?!---).*)*)`, 'm');
+  const f = m[1].match(re);
+  if (!f) return null;
+  // Remove aspas do escalar YAML: sem isto, uma description "..." de 78 chars conta 80,
+  // e a mesma frase quoted vs unquoted nao e detectada como duplicada.
+  return f[1].trim().replace(/^(['"])([\s\S]*)\1$/, '$2').trim();
+}
+for (const f of [...mdFiles('skills'), ...mdFiles('agents'), ...mdFiles('commands')]) {
+  const r = rel(f);
+  if (META_FILES.has(r)) continue;
+  if (r.startsWith('skills/') && !r.endsWith('/SKILL.md')) continue; // templates/examples
+  const content = read(f);
+  const desc = frontmatterField(content, 'description');
+  const isCommand = r.startsWith('commands/');
+
+  if (!desc) { add('HIGH', 'description', r, 'sem `description` no frontmatter — o modelo nao tem como decidir invocar'); continue; }
+  if (!isCommand && desc.length < DESC_MIN) {
+    add('MEDIUM', 'description', r, `description com ${desc.length} chars (< ${DESC_MIN}) — curta demais para discriminar`);
+  }
+  const key = desc.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (descSeen.has(key)) add('HIGH', 'description', r, `description identica a ${descSeen.get(key)} — os dois competem pelo mesmo gatilho`);
+  else descSeen.set(key, r);
+
+  // Heuristica: os proprios headings da skill deveriam ter alguma presenca na description.
+  // Limite deliberadamente baixo — so pega o caso egregio, sem punir heading de processo.
+  if (r.endsWith('/SKILL.md')) {
+    const body = content.replace(/^---\n[\s\S]*?\n---\n/, '');
+    // Headings de cache datado ("## X — fetched 2026-04-26") sao DADO, nao topico
+    // ensinado; contar seus termos puniria description correta. Excluidos.
+    const heads = (body.match(/^#{2,3}\s+(.+)$/gm) || []).filter((h) => !/\d{4}-\d{2}-\d{2}/.test(h));
+    const ht = new Set();
+    for (const h of heads) for (const t of descTokens(h.replace(/[`(){}[\]|<>*#]/g, ' '))) ht.add(t);
+    if (ht.size >= 15) {
+      const dt = descTokens(desc);
+      let hit = 0;
+      for (const t of ht) if (dt.has(t)) hit++;
+      const cov = hit / ht.size;
+      if (cov < 0.10) {
+        add('LOW', 'description', r, `description cobre ${(cov * 100).toFixed(1)}% dos termos dos proprios headings (${ht.size} termos) — provavelmente nao representa o que a skill ensina`);
+      }
+    }
+  }
+}
+
 // ---------- output ----------
 const strict = process.argv.includes('--strict');
 const asJson = process.argv.includes('--json');

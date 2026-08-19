@@ -1,6 +1,6 @@
 ---
 name: end-user-documentation-patterns
-description: Documentação end-user e materiais de treinamento — manual do usuário (visão geral, telas, FAQ), treinamento usuários-chave (roteiro 90min), treinamento técnico sustentação (roteiro 4h: arch + troubleshooting + rollback), plano de implantação (cutover D-1/D0/D+1/D+7), suporte pós-go-live (SLA, ticketing, knowledge transfer). Distingue artefatos técnicos (ADRs, PRD) de artefatos end-user.
+description: Documentação end-user e materiais de treinamento — manual do usuário (visão geral, telas, FAQ), treinamento usuários-chave (roteiro 90min), treinamento técnico sustentação (roteiro 4h: arch + troubleshooting + rollback operacional (material de treinamento; o plano de rollback de deploy vive em pp-alm-verification)), plano de implantação (cutover D-1/D0/D+1/D+7), suporte pós-go-live (SLA, ticketing, knowledge transfer). Distingue artefatos técnicos (ADRs, PRD) de artefatos end-user.
 origin: Plugin Sr PP Dev
 ---
 

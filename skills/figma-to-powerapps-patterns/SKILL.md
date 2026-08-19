@@ -24,7 +24,7 @@ O path que sobrevive e é **agêntico** — encaixa direto no harness Copilot/Cl
 2. O **Figma Dev Mode MCP** expõe o design context (layout, variables, component metadata) pro agente de código.
 3. O agente gera **Power Apps Code App** (React/TS via Vite + `@microsoft/power-apps` SDK) a partir do design — ver `power-apps-code-apps-patterns` (data binding, `power.config.json`, `npx power-apps`, Managed Environment).
 
-Por que Code App (e não Canvas): o Dev Mode MCP produz **código** (React/HTML/CSS), que casa com o alvo Code App; Canvas (`.fx.yaml`) não é o output natural de um design-to-code MCP.
+Por que Code App (e não Canvas): o Dev Mode MCP produz **código** (React/HTML/CSS), que casa com o alvo Code App; Canvas (`.pa.yaml`) não é o output natural de um design-to-code MCP.
 
 ### Figma MCP — opt-in (NÃO bundled no plugin)
 
