@@ -1,5 +1,5 @@
 ---
-description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes. Reporta findings agrupados por severidade.
+description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes, literais de instância hardcoded. Reporta findings agrupados por severidade.
 argument-hint: "[--strict] [--json]"
 ---
 
@@ -192,6 +192,27 @@ node tools/build-copilot/index.cjs check
 ```
 
 Mesmo check roda no CI do repo (`.github/workflows/dual-harness-check.yml`, required status check). Severidade CRITICAL — bundle stale = a edição não chegou no harness VS Code (viola a Dual-harness discipline do `CLAUDE.md`).
+
+### 12. Literais de instância (HIGH)
+
+O plugin é **genérico**: endpoint, chave e host de uma instância concreta de cliente pertencem ao `trackerConfig` (em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md`), **nunca** ao repositório. É o que permite a segunda e a terceira consultoria entrarem como config nova, sem código novo — e evita vazar identificador de sistema de terceiro num repo público.
+
+Padrões proibidos em **qualquer arquivo textual** do repo:
+
+| Padrão | O que é |
+|--------|---------|
+| `<15-30 alnum>.supabase.co` | endpoint de projeto Supabase concreto |
+| `eyJ…` de 3 segmentos | JWT completo (chave pública ou token) |
+| `sb_publishable_…` / `sb_secret_…` | chave Supabase de formato novo |
+| `<sub>.lovable.app` | host concreto de app Lovable |
+
+Os padrões exigem o **valor concreto**. Placeholders (`<ref>`, `${baseUrl}`, `<appUrl>`) e as próprias regexes documentadas em `deskpro-patterns` **não** casam — verificado por teste negativo.
+
+Não há allowlist de extensão — allowlist deixa passar formato não previsto (`.cmd`, `.env`, `.tsx`, `.xml`, extensão em maiúscula, ou qualquer um que ainda não exista no repo). Binário é descartado por heurística (byte `0x00` nos primeiros 8KB, ou arquivo acima de 2MB).
+
+Exclusões: `copilot-bundle/` (gerado da fonte já varrida) e os `META_FILES` (`commands/pp-validate.md`, `tools/pp-gate/validate.cjs`), que contêm os padrões por documentarem o próprio check.
+
+Severidade HIGH: chave elevada ou endpoint de cliente commitado é incidente, não estilo. Ver guardrail G13 em `deskpro-patterns`.
 
 ## Output
 

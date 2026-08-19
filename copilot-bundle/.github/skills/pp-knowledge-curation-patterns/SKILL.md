@@ -77,7 +77,7 @@ Path `./_LLM/context/<client>.md` (legacy, no projeto) **continua funcionando**.
 Todo lugar que decide fluxo com base na ferramenta de tracker usa **estes valores**, literalmente:
 
 ```
-azure-devops | jira | planner | github-projects
+azure-devops | jira | planner | github-projects | deskpro
 ```
 
 Aliases aceitos **apenas** em argumento de CLI (`--tool`), normalizados para o canônico antes de qualquer decisão:
@@ -87,8 +87,11 @@ Aliases aceitos **apenas** em argumento de CLI (`--tool`), normalizados para o c
 | `ado` | `azure-devops` |
 | `github`, `gh` | `github-projects` |
 | `msplanner` | `planner` |
+| `helpdesk` | `deskpro` |
 
 > Regra do `CLAUDE.md` ("Enum value usado em decisão de fluxo deve estar declarado no schema/contrato"): não invente grafia nova. Ao adicionar um tracker, adicione **aqui primeiro**, depois nos consumidores.
+
+> **`deskpro` está em rollout.** É a classe de tracker tipo helpdesk (ver `deskpro-patterns`). Hoje só `/pp-tracker-connect` e o modo CONNECT do `work-tracker-engineer` a suportam — descoberta e configuração. Leitura, comentário e mudança de status vêm nas etapas seguintes; `/pp-pickup`, `/pp-task` e o Intake Protocol ainda **não** a oferecem, e isso é deliberado: oferecer a opção antes de existir operação seria UX quebrada.
 
 ### Enum de estado normalizado
 

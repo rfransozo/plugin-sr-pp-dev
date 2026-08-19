@@ -9,7 +9,7 @@
 ## O que é
 
 - **22 agentes** especializados coordenados pelo `pp-orchestrator` (Canvas/MDA/Code Apps, Dataverse plugins, PCF, Power Automate, Power BI, Fabric, Azure, M365, Power Pages, ALM, security, QA…).
-- **77 skills** de conhecimento de domínio (context-injected) + **30 commands** (slash-commands).
+- **78 skills** de conhecimento de domínio (context-injected) + **31 commands** (slash-commands).
 - **Intake orquestrado** — toda demanda começa em `/pp-intake`: entrevista de 12 fases → plano + backlog no seu tracker (Azure DevOps / Planner / Jira / GitHub Projects) + arquitetura + ADRs, com **quality gate** antes de executar.
 - **Dual-harness** — a mesma fonte roda no **Claude Code** (motor orquestrado completo) e no **VS Code Copilot** (knowledge-pack + CI gate, derivado). Ver [Dual-harness](#dual-harness).
 - **Guardrails** — spec-driven + test gate automático em tasks code-heavy, Delegation Discipline (cada domínio tem um owner), hooks de lint/build, security review.
@@ -81,7 +81,7 @@ Outros entry points: `/pp-task <id>` (card único), `/pp-resume-demand <slug>` (
 | Harness | O que é | Fonte |
 |---------|---------|-------|
 | **Claude Code** (fonte de verdade) | Motor orquestrado completo — intake 12-fases + P10 gate + test gate + ledger `_LLM/` + Delegation Discipline. | `agents/`, `skills/`, `commands/`, `.mcp.json`, `CLAUDE.md` |
-| **VS Code Copilot** (derivado) | Knowledge-pack + CI gate — 77 skills + 22 custom agents + 30 prompt-file commands + 4 MCP servers + instructions. | `copilot-bundle/` (gerado) |
+| **VS Code Copilot** (derivado) | Knowledge-pack + CI gate — 78 skills + 22 custom agents + 31 prompt-file commands + 4 MCP servers + instructions. | `copilot-bundle/` (gerado) |
 
 > **Nota honesta**: no VS Code, o alvo é knowledge-pack + CI gate — **não** o motor orquestrado. As garantias duras (P10 gate inline, verdict bloqueando progressão, ledger `_LLM/`, `spec_coverage`) vivem **só no Claude Code**; o enforcement machine-checkable vai pro **CI** (`pp-gate` + `dual-harness-check`, required status checks). É **aditivo**.
 

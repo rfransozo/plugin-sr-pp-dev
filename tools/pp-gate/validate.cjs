@@ -40,7 +40,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 
 // Arquivos que documentam OS PRÓPRIOS checks e por isso contêm refs de EXEMPLO
 // (ex.: `subagent="bar-engineer"` inexistente). Excluídos das varreduras de refs.
-const META_FILES = new Set(['commands/pp-validate.md']);
+const META_FILES = new Set(['commands/pp-validate.md', 'tools/pp-gate/validate.cjs']);
 
 // MCP servers bundled (.mcp.json) + host-injected documentados (github, computer-use).
 // bundled:      ado, microsoft-learn, playwright, azure
@@ -195,6 +195,42 @@ if (fs.existsSync(specsDir)) {
     if (!VALID_STATUS.has(get('status'))) add('MEDIUM', 'spec', `_LLM/specs/${f}`, `status inválido: "${get('status')}"`);
     if (!/## Acceptance criteria/.test(content)) add('MEDIUM', 'spec', `_LLM/specs/${f}`, 'seção "## Acceptance criteria" ausente');
     if (!/## Test scenarios/.test(content)) add('MEDIUM', 'spec', `_LLM/specs/${f}`, 'seção "## Test scenarios" ausente');
+  }
+}
+
+// ---------- 9. literais de instância proibidos (HIGH) ----------
+// O plugin é genérico: endpoint, chave e host de uma instância concreta de cliente
+// pertencem ao trackerConfig (em ~/.claude/.../contexts/), nunca ao repo.
+// Os padrões exigem o VALOR concreto — placeholders (`<ref>`, `${baseUrl}`) e as
+// próprias regexes documentadas nas skills não casam.
+const INSTANCE_LITERALS = [
+  [/[a-z0-9]{15,30}\.supabase\.co/, 'endpoint de projeto Supabase concreto'],
+  [/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/, 'JWT completo (chave ou token)'],
+  [/sb_(publishable|secret)_[A-Za-z0-9_-]{20,}/, 'chave Supabase de formato novo'],
+  [/[a-z0-9][a-z0-9-]{2,}\.lovable\.app/, 'host concreto de app Lovable'],
+];
+// Sem allowlist de extensão: a promessa é "nenhum literal no repo", e allowlist
+// deixa passar formato não previsto (.cmd, .env, .tsx, .xml, extensão maiúscula,
+// ou qualquer um que ainda não exista). Binário é descartado por heurística.
+const MAX_SCAN_BYTES = 2 * 1024 * 1024;
+function isProbablyBinary(buf) {
+  const n = Math.min(buf.length, 8192);
+  for (let i = 0; i < n; i++) if (buf[i] === 0) return true;
+  return false;
+}
+for (const f of walk(ROOT)) {
+  const r = rel(f);
+  if (r.startsWith('copilot-bundle/')) continue; // gerado a partir da fonte já varrida
+  if (META_FILES.has(r)) continue;
+  let buf;
+  try { buf = fs.readFileSync(f); } catch { continue; }
+  if (buf.length > MAX_SCAN_BYTES || isProbablyBinary(buf)) continue;
+  const content = buf.toString('utf8');
+  for (const [re, what] of INSTANCE_LITERALS) {
+    const m = content.match(re);
+    if (m) {
+      add('HIGH', 'instance-literal', r, `${what} hardcoded ("${m[0].slice(0, 24)}…") — mova para o trackerConfig da instância e use placeholder aqui`);
+    }
   }
 }
 
