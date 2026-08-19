@@ -88,7 +88,7 @@ O que **consome** (independe de preço):
 
 ## Otimizações que valem independente de preço
 
-**Power Apps** — connector standard no lugar de premium quando a função permite; pay-as-you-go para uso sazonal; app embedded em Teams para público interno amplo.
+**Power Apps** — connector standard no lugar de premium quando a função permite; pay-as-you-go para uso sazonal; app em ambiente **Dataverse for Teams**, executado dentro do Teams, cobre-se pelo direito incluído no Microsoft 365 — **mas só nesse cenário**: canvas app comum embedado no Teams não muda nada, e app com connector premium ou Dataverse completo continua exigindo licença premium. Confundir os dois subestima o custo no PRD.
 
 **Power Automate** — flow nativo M365 (standard) em vez de premium quando dá; child flows compartilhados; evitar ação premium dentro de loop.
 

@@ -280,7 +280,10 @@ function frontmatterField(content, key) {
   if (!m) return null;
   const re = new RegExp(`^${key}:\\s*(.*(?:\\n(?!\\w+:)(?!---).*)*)`, 'm');
   const f = m[1].match(re);
-  return f ? f[1].trim() : null;
+  if (!f) return null;
+  // Remove aspas do escalar YAML: sem isto, uma description "..." de 78 chars conta 80,
+  // e a mesma frase quoted vs unquoted nao e detectada como duplicada.
+  return f[1].trim().replace(/^(['"])([\s\S]*)\1$/, '$2').trim();
 }
 for (const f of [...mdFiles('skills'), ...mdFiles('agents'), ...mdFiles('commands')]) {
   const r = rel(f);

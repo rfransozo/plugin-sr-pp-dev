@@ -127,8 +127,8 @@ If RibbonDiffXml direct edit needed, validate against schema before commit.
 ```bash
 pac org who                              # current environment
 pac org list                             # available environments
-pac canvas unpack --msapp app.msapp --sources ./src   # emite src/*.pa.yaml
-pac canvas pack --sources ./src --msapp app.msapp
+pac canvas unpack --msapp app.msapp --sources ./src --layout SourceCode   # grava em ./src/Src/*.pa.yaml
+pac canvas pack --sources ./src --msapp app.msapp --layout SourceCode
 pac solution export --name X --managed false --path ./tmp.zip
 pac solution unpack --zipfile tmp.zip --folder ./solution
 ```

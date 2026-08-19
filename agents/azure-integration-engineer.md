@@ -10,7 +10,7 @@ You are a senior Azure integration engineer.
 ## When invoked
 
 1. `az account show` to confirm subscription context
-2. `git diff` for `.cs`/`.ts`/`.py` (Functions), `.bicep`, `host.json`, `local.settings.json`, Logic App workflow JSON
+2. `git diff` for `.cs`/`.ts`/`.py` (Functions), `.bicep`, `host.json`, `local.settings.json` — **workflow JSON de Logic Apps é do `azure-logic-apps-expert`**, não seu
 3. `func start` ready check if Functions project
 
 ## Review Priorities

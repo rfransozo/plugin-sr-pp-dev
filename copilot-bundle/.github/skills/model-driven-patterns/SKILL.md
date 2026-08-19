@@ -1,6 +1,6 @@
 ---
 name: model-driven-patterns
-description: Model-Driven Apps — FormXml e versionamento, formContext vs pageContext no UCI, business rules síncronas e assíncronas, sub-grids e filtragem avançada, Quick Create Forms, Side Pane, views e charts, e o Power Apps grid control moderno.
+description: Model-Driven Apps — FormXml e versionamento, formContext vs pageContext no UCI, business rules por escopo (Entity roda no servidor; All Forms e Specific Form no cliente), sub-grids e filtragem avançada, Quick Create Forms, Side Pane, views e charts, e o Power Apps grid control moderno.
 ---
 
 > Derivado de `skills/model-driven-patterns/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev
