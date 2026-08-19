@@ -1,6 +1,6 @@
 ---
 name: ai-builder-patterns
-description: AI no maker layer do Power Platform — AI Prompts (funções built-in AIClassify/AIExtract/AISummarize/AIReply/AITranslate/AISentiment em Power Fx e Flow, Prompt Builder para custom) e AI Builder custom models (form processing, classification, prediction, NER, sentiment, image). Credits/capacity compartilhados, integração com Canvas/Flow/MDA, considerações pt-BR, e quando subir para Foundry ou Copilot Studio.
+description: AI no maker layer do Power Platform — AI Prompts (funções built-in AIClassify/AIExtract/AISummarize/AIReply/AITranslate/AISentiment em Power Fx e Flow, Prompt Builder para custom) e AI Builder custom models (form processing, classification, prediction, NER, sentiment, image). Credits/capacity compartilhados e a transição para Copilot Credits (credits do AI Builder retirados em 01/nov/2026), integração com Canvas/Flow/MDA, considerações pt-BR, e quando subir para Foundry ou Copilot Studio.
 origin: Plugin Sr PP Dev
 ---
 
