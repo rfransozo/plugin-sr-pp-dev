@@ -16,7 +16,7 @@
 4. **`work-tracker-engineer` é o único agent que toca tracker** — outros agents nunca chamam `az boards`, `mcp__ado__wit_*`, `gh project` etc. Hard rule.
 
 ## Índice de specialists (22)
-Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-carregadas por relevância; 77 skills disponíveis). Os 22 specialists abaixo também estão disponíveis como **custom agents** em `.github/agents/` (selecione no seletor de agent do Chat); os commands viram **prompt files** (`/nome` no Chat):
+Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-carregadas por relevância; 78 skills disponíveis). Os 22 specialists abaixo também estão disponíveis como **custom agents** em `.github/agents/` (selecione no seletor de agent do Chat); os commands viram **prompt files** (`/nome` no Chat):
 
 | Specialist | Domínio |
 |------------|---------|
@@ -41,7 +41,7 @@ Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-car
 | `pp-security-reviewer` | Cross-cutting security reviewer especialista em Power Platform + Azure + M365 |
 | `pp-test-engineer` | Senior QA / test engineer |
 | `sharepoint-engineer` | Senior SharePoint Online engineer covering Lists/Libraries, Modern Pages, Hub Sites, SPFx (web parts/extensions/library components), PnP (PowerShell +… |
-| `work-tracker-engineer` | Work tracker integration engineer for Azure DevOps, Microsoft Planner, Jira (Cloud + Server), GitHub Projects v2 |
+| `work-tracker-engineer` | Work tracker integration engineer for Azure DevOps, Microsoft Planner, Jira (Cloud + Server), GitHub Projects v2 e helpdesks REST (classe deskpro) |
 
 ## Enforcement
 Neste harness (VS Code Copilot) as disciplinas acima são **guidance** — não há gate inline. O enforcement machine-checkable (refs, JSON, PS1-BOM, anti-`backlog/*.json`, counts, shellcheck/PSScriptAnalyzer) roda como **required status check** no repositório-fonte do plugin (`pp-gate` + `dual-harness-check`). O gate **duro de qualidade** do seu projeto de entrega (test coverage, `spec_coverage`) permanece inline no harness **Claude Code** via `pp-test-engineer` — não porta pro VS Code.
