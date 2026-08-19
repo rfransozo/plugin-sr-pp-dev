@@ -19,17 +19,32 @@ Análogo conceitual: `power-automate-patterns` (low-code authoring) ↔ `logic-a
 
 ## Liquid Templating
 
+`entities.<table>` carrega **um** registro por ID — não é coleção filtrável. Para listar, use `fetchxml` (controle total) ou uma `entityview` e itere `entityview.records`:
+
 ```liquid
-{% assign accounts = entities.account | filter: 'statecode', 0 | order_by: 'name' | take: 10 %}
+{% fetchxml accounts %}
+<fetch top="10">
+  <entity name="account">
+    <attribute name="name" />
+    <attribute name="revenue" />
+    <filter><condition attribute="statecode" operator="eq" value="0" /></filter>
+    <order attribute="name" />
+  </entity>
+</fetch>
+{% endfetchxml %}
 
 <ul>
-{% for acc in accounts %}
-  <li>{{ acc.name }} — {{ acc.revenue | currency: 'BRL' }}</li>
+{% for acc in accounts.results.entities %}
+  <li>{{ acc.name }} — {{ acc.revenue }}</li>
 {% endfor %}
 </ul>
 ```
 
-Tags principais: `entities`, `user`, `request`, `page`, `now`, `forloop`.
+```liquid
+{% assign conta = entities.account[meu_guid] %}   {# uso correto de entities: um registro por ID #}
+```
+
+Tags principais: `fetchxml`, `entityview`, `entities`, `user`, `request`, `page`, `now`, `forloop`.
 
 ## Forms
 

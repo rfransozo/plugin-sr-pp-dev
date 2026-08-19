@@ -103,13 +103,13 @@ Workflow:
    # Playwright E2E — roda a suite se houver config
    if [ -f playwright.config.ts ] || [ -f playwright.config.js ]; then
      npx playwright install --with-deps >/dev/null 2>&1 || true
-     npx playwright test --reporter=junit,list
+     npx playwright test
    fi
    ```
 
    Notas:
    - O guard por `playwright.config.*` evita rodar em repo que não tem E2E. Sem config, a etapa é silenciosamente pulada.
-   - O reporter `junit` grava em `test-results/junit.xml` (definido no config) — é o contrato com o parser da Step 6 e com o `stop-checks.ps1`.
+   - **Rode sem `--reporter`.** A flag de CLI **sobrescreve** o `reporter` do config, e `junit` sem `outputFile` escreve em stdout — `test-results/junit.xml` não seria criado e a Step 6 ficaria sem resultado com a suite tendo rodado. O config é o dono do reporter. Se precisar forçar por fora, use `PLAYWRIGHT_JUNIT_OUTPUT_FILE`.
    - `--with-deps` é idempotente; o `|| true` evita quebrar a etapa quando o browser já está instalado ou a máquina não tem permissão de apt.
    - Paralelismo é do próprio Playwright (`workers` no config). Contra tenant real, considere `workers: 1` para não bater em rate limit.
 
@@ -275,27 +275,28 @@ describe("AcmeCreditWidget", () => {
 - Permission scenario (user sem role → vê só o que deve)
 
 ```ts
-// tests/e2e/acme-app.spec.ts
+// tests/e2e/acme-app.spec.ts — Playwright puro, sem dependência do toolkit
 import { test, expect } from '@playwright/test';
-import { AppProvider } from '@power-platform/playwright-samples';
 
 test.describe('AcmeApp smoke', () => {
   test('app abre sem erro e lista accounts', async ({ page }) => {
-    const app = await AppProvider.launchCanvasApp(page, process.env.PP_APP_ID!);
-    await expect(app.getByRole('list', { name: /accounts/i })).not.toBeEmpty();
+    await page.goto(process.env.PP_APP_URL!);
+    await expect(page.getByRole('list', { name: /accounts/i })).not.toBeEmpty();
   });
 
   test('submit rejeita nome vazio', async ({ page }) => {
-    const app = await AppProvider.launchCanvasApp(page, process.env.PP_APP_ID!);
-    await app.navigateToScreen('scrNewAccount');
-    await app.getByRole('textbox', { name: /nome/i }).fill('');
-    await app.getByRole('button', { name: /salvar/i }).click();
-    await expect(app.getByText('Nome é obrigatório')).toBeVisible();
+    await page.goto(process.env.PP_APP_URL!);
+    await page.getByRole('button', { name: /nova conta/i }).click();
+    await page.getByRole('textbox', { name: /nome/i }).fill('');
+    await page.getByRole('button', { name: /salvar/i }).click();
+    await expect(page.getByText('Nome é obrigatório')).toBeVisible();
   });
 });
 ```
 
-Config, storage state e projects por locale/device vivem no `playwright.config.ts` — ver `playwright-e2e-patterns`. **Não** repita credencial na spec.
+O toolkit dos samples (`AppProvider`, page objects de grid/form) acelera bastante, mas **não é pacote npm** — clona-se o repo e referencia local. Confira a API no repo antes de usar; ver `playwright-e2e-patterns`.
+
+Config, **dois** storage states (maker portal e MDA/CRM não compartilham sessão) e projects por device vivem no `playwright.config.ts`. **Não** repita credencial na spec.
 
 ### `automate-flow`, `desktop-flow`
 

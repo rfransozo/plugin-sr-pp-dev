@@ -22,47 +22,53 @@ O substituto oficial são os [Power Platform Playwright samples](https://learn.m
 - Regression tests em flows críticos
 - CI/CD integration
 
-## Page Object Model dos samples
+## O toolkit dos samples — o que é verificável
 
-O repo [`microsoft/power-platform-playwright-samples`](https://github.com/microsoft/power-platform-playwright-samples) traz o POM pronto — não reescreva seletores à mão:
+O repo [`microsoft/power-platform-playwright-samples`](https://github.com/microsoft/power-platform-playwright-samples) traz page objects prontos para Power Platform.
 
-| Peça | Papel |
+**Modelo de distribuição** (importa, e surpreende): **não é pacote npm publicado.** Clona-se o repo, roda `npm run build` e referencia local. Não existe `npm install` de um pacote com esse nome.
+
+O que o README publica:
+
+| Item | Valor |
 |---|---|
-| `AppProvider` | Launcher único: canvas, model-driven ou Gen UX pela mesma API |
-| `ModelDrivenAppPage` · `CanvasAppPage` · `GenUxPage` | Métodos de alto nível por tipo de app, para o teste ler como requisito |
-| `GridComponent` | Encapsula o DOM do AG Grid (o grid moderno; o Editable/Read-Only clássico foi deprecado em mar/2026) |
-| `FormComponent` | Encapsula estrutura de form, seções e campos |
+| Entry point | `AppProvider` — lança qualquer tipo de app e expõe os page objects tipados |
+| `AppType` | `Canvas` · `ModelDriven` · `Portal` · `PowerApps` |
+| `AppLaunchMode` | `play` · `edit` · `preview` |
+| Page objects | por tipo de app, mais componentes de grid e form |
 
-Seletor customizado é sinal de que o POM não foi usado — e é a primeira coisa que quebra quando a plataforma muda o DOM.
+**A assinatura exata do `AppProvider` não está no README** — confira no repo antes de escrever teste contra ele. Esta skill não transcreve a API para não ensinar algo que não dá para verificar aqui; os exemplos abaixo são **Playwright puro**, que funciona com ou sem o toolkit.
 
-## Auth — storage state dual-domain
+Se você adotar o toolkit: ele encapsula o DOM do AG Grid e a estrutura de forms, que são exatamente as partes que quebram quando a plataforma muda. Seletor artesanal para grid/form é dívida.
 
-Power Platform autentica em **dois domínios**: o de Power Apps e o do Dynamics 365/CRM. O storage state cobre os dois, é adquirido uma vez e reusado por toda a suite.
+## Auth — dois storage states, não um
 
-```ts
-// tests/e2e/auth.setup.ts
-import { test as setup } from '@playwright/test';
+Power Platform autentica em **dois domínios** e eles **não compartilham sessão**: o do maker portal (Canvas, Gen UX) e o de Model-Driven / CRM. Um único storage state autentica um e deixa o outro fora — o sintoma é MDA falhando enquanto Canvas passa, ou o inverso.
 
-setup('authenticate', async ({ page }) => {
-  await page.goto(process.env.PP_APP_URL!);
-  await page.getByRole('textbox', { name: /email/i }).fill(process.env.TEST_USER_EMAIL!);
-  // … fluxo de login do tenant …
-  await page.context().storageState({ path: 'playwright/.auth/user.json' });
-});
+O toolkit resolve com dois fluxos e dois arquivos:
+
+```bash
+npm run auth:headful        # maker portal  → .playwright-ms-auth/state-<email>.json
+npm run auth:mda:headful    # MDA / CRM     → .playwright-ms-auth/state-mda-<email>.json
 ```
+
+Os caminhos são resolvidos por `getStorageStatePath(email)` e o `playwright.config.ts` do repo os consome automaticamente.
+
+Fazendo à mão (sem o toolkit), o princípio é o mesmo — **um setup e um state por domínio**, e cada `project` aponta para o state do domínio que ele exercita:
 
 ```ts
 // playwright.config.ts (trecho)
 projects: [
-  { name: 'setup', testMatch: /auth\.setup\.ts/ },
-  { name: 'chromium', use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json' }, dependencies: ['setup'] },
-  { name: 'mobile',   use: { ...devices['iPhone 13'],      storageState: 'playwright/.auth/user.json' }, dependencies: ['setup'] },
+  { name: 'setup:maker', testMatch: /auth\.maker\.setup\.ts/ },
+  { name: 'setup:mda',   testMatch: /auth\.mda\.setup\.ts/ },
+  { name: 'canvas', use: { ...devices['Desktop Chrome'], storageState: '.auth/maker.json' }, dependencies: ['setup:maker'] },
+  { name: 'mda',    use: { ...devices['Desktop Chrome'], storageState: '.auth/mda.json'   }, dependencies: ['setup:mda'] },
 ],
 ```
 
-> **O storage state vale 24h.** Sessão expirada faz a suite inteira falhar por auth, não por regressão. Isso é `verdict: blocked`, **nunca `fail`** — tratar como falha funcional joga o Execution Loop num ciclo de 5 iterações contra um problema de credencial. Ver §Invocação.
+> **O storage state expira (~24h).** Sessão vencida faz a suite inteira falhar por auth, não por regressão. Isso é `verdict: blocked`, **nunca `fail`** — tratar como falha funcional joga o Execution Loop num ciclo de 5 iterações contra um problema de credencial. Ver §Invocação.
 
-`playwright/.auth/` **sempre** no `.gitignore`.
+O diretório de auth **sempre** no `.gitignore` — é sessão viva.
 
 ## `playwright.config.ts`
 

@@ -250,6 +250,14 @@ for (const f of sourceMd) {
   for (const m of content.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`\s+skill\b/g)) {
     if (!skillSet.has(m[1])) bad.set(m[1], 'citada como "skill"');
   }
+  // Regra C: forma PREPOSTA, que e a dominante no repo e escapava das outras duas —
+  // "Skill correlata: `x`", "Skill de referencia: `a`, `b`", "Skills: `a`, `b`.".
+  // Sem isto o check aprovava `pp-licensing-cost` (o nome real termina em -patterns).
+  for (const m of content.matchAll(/\bskills?\b[^`\n]{0,40}?:((?:\s*`[a-z0-9][a-z0-9-]*`\s*,?)+)/gi)) {
+    for (const t of m[1].matchAll(/`([a-z0-9][a-z0-9-]*)`/g)) {
+      if (!skillSet.has(t[1])) bad.set(t[1], 'listada apos "Skill(s):"');
+    }
+  }
   for (const [name, why] of bad) {
     add('HIGH', 'skill-ref', rel(f), `referencia a skill inexistente \`${name}\` (${why}) — skills/${name}/SKILL.md nao existe`);
   }

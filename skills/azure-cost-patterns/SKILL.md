@@ -201,7 +201,7 @@ Para demandas que misturam PP + Azure (típico), `pp-architect` chama **ambas as
 - [Azure Cost Management overview](https://learn.microsoft.com/azure/cost-management-billing/costs/overview-cost-management)
 - [Cost Management REST API](https://learn.microsoft.com/rest/api/cost-management/)
 - [Azure Pricing Calculator](https://azure.microsoft.com/pricing/calculator/)
-- Skill correlata: `pp-licensing-cost` (PP side)
+- Skill correlata: `pp-licensing-cost-patterns` (PP side)
 - Skill correlata: `azure-compliance-azqr` (orphaned resources detection)
 - Agent correlato: `pp-architect` (PRD cost section)
 - Port adaptado de [microsoft/azure-skills/skills/azure-cost](https://github.com/microsoft/azure-skills/tree/main/skills/azure-cost) (MIT)

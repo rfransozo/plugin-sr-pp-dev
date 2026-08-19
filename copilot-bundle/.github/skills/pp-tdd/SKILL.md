@@ -171,14 +171,13 @@ Aqui fica só o ciclo; config, storage state, CI e a tabela de migração vivem 
 ```ts
 // tests/e2e/visit-app.spec.ts
 import { test, expect } from '@playwright/test';
-import { AppProvider } from '@power-platform/playwright-samples';
 
 test.describe('Visit App', () => {
-  test('RED: lista vazia não deve permitir submit', async ({ page }) => {
-    const app = await AppProvider.launchCanvasApp(page, process.env.PP_APP_ID!);
-    await app.getByRole('button', { name: /nova visita/i }).click();
-    await app.getByRole('button', { name: /salvar/i }).click();
-    await expect(app.getByText('Obra é obrigatória')).toBeVisible();
+  test('RED: submit sem obra deve bloquear', async ({ page }) => {
+    await page.goto(process.env.PP_APP_URL!);
+    await page.getByRole('button', { name: /nova visita/i }).click();
+    await page.getByRole('button', { name: /salvar/i }).click();
+    await expect(page.getByText('Obra é obrigatória')).toBeVisible();
   });
 });
 ```
