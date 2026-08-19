@@ -72,4 +72,4 @@ demand_slug: acme-credit-validator
 - ADR-012: Managed Identity + Key Vault para connection string Dataverse
 - Skill `azure-integration-patterns`: HTTP function structure, error handling, App Insights integration
 - Skill `secrets-management-patterns`: Key Vault refs via Managed Identity, `DefaultAzureCredential`
-- Skill `pp-test-engine-patterns` (não diretamente — Test Engine é Power Apps, não Functions; mencionado por contraste)
+- Skill `playwright-e2e-patterns` (não diretamente — E2E de app Power Platform, não Functions; mencionado por contraste)

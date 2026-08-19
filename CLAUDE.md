@@ -6,7 +6,7 @@ Instruções para sessões Claude Code trabalhando **neste repositório** (o plu
 
 - **Tracker é a única fonte de verdade do backlog** — Azure DevOps / Planner / Jira / GitHub Projects. Nunca crie `./backlog/<slug>.json`, `./backlog/<slug>-imported.json` ou qualquer arquivo paralelo de work items. Tasks vivem só no tracker. Cache de IDs em `./_LLM/intake/<slug>.md` é OK (resumability), não é backlog paralelo.
 - **State files dos fluxos de entrada vivem em `./_LLM/`** (canônico desde v1.8.0) — pasta gitignored na raiz do projeto que agrupa `intake/`, `context/`, `reports/`, `decisions/`, `proposed-skill-updates/`, etc. Tudo que o orchestrator escreve no working dir vai para lá. **Auto-migrate**: na primeira sessão num projeto que ainda tem paths legacy (`./intake/`, `./context/`, …), o orchestrator detecta e oferece mover para `./_LLM/` via `AskUserQuestion`. Hooks (`delegation-warn.ps1`) cobrem ambos os layouts durante a transição.
-- **Skills count vs Commands count**: o plugin tem `78 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `31 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
+- **Skills count vs Commands count**: o plugin tem `77 skills` (arquivos `SKILL.md` em `skills/`, context-injected) e `31 commands` (arquivos `.md` em `commands/`, user-invocable). Quando `/reload-plugins` mostra "N skills", **na verdade é o count de slash-commands** — não confunda nas docs.
 - **Plataforma**: Windows-only por design (hooks PowerShell, junctions, `pac CLI`). Caminhos com Google Drive shortcut têm latência conhecida.
 - **PowerShell scripts (`.ps1`) DEVEM ter UTF-8 BOM** — sem BOM, PS 5.1 lê como Windows-1252 e mostra mojibake (`Ã¡` em vez de `á`). Validador deve checar **presença** do BOM (oposto de scripts shell `.sh` onde BOM é proibido).
 - **Distribuição (repo público)**: instala direto do GitHub via `/plugin marketplace add rfransozo/plugin-sr-pp-dev` (zero-clone) ou tarball npm (`npm install -g https://github.com/rfransozo/plugin-sr-pp-dev/archive/refs/heads/main.tar.gz`). Multi-máquina/dev: `git clone` + Windows directory junction (`dev-install.cmd`) pra sync automático no `git pull`. Publicação em npm registry é opcional (não necessária — GitHub install funciona).
@@ -184,7 +184,7 @@ GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com 
 
 - `agents/` — 22 sub-agents especializados. Cada um auto-suficiente (workflow + tools + reference skills).
 - `commands/` — 31 slash-commands user-invocable. Cada um delega a 1+ agent ou faz orquestração leve.
-- `skills/` — 78 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
+- `skills/` — 77 SKILL.md context-injected (não user-invocable). Domain knowledge que agents puxam por reference.
 - `hooks/hooks.json` — hooks de workflow (PreToolUse / PostToolUse / SessionStart / Stop). Ver `## MCP servers bundled` no README.
 - `.mcp.json` — MCP servers bundled.
 - `scripts/` — scripts de instalação (PowerShell + Node CommonJS).

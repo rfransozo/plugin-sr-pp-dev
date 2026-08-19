@@ -7,9 +7,90 @@ description: Power Pages pro-development 2026 — pac pages CLI workflow (downlo
 
 # Power Pages Pro Patterns
 
-Complementa `power-pages-patterns` (authoring básico) e `power-pages-security-patterns` (security layers). Foco aqui: **delivery engineering** — como um dev sênior entrega Power Pages em 2026 com source control, ALM e performance, sem depender só do Design Studio visual.
+Cobre o ciclo completo de Power Pages: authoring (Liquid, forms, Web API, templates) e delivery engineering (`pac pages`, ALM, SPA, Server Logic, performance). Autorização e hardening vivem em `power-pages-security-patterns`.
 
 Análogo conceitual: `power-automate-patterns` (low-code authoring) ↔ `logic-apps-wdl-patterns` (pro Logic Apps).
+
+## When to Use Power Pages
+
+- Portal externo (clientes, parceiros, anônimos) com escrita em Dataverse
+- Formulários públicos sem licença Power Apps por usuário
+- Communities, knowledge base, self-service
+
+## Liquid Templating
+
+```liquid
+{% assign accounts = entities.account | filter: 'statecode', 0 | order_by: 'name' | take: 10 %}
+
+<ul>
+{% for acc in accounts %}
+  <li>{{ acc.name }} — {{ acc.revenue | currency: 'BRL' }}</li>
+{% endfor %}
+</ul>
+```
+
+Tags principais: `entities`, `user`, `request`, `page`, `now`, `forloop`.
+
+## Forms
+
+| Tipo | Use |
+|------|-----|
+| Basic Form | Single entity, single step |
+| Multi-step Form | Wizard com múltiplas tabs |
+| Web Form | Legacy (manter mas não criar novo) |
+| Custom (Liquid + Web API) | Lógica complexa |
+
+## Code Editor (GA desde 2024)
+
+Modern editor para Liquid/HTML/CSS/JS. Suporte a:
+- IntelliSense
+- Multi-file edit
+- Source control via Power Platform CLI
+
+Source control via `pac pages` — ver §`pac pages` CLI workflow abaixo, que é o comando canônico.
+
+## Web API (Dataverse Web API direto do portal)
+
+Permite chamar Dataverse de Liquid/JS no browser sem expor connector.
+
+Pré-requisitos:
+1. **Habilitar Web API** em Portal Management → Site Settings:
+   ```
+   Webapi/<entity>/enabled  = true
+   Webapi/<entity>/fields   = name,statuscode,createdon  (lista explícita)
+   ```
+2. **Table Permissions** controlam o acesso (Read/Write/Create/Delete por web role)
+3. **CORS**: Web API funciona via mesma origem do portal (sem CORS necessário)
+
+JS no portal:
+```javascript
+// Read
+fetch("/_api/contacts?$select=fullname,emailaddress1&$filter=statecode eq 0", {
+    headers: { "Accept": "application/json" }
+}).then(r => r.json()).then(data => console.log(data.value));
+
+// Create (com __RequestVerificationToken)
+const token = document.querySelector("[name=__RequestVerificationToken]").value;
+fetch("/_api/contacts", {
+    method: "POST",
+    headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "__RequestVerificationToken": token
+    },
+    body: JSON.stringify({ firstname: "Ana", lastname: "Silva" })
+});
+```
+
+## Web Templates + Content Snippets
+
+| Item | Use |
+|------|-----|
+| **Web Template** | Layout reutilizável em Liquid (header, footer, custom widget) |
+| **Content Snippet** | Texto/HTML reutilizável (mensagens, disclaimers, traduções pt-BR/en-US) |
+| **Web File** | Asset estático (img, pdf, js, css) — versionado via solution |
+
+Snippets respeitam idioma: `{{ snippets["welcome-message"] }}` puxa o snippet do idioma ativo automaticamente.
 
 ## `pac pages` CLI workflow (canônico)
 
@@ -112,6 +193,16 @@ Server-side JavaScript dentro do portal — alternativa a Azure Function para l�
 
 ## Performance
 
+| Item | Threshold |
+|------|-----------|
+| Liquid template cache | 5 min default — cuidado com queries dinâmicas que invalidam |
+| Page weight | < 1MB total (incluindo CSS/JS); >2MB = lento em mobile |
+| Concurrent users | Plan-dependent: Per User (limite por user); Per Login (capacity tier) |
+| `entityview` Liquid tag | `take=20` máx por página; lazy load via Web API |
+
+CDN para web files grandes e HTTP/2 para multiplexação são configurados em Site Settings — confirme os nomes das keys no portal do ambiente antes de aplicar; eles variam por versão e já houve divergência de documentação aqui.
+
+
 - **Server-side cache** (~5min default) — Liquid render cacheado por URL + user role. **Não desative** sem razão (kills throughput de portais públicos).
 - **Liquid + FetchXML para read** — server-side, hits cache. Para read-heavy lists, sempre preferir over Web API.
 - **Web API client-side para UX dinâmica** — lazy load, pagination, edits in-place, sem page reload.
@@ -138,6 +229,13 @@ Server-side JavaScript dentro do portal — alternativa a Azure Function para l�
 
 ## Anti-patterns
 
+- Sem Table Permissions = página em branco (o default é deny, e o sintoma não diz isso)
+- Liquid query sem `take` = puxa milhares de registros
+- Form usando JS para mascarar campo em vez de Table Permission — é bypassável
+- Usuário admin hardcoded no Liquid
+- Misturar Web Forms e Multi-step Forms na mesma jornada
+
+
 - **Editar via Design Studio sem source control** — perde rastreabilidade; conflito multi-dev; sem PR review.
 - **`pac pages upload` sem entender delta** — em casos extremos pode sobrescrever config feita via UI fora do branch; combine sempre com pull antes de push em sites colaborativos.
 - **Ignorar Table Permissions enforcement (jun/2026)** — sites com `Enable Table Permissions = false` quebram em prod a partir dessa data.
@@ -148,6 +246,6 @@ Server-side JavaScript dentro do portal — alternativa a Azure Function para l�
 ## Referência
 
 - Agent owner: `power-pages-engineer` (`task.type: power-pages`).
-- Irmãs: `power-pages-patterns` (Liquid authoring), `power-pages-security-patterns` (Web Roles + Table Permissions + auth + OWASP).
+- Irmã: `power-pages-security-patterns` (Web Roles + Table Permissions, BOLA/IDOR, CSP/WAF, identity provider, LGPD). O authoring básico (Liquid, forms, Web API, templates) foi absorvido nesta skill.
 - Cross-ref: `dataverse-odata-webapi-patterns` (Web API), `accessibility-patterns` (WCAG público), `pp-pipelines-patterns` (PP Pipelines requer Enhanced Data Model).
 - Docs MS: [pac pages CLI reference](https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/pages); [Power Pages security](https://learn.microsoft.com/en-us/power-pages/security/power-pages-security); [Bootstrap 5 GA](https://learn.microsoft.com/en-us/power-pages/configure/bootstrap-version-5); [ALM com solutions](https://learn.microsoft.com/en-us/power-platform/alm/pipelines).

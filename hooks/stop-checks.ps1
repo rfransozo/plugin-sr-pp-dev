@@ -61,31 +61,36 @@ if ($intake -and -not (Test-Path $reportPath)) {
 }
 
 # 4) Test failures + TDD iteration limit
-$logDir = './tests/output'
-if (Test-Path $logDir) {
-    $latestRun = Get-ChildItem $logDir -Recurse -Filter 'test-results*.xml' -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
+# Diretorios candidatos: Playwright (test-results/, playwright-report/) e o legado do
+# Test Engine (tests/output/, deprecado abr/2026). O XPath JUnit abaixo vale para os dois.
+$logDirs = @('./test-results', './playwright-report', './tests/output')
+$latestRun = $logDirs |
+    Where-Object { Test-Path $_ } |
+    ForEach-Object { Get-ChildItem $_ -Recurse -Include 'test-results*.xml', 'junit*.xml', 'results*.xml' -ErrorAction SilentlyContinue } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
 
-    if ($latestRun -and ((Get-Date) - $latestRun.LastWriteTime).TotalMinutes -lt 10) {
-        try {
-            [xml]$results = Get-Content $latestRun.FullName -Raw -ErrorAction Stop
-            $failed = $results.SelectNodes('//testcase[failure or error]')
-            if ($failed.Count -gt 0) {
-                Write-Host ('[pp-test-engineer] AVISO: ' + $failed.Count + ' tests falhando em ' +
-                            $latestRun.Name +
-                            '. Considere modo test-first com iteracao capped (max 5) — invoke pp-test-engineer ' +
-                            'com mode=test-first-green + lista de failing tests para hint estruturado ao executor.')
-            }
-        } catch { Write-Verbose "leitura de test status falhou (best-effort): $_" }
-    }
-
-    if ($intake) {
-        $content = Get-Content $intake.FullName -Raw
-        if ($content -match 'iteration_count.*[5-9]|iteration_count.*\d{2,}') {
-            Write-Warning ('[pp-test-engineer] LIMITE: task com iteration_count >= 5 detectado. ' +
-                           'TDD loop deve parar e pedir intervenção humana — não invoque executor de novo automaticamente.')
+if ($latestRun -and ((Get-Date) - $latestRun.LastWriteTime).TotalMinutes -lt 10) {
+    try {
+        [xml]$results = Get-Content $latestRun.FullName -Raw -ErrorAction Stop
+        $failed = $results.SelectNodes('//testcase[failure or error]')
+        if ($failed.Count -gt 0) {
+            Write-Host ('[pp-test-engineer] AVISO: ' + $failed.Count + ' tests falhando em ' +
+                        $latestRun.Name +
+                        '. Considere modo test-first com iteracao capped (max 5) — invoke pp-test-engineer ' +
+                        'com mode=test-first-green + lista de failing tests para hint estruturado ao executor.')
         }
+    } catch { Write-Verbose "leitura de test status falhou (best-effort): $_" }
+}
+
+# O limite de iteracao NAO depende de existir output de teste. Antes estava aninhado
+# no Test-Path do diretorio de resultados, entao so disparava em repo com Test Engine —
+# ou seja, nunca em repo novo, que e exatamente onde o loop pode disparar.
+if ($intake) {
+    $content = Get-Content $intake.FullName -Raw
+    if ($content -match 'iteration_count.*[5-9]|iteration_count.*\d{2,}') {
+        Write-Warning ('[pp-test-engineer] LIMITE: task com iteration_count >= 5 detectado. ' +
+                       'TDD loop deve parar e pedir intervenção humana — não invoque executor de novo automaticamente.')
     }
 }
 

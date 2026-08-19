@@ -164,7 +164,7 @@ grep -rE "\{%\s*fetchxml\b" ./PowerPages/web-templates      # achar FetchXML inl
 
 ## Reference
 
-- `power-pages-patterns` skill (Liquid authoring, Web Templates, Web Forms, Web API basics)
+- `power-pages-pro-patterns` skill (Liquid authoring, Web Templates, Web Forms, Web API + `pac pages`, ALM, SPA, Server Logic)
 - `power-pages-security-patterns` skill (Web Roles, Table Permissions, auth providers, OWASP/IDOR, CSP/WAF, anti-CSRF)
 - `power-pages-pro-patterns` skill (pac pages CLI workflow + ALM solutions + SPA + Server Logic + performance — pro-dev moderno 2026)
 - `dataverse-odata-webapi-patterns` skill (Web API queries do portal contra Dataverse)

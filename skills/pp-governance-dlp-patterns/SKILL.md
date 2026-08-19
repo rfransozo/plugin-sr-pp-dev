@@ -190,7 +190,7 @@ Pré-requisito: licença Premium/per-user no environment. Habilite no PP admin c
 - [ ] Connectors core MS classificados em Business
 - [ ] HTTP em Business com endpoint filter ou Blocked
 - [ ] Custom connectors em default-Blocked até review
-- [ ] CoE Starter Kit instalado em env Governance
+- [ ] Inventário de tenant ativo (PPAC → Resources; CoE Starter Kit só se legado)
 - [ ] Flow "Connector Approval" configurado
 - [ ] Env PRD com policy mais estrita que DEV/UAT
 - [ ] DLP review trimestral agendado
@@ -199,7 +199,7 @@ Pré-requisito: licença Premium/per-user no environment. Habilite no PP admin c
 
 ## Referências
 
-Skill `pp-alm-engineer` para validação pré-deploy. Skill `pp-architect` para ADR de DLP. Skill `coe-starter-kit-patterns` para governance automation.
+Agents: `pp-alm-engineer` (validação pré-deploy), `pp-architect` (ADR de DLP). Skill `coe-starter-kit-patterns` para governança de tenant em escala (PPAC nativo; CoE Starter Kit é legado desde fev/2026).
 
 ## Anti-Patterns
 

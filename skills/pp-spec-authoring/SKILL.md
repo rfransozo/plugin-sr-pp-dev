@@ -191,10 +191,10 @@ Log no state file `### Auditoria`:
 | `pcf`                 | Jest + React Testing Library                          |
 | `azure-func`          | xUnit (Functions Worker SDK) + integration via `func start` |
 | `logic-app`           | Test plan em `./tests/logicapps/<name>.test.md` (Microsoft não tem framework formal) |
-| `automate-flow`       | Test plan em `./tests/flows/<name>.test.md` + Test Engine quando UI (Test Studio é legado) |
+| `automate-flow`       | Test plan em `./tests/flows/<name>.test.md` + Playwright quando há UI                      |
 | `desktop-flow`        | Test plan em `./tests/desktop-flows/<name>.test.md` (manual reproducer) |
-| `canvas`, `custom-page` | Power Apps Test Engine YAML                         |
-| `model-driven`, `form` | Power Apps Test Engine YAML                          |
+| `canvas`, `custom-page` | Playwright E2E (POM dos Power Platform samples)     |
+| `model-driven`, `form` | Playwright E2E (POM dos Power Platform samples)      |
 | `dataverse-schema`    | xUnit (verifica metadata via FakeXrmEasy after `pac modelbuilder build`) |
 | `code-app`            | Vitest/Jest + React Testing Library (unit) + Playwright E2E             |
 | `virtual-table`       | xUnit + FakeXrmEasy (custom data provider plugins)                      |

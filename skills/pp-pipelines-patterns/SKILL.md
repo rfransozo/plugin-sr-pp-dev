@@ -89,7 +89,7 @@ Output: `result` (boolean) + `message` (string). Pipeline para se `result=false`
 Mesmo padrão. Common use cases:
 - Post deployment success em canal Teams
 - Update tracker (work-tracker-engineer)
-- Run E2E tests via Test Engine
+- Run E2E tests via Playwright (`npx playwright test`)
 
 ## Migration path ADO → PP Pipelines
 
