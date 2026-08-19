@@ -104,16 +104,36 @@ function filterContacts(executionContext) {
 }
 ```
 
-### 8. Async Business Rules
+### 8. Business Rules — escopo, e o que elas NÃO fazem
 
-Business Rules clássicos são síncronos (rodam client-side). Async business rules — registradas como server-side workflows — rodam em background, **não bloqueiam o save**, e suportam scope `Entity` (não só `Form`).
+Business Rule tem **três escopos**, e a diferença é onde roda, não se é síncrona:
 
-| Tipo | Scope disponível | Quando |
-|------|------------------|--------|
-| BR síncrona | Form, All Forms | Show/Hide/Lock client-side |
-| BR async (workflow) | Entity | Default values em backend; chamadas via Web API; integração com plugins |
+| Escopo | Onde roda | Alcance |
+|---|---|---|
+| **Entity** | servidor **e** cliente | Vale para qualquer origem — form, Power Automate, Web API, integração. No servidor executa como plugin **síncrono** |
+| **All Forms** | cliente | Todos os forms model-driven da tabela |
+| **Specific Form** | cliente | Só o form escolhido |
 
-**Anti-pattern**: usar BR síncrono para chamar Web API — bloqueia UI. Use async ou JS.
+**Não existe "Business Rule assíncrona".** Síncrono vs assíncrono é distinção de **plugin** (modo de registro) e de **workflow** (background). Confundir os dois leva a desenhar solução que não existe.
+
+**O que Business Rule não faz** — e por isso não serve como camada de integração:
+
+- Não chama Web API nem serviço externo
+- Não itera coleção nem faz query
+- Não trata erro além de mostrar mensagem de validação
+
+O escopo dela é lógica de campo declarativa: definir valor, exigir preenchimento, mostrar/ocultar, bloquear, recomendar, validar.
+
+**Quando subir de ferramenta:**
+
+| Precisa de | Use |
+|---|---|
+| Regra declarativa simples, em todos os canais | Business Rule scope **Entity** |
+| Só efeito visual no form | Business Rule scope de form, ou JS |
+| Chamada a serviço, query, lógica complexa | **Plugin** (síncrono se precisa bloquear o save; assíncrono se não) |
+| Processo longo, com espera ou aprovação | **Power Automate** ou workflow em background |
+
+**Anti-pattern**: tentar fazer Business Rule chamar API. Ela não tem esse recurso — o que se vê descrito como "BR assíncrona chamando Web API" é, na prática, um workflow ou plugin, com outro nome.
 
 ### 9. FormXml versioning
 
@@ -191,6 +211,25 @@ async function openRelatedCases(primaryControl) {
 ```
 
 Use em ribbon buttons (vs modal dialog) para preservar contexto. Não use para fluxos transacionais (use Custom Pages embedded).
+
+### 13. Power Apps grid control
+
+**Deprecados em mar/2026** (só recebem correção de segurança daqui em diante): o **Editable Grid** e o **Power Apps Read-Only Grid**. O toggle de **classic look** saiu em **abr/2026**.
+
+O substituto é o **Power Apps grid control**, um controle único que faz **read-only e editable** — o Read-Only Grid era solução intermediária e deixou de ser necessária.
+
+| Recurso | Nota |
+|---|---|
+| Infinite scroll | Substitui a paginação clássica |
+| Nested grids | Hierarquia sem abrir outro form |
+| Grouping e aggregation | Na própria view |
+| Customização | Via PCF, sem os limites de extensibilidade do Editable Grid |
+
+Motivo declarado da depreciação: o Editable Grid é de arquitetura antiga, não atende os padrões atuais de acessibilidade e tem extensibilidade limitada. Em projeto novo, configure o Power Apps grid control desde o início; em projeto existente, trate a migração como dívida com prazo — o controle antigo continua funcionando, mas não recebe recurso novo.
+
+> Não confunda com **sub-grid** (§10): sub-grid é o componente do form que exibe registros relacionados; o grid control é o controle que **renderiza** a grade, tanto em view quanto em sub-grid.
+
+Para E2E: o grid control é AG Grid por baixo, e o `GridComponent` dos Power Platform Playwright samples encapsula esse DOM — ver `playwright-e2e-patterns`. Seletor artesanal em grid é a primeira coisa que quebra.
 
 ## Anti-Patterns
 

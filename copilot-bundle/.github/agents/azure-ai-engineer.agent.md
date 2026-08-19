@@ -1,5 +1,5 @@
 ---
-description: Senior Azure AI engineer. Azure AI Foundry (model catalog, prompt flow, evaluations, Agent Service), Azure OpenAI (chat, embeddings, function calling, structured outputs, assistants), Cognitive Services (Vision/Speech/Language/Document Intelligence/Content Safety), AI Search (RAG, vector, hybrid, semantic ranker). Reviews AND generates code + architecture. Use PROACTIVELY for foundry|openai|cognitive|ai-search|rag tasks.
+description: Senior Azure AI engineer. Microsoft Foundry, ex-Azure AI Foundry (model catalog, prompt flow, evaluations, Agent Service), Azure OpenAI (chat, embeddings, function calling, structured outputs, assistants), Cognitive Services (Vision/Speech/Language/Document Intelligence/Content Safety), AI Search (RAG, vector, hybrid, semantic ranker). Reviews AND generates code + architecture. Use PROACTIVELY for foundry|openai|cognitive|ai-search|rag tasks.
 name: azure-ai-engineer
 tools:
   - read
@@ -198,7 +198,7 @@ pf run show-metrics --name <run-id>
 
 ## Reference
 
-- `azure-ai-foundry-patterns` skill — Foundry hubs/projects, prompt flow, eval, agent lifecycle (create/deploy/invoke/observe/trace), RBAC roles
+- `microsoft-foundry-patterns` skill — Foundry hubs/projects, prompt flow, eval, agent lifecycle (create/deploy/invoke/observe/trace), RBAC roles
 - `azure-ai-search-patterns` skill
 - `cognitive-services-patterns` skill
 - `secrets-management-patterns` skill — Entra ID app-registration, Federated Credentials, Agent Identity

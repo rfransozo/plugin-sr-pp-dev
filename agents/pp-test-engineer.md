@@ -163,7 +163,9 @@ Os campos `spec_id` e `spec_coverage` são **omitidos** quando o orchestrator n�
 
 ### `plugin-cs`, `cwa`, `custom-api`
 
-**Stack**: FakeXrmEasy 3.x + xUnit (.NET Framework 4.6.2 ou .NET 8 dependendo da Custom API runtime).
+**Stack**: FakeXrmEasy 3.x + xUnit, targetando **.NET Framework 4.6.2** — os três (`plugin-cs`, `cwa`, `custom-api`) rodam no sandbox do Dataverse, que exige .NET Framework. Custom API não tem escolha de runtime: ela é implementada por um plugin.
+
+> .NET 8 só entra quando o código está **fora** do sandbox (Azure Function usando `Microsoft.PowerPlatform.Dataverse.Client`) — aí é `azure-func`, não `custom-api`.
 
 **Cobertura mínima**:
 - Happy path (input válido → side effect esperado)

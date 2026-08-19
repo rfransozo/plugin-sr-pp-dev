@@ -109,7 +109,11 @@ Limit: 1000 requests per batch.
 
 ## Custom API
 
-Define metadata: solution → New → Custom API. Or via plugin assembly with attributes (.NET 6 SDK).
+Define metadata: solution → New → Custom API. Ou via atributos na plugin assembly.
+
+> **Target framework**: plugin e custom workflow activity do Dataverse **obrigatoriamente** targetam **.NET Framework** — nunca .NET Core/6/8. Hoje a versão suportada é **4.6.2** (suporte encerra em **12/jan/2027**); suporte a **4.8** está previsto para **Q4/2026**. Assembly até 16 MB; dependências entram via **plugin package** (NuGet), não como arquivos soltos.
+>
+> Não confunda com o `Microsoft.PowerPlatform.Dataverse.Client` usado **fora** do sandbox (console, Azure Function, script) — ali .NET 8 é o correto.
 
 Implement plugin matching the unique name:
 

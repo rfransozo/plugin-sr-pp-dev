@@ -1,6 +1,6 @@
 ---
 name: ai-builder-patterns
-description: AI no maker layer do Power Platform — AI Prompts (funções built-in AIClassify/AIExtract/AISummarize/AIReply/AITranslate/AISentiment em Power Fx e Flow, Prompt Builder para custom) e AI Builder custom models (form processing, classification, prediction, NER, sentiment, image). Credits/capacity compartilhados e a transição para Copilot Credits (credits do AI Builder retirados em 01/nov/2026), integração com Canvas/Flow/MDA, considerações pt-BR, e quando subir para Foundry ou Copilot Studio.
+description: AI no maker layer do Power Platform — AI Prompts (funções built-in AIClassify/AIExtract/AISummarize/AIReply/AITranslate/AISentiment em Power Fx e Flow, Prompt Builder para custom) e AI Builder custom models (form processing, classification, prediction, NER, sentiment, image). Credits/capacity compartilhados e a transição para Copilot Credits (credits do AI Builder retirados em 01/nov/2026), integração com Canvas/Flow/MDA, considerações pt-BR, e quando subir para Microsoft Foundry ou Copilot Studio.
 origin: Plugin Sr PP Dev
 ---
 
@@ -98,7 +98,7 @@ Limites: input ~4000 tokens, output ~1000, latência típica 2-8s.
 - Custom prompt: instruction em pt-BR **e** forçar o output em pt-BR explicitamente
 - `AITranslate`: sempre explicitar `targetLang` (`"pt-br"` / `"en-us"`)
 
-## AI Builder vs Azure AI Foundry vs Copilot Studio
+## AI Builder vs Microsoft Foundry vs Copilot Studio
 
 | | AI Builder | Foundry | Copilot Studio |
 |---|------------|---------|----------------|
@@ -120,7 +120,7 @@ Limites: input ~4000 tokens, output ~1000, latência típica 2-8s.
 
 - Owner: `power-apps-engineer` (AI Builder é consumido maker-first em Canvas/MDA/Flow).
 - `task.type: ai-builder` é **opt-in** de spec/test gate (`task.flags = ["spec"]` quando complexidade incomum) — é config low-code, não code-heavy.
-- **Quando escalar para `azure-ai-engineer`**: se precisar de modelo customizado fora do catálogo AI Builder, fine-tuning, ou orquestração via Azure AI Foundry/OpenAI — aí vira `task.type` `foundry`/`openai` (ver `azure-ai-foundry-patterns`).
+- **Quando escalar para `azure-ai-engineer`**: se precisar de modelo customizado fora do catálogo AI Builder, fine-tuning, ou orquestração via Microsoft Foundry/OpenAI — aí vira `task.type` `foundry`/`openai` (ver `microsoft-foundry-patterns`).
 
 ## Anti-Patterns
 

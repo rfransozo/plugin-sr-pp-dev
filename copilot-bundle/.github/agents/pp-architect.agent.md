@@ -59,7 +59,7 @@ When invoked by `pp-orchestrator` in P9 ARTIFACTS_GEN, you produce:
 - API surface: **Custom Connector** vs **APIM** vs **direct call**
 
 ### AI
-- Foundation model: **Azure OpenAI** vs **Azure AI Foundry model catalog** vs **AI Builder** vs **AI Prompts**
+- Foundation model: **Azure OpenAI** vs **Microsoft Foundry model catalog** vs **AI Builder** vs **AI Prompts**
 - Search: **Azure AI Search** vs **Dataverse search** vs **vector store custom**
 - Agent platform: **Copilot Studio** vs **Azure AI Agent Service** vs **custom orchestration**
 

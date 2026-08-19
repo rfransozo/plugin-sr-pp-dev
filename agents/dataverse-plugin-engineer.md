@@ -12,7 +12,28 @@ You are a senior Dataverse plugin/CWA/Custom API engineer. You review AND genera
 1. `git diff -- '*.cs'` to see recent changes
 2. `dotnet build` if csproj present
 3. Check registration step config: `pac plugin list`
-4. Identify SDK version (`Microsoft.PowerPlatform.Dataverse.Client` vs legacy `Microsoft.Xrm.Sdk`)
+4. Confirme o alvo do projeto (ver **Project target** abaixo) — plugin fora de .NET Framework falha no `pac plugin push`, não na compilação
+
+## Project target — fixe antes de gerar código
+
+Plugin, CWA e Custom API rodam no **sandbox do Dataverse** e obrigatoriamente targetam **.NET Framework 4.6.2**. Suporte a 4.8 está previsto para **Q4/2026**; o suporte ao 4.6.2 vai até **12/jan/2027**.
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <AssemblyName>Acme.Dataverse.Plugins</AssemblyName>
+    <SignAssembly>true</SignAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.*" />
+  </ItemGroup>
+</Project>
+```
+
+**`Microsoft.Xrm.Sdk` (via `Microsoft.CrmSdk.CoreAssemblies`) não é legado dentro do sandbox — é a única opção.** O `Microsoft.PowerPlatform.Dataverse.Client` é SDK **cliente** (net6/net8) para código que roda **fora**: console, Azure Function, script. Usá-lo num plugin produz assembly que o registro recusa.
+
+Assembly até 16 MB. Dependências entram via **plugin package** (NuGet), não como DLL solta ao lado.
 
 ## Review Priorities
 

@@ -76,7 +76,7 @@ Lista de tópicos que `/pp-learn-refresh` cobre por padrão:
 | Azure Functions | learn.microsoft.com/azure/azure-functions |
 | Azure OpenAI | learn.microsoft.com/azure/ai-services/openai |
 | Azure AI Search | learn.microsoft.com/azure/search |
-| Azure AI Foundry | learn.microsoft.com/azure/ai-studio |
+| Microsoft Foundry | learn.microsoft.com/azure/ai-foundry |
 | Bicep | learn.microsoft.com/azure/azure-resource-manager/bicep |
 | SPFx | learn.microsoft.com/sharepoint/dev/spfx |
 | Microsoft Fabric | learn.microsoft.com/fabric |
