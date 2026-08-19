@@ -19,7 +19,7 @@ description: UAT (User Acceptance Testing) formal pra workflow apps — scenario
 
 | Aspecto | Test Gate (`pp-test-engineer`) | UAT Formal |
 |---------|--------------------------------|------------|
-| **Quem executa** | Automated (FakeXrmEasy/Jest/Test Engine) | Humanos (stakeholders, usuários-chave) |
+| **Quem executa** | Automated (FakeXrmEasy/Jest/Playwright) | Humanos (stakeholders, usuários-chave) |
 | **Quando** | Após cada task de implementação | Semana 4 (pré-go-live) |
 | **Output** | Verdict pass/warning/fail/blocked + coverage | Sign-off por scenario + defect log |
 | **Critério** | Acceptance criteria + spec coverage | "Funciona como esperado pela área?" |
@@ -239,8 +239,8 @@ Pra alcançar:
 
 ## Refs
 
-- Skill correlata: `pp-test-engine-patterns` (Test Engine pra automated cobertura)
-- Skill correlata: `pp-tdd-patterns` (TDD durante implementação)
+- Skill correlata: `playwright-e2e-patterns` (E2E automatizado — o UAT humano complementa, não substitui)
+- Skill correlata: `pp-tdd` (TDD durante implementação)
 - Skill correlata: `workflow-orchestration-patterns` (entender o que está sendo testado)
 - Skill correlata: `end-user-documentation-patterns` (manual usado durante UAT como referência)
 - Agent correlato: `pp-test-engineer` (complementa UAT com test gate automatizado)

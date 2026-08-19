@@ -1,143 +1,81 @@
 ---
 name: coe-starter-kit-patterns
-description: Center of Excellence (CoE) Starter Kit — Core, Governance, Innovation Backlog, ALM Accelerator. Templates Microsoft para governance dev em PP em escala.
+description: Governança de tenant Power Platform em escala — Power Platform Admin Center nativo (Inventory GA mar/2026, Usage, Monitor, Actions, Advisor) como caminho atual, e CoE Starter Kit como legado em modo brownfield (releases pararam em fev/2026, issues não são mais tratados desde abr/2026). Inclui rota de saída do Kit e o que sobreviveu sem equivalente nativo.
 ---
 
 > Derivado de `skills/coe-starter-kit-patterns/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev
 
-# CoE Starter Kit Patterns
+# Governança de tenant em escala
 
-## What
+## O que mudou
 
-Conjunto de soluções Microsoft para gerir Power Platform em escala enterprise. Open-source: https://aka.ms/CoEStarterKit
+O **CoE Starter Kit não é mais mantido**: as releases mensais pararam em fev/2026 e a Microsoft comunicou em abr/2026 que issues do repositório não são mais tratados. As capacidades migraram para dentro do **Power Platform Admin Center (PPAC)**, agora produto suportado em vez de solution de exemplo.
 
-## Components
+Isso muda a recomendação padrão:
 
-| Component | Função |
-|-----------|--------|
-| **Core** | Inventory de apps/flows/conexões/makers — single pane of glass |
-| **Governance** | Compliance reports, archive policies, risk evaluation |
-| **Nurture** | Welcome emails, training resources, Champions program |
-| **Innovation Backlog** | Coleta + triagem de ideas dos makers |
-| **ALM Accelerator** | Pipelines automatizados (deploy DEV→UAT→PRD) — destaque |
-| **Theming** | Theme switcher centralizado para Canvas apps |
+- **Tenant novo**: PPAC nativo. Não instale o Kit.
+- **Tenant com o Kit rodando**: continua funcionando, mas é dívida. Migre por capacidade, não de uma vez.
+- **Proposta comercial**: não venda "implantação do CoE Starter Kit" como entregável de governança em 2026.
 
-## Setup base
+## Caminho atual — PPAC nativo
 
-```
-1. Provision env "CoE Production" (region BR)
-2. Configure 3 cloud flow connections: Office 365, Power Platform Admin, Dataverse
-3. Run "CoE Setup Wizard" canvas app
-4. Set tenant settings:
-   - Audit log retention: 30+ dias
-   - Power Platform service admin role para SP que coleta data
-5. Schedule sync flows (daily inventory pull)
-```
+| Capacidade | Onde | Substitui no Kit |
+|---|---|---|
+| **Inventory** (GA mar/2026) | PPAC → Resources | Os dashboards de inventário do Core |
+| **Usage** | PPAC → Analytics | Relatórios de adoção do Power BI do Kit |
+| **Monitor** | PPAC → Monitor | Telemetria que o Kit coletava por flow |
+| **Actions** | PPAC → Actions | Os flows de housekeeping (notificar owner, arquivar) |
+| **Advisor** | PPAC → Advisor | Recomendações que o Risk evaluation tentava dar |
+| **Managed Environments** | PPAC → Environments | Sharing limits, weekly digest, solution checker enforcement |
 
-## Inventory dashboards (Power BI)
+**Advisor** é o que não tinha equivalente: recomendações acionáveis geradas pela própria plataforma (uso, segurança, licenciamento), sem depender de um pipeline de coleta que alguém precisa manter.
 
-CoE inclui Power BI .pbix com:
-- Apps overview (top makers, environments)
-- Flow run history + failures
-- Connectors usage (premium vs standard)
-- Maker leaderboard
-- Risk/compliance score
+## O que o Kit fazia e ainda não tem equivalente nativo
 
-Refresh diário via gateway.
+Ser honesto sobre isso importa para decidir migração:
 
-## Governance Modules
+| Capacidade do Kit | Situação |
+|---|---|
+| **Innovation Backlog** | Sem equivalente. Ideação/priorização de apps vira processo próprio (Planner, ADO, ou app dedicada) |
+| **Champions program** | Nunca foi produto — é processo. As templates de comunidade seguem úteis como referência |
+| **ALM Accelerator (ALM-AP)** | **Deprecado.** O caminho é Power Platform Pipelines (nativo) ou ADO/GH Actions com `pac` — ver `pp-pipelines-patterns` e `azure-devops-pipelines-patterns` |
+| **Customizações locais** do Kit | Se o time estendeu os flows, isso é código próprio; PPAC não migra automaticamente |
 
-### App Auditing
+## Rota de saída (brownfield)
 
-Auto-flagga apps inativos (> 90 dias sem use), apps de ex-employees, apps com premium connectors sem licença assigned.
+Migre por capacidade, verificando paridade antes de desligar cada peça:
 
-### Archive policies
+1. **Inventário** — compare o inventário do PPAC com o do Kit por 1-2 ciclos; divergência quase sempre é ambiente que o Kit não varria ou conector novo
+2. **Housekeeping** — reescreva os flows de notificação/arquivamento como Actions do PPAC; o gatilho e o público mudam
+3. **DLP** — sempre foi PPAC + `Microsoft.PowerApps.Administration.PowerShell`; o Kit só orquestrava. Ver `pp-governance-dlp-patterns`
+4. **ALM** — se ainda usa ALM Accelerator, essa é a peça mais urgente (deprecada, não só sem manutenção)
+5. **Desligar o Kit** — só depois que nada depender dos flows dele. Manter instalado sem uso consome capacity e confunde auditoria
 
-Auto-archive apps inativos:
-- Email maker
-- Wait 30 dias
-- Disable
-- Wait 30 dias
-- Delete
+Não desinstale antes de ter paridade demonstrada: o Kit costuma ser a única fonte de histórico de inventário do tenant.
 
-### Risk evaluation
+## Tenant settings
 
-Score per app/flow:
-- Sensitivity dos connectors
-- Volume de users
-- Critical business process
-- Compliance flags (premium sem licença, DLP violation)
+Independem do Kit e continuam valendo — configurados em PPAC ou via PowerShell de admin:
 
-## Innovation Backlog
-
-Form em Canvas onde makers/business user submetem ideas:
-- Approval workflow (Sponsor → Architect)
-- Triage por value vs effort
-- Convert para project se aprovado
-
-Use para:
-- Capturar shadow IT antes de virar problema
-- Pipeline de demand para time PP
-
-## ALM Accelerator (ALM-AP)
-
-Componente principal para devs sêniors. Setup:
-
-1. Install CoE Core
-2. Install ALM-AP component
-3. Configure Azure DevOps connection (or GitHub)
-4. Provision per-environment pipelines via wizard
-5. Onboard makers: register Maker → Branch → ADO project mapping
-
-ALM-AP gera pipelines:
-- `commit-from-DEV` (export solution → commit em branch)
-- `validate-PR` (build + checker em PR)
-- `deploy-to-UAT` (após PR merge → UAT)
-- `deploy-to-PRD` (após approval gate)
-
-Custom pipelines via "Pipeline Templates" canvas.
-
-## Champions program
-
-Identificar makers de alto desempenho:
-- Trainings personalizados
-- Early access a previews
-- Recognition program
-- Feedback loop com Microsoft
-
-## Tenant settings recommendations
-
-```
-Power Platform admin center → Settings → Tenant settings:
-
-✓ Allow guest sharing: NO
-✓ Block trial environments: YES (use approved process)
-✓ Allow makers to create environments: NO
-✓ Default DLP: at least 2 (Business / Non-Business / Blocked)
-✓ Audit logs: enabled, 90+ days retention
-✓ Service Principal access enabled
-```
-
-## Deployment
-
-CoE é grande (10+ solutions). Strategy:
-1. Install em env separado "CoE-Production"
-2. Não combine com env de aplicação
-3. Install incremental (Core primeiro, depois adicionais)
-4. Backup regular do CoE env (CMT export)
-
-## Updates
-
-Microsoft publica releases mensais. Update strategy:
-- Test em CoE-DEV antes de CoE-Production
-- Read changelog (breaking changes raros mas existem)
-- Backup pré-update
+- Trial/developer environment creation restrito a quem deve
+- Sharing limits em Managed Environments (evita "compartilhado com toda a organização")
+- Solution checker enforcement em import
+- Data policies por grupo de ambiente, não uma global só
+- Weekly digest para donos de ambiente
 
 ## Anti-Patterns
 
-- Instalar CoE em env de aplicação (mistura)
-- ALM Accelerator sem branch protection (PRs viram bagunça)
-- Skip Setup Wizard (settings ficam erradas)
-- CoE owner = personal account (knife-edge — pessoa sai = caos)
-- Inventory sync schedule menor que diário (overhead)
-- Innovation Backlog sem triage process (fila infinita)
+- **Instalar o CoE Starter Kit em tenant novo em 2026** — adota dívida no dia 1
+- **Vender implantação do Kit como entregável de governança** — o cliente compra algo sem manutenção
+- **Continuar no ALM Accelerator** — deprecado; migre para Pipelines ou ADO/GH
+- **Desinstalar o Kit antes de ter paridade** no PPAC — perde histórico de inventário
+- Rodar o Kit no mesmo ambiente das apps de negócio (sempre foi ambiente dedicado de governança)
+- Tratar governança como instalação de ferramenta em vez de processo — Champions e Innovation Backlog nunca foram software
+- Confiar em inventário do Kit desatualizado para decisão de licenciamento
+
+## Referência
+
+- DLP, connector classification e checklist de tenant: `pp-governance-dlp-patterns`
+- ALM e promoção entre ambientes: `pp-pipelines-patterns`, `azure-devops-pipelines-patterns`, `pp-alm-verification`
+- Custo e licenciamento: `pp-licensing-cost-patterns`
+- Agent que opera isso: `pp-alm-engineer`

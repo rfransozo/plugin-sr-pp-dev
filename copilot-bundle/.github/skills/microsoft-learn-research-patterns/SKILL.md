@@ -83,7 +83,7 @@ Lista de tópicos que `/pp-learn-refresh` cobre por padrão:
 | Microsoft Fabric | learn.microsoft.com/fabric |
 | Power BI | learn.microsoft.com/power-bi |
 | AI Builder | learn.microsoft.com/ai-builder |
-| Power Apps Test Engine | learn.microsoft.com/power-apps/test-engine |
+| Power Platform Playwright samples | learn.microsoft.com/power-platform/developer/playwright-samples |
 
 ## Cache file format
 

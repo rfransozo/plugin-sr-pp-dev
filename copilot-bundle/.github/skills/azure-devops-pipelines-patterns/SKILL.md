@@ -236,7 +236,7 @@ Versione templates apropriadamente (tag/commit pin) — mudança em template nã
 ## Power Platform context (este plugin)
 
 Use junto com:
-- `pp-pipelines-patterns` skill — Power Platform CLI tasks (pac solution, pac test) específicas
+- `pp-pipelines-patterns` skill — Power Platform CLI tasks (`pac solution`, `pac pages`) específicas
 - `pp-alm-verification` skill — pré-deploy checks (Solution Layering, ALM-AP)
 - `mcp__ado__pipelines_*` (do `@azure-devops/mcp` bundled) — invocar pipelines, ler builds via MCP
 
@@ -244,7 +244,7 @@ Pipelines típicas em demanda PP:
 1. **`solution-source`** — export DEV → unpack → commit (ALM-AP automatiza)
 2. **`solution-deploy-uat`** — pack → solution checker → import UAT
 3. **`solution-deploy-prd`** — approval gate → pack → import PRD com backup
-4. **`tests-pp`** — `dotnet test` (FakeXrmEasy) + `npx jest` (PCF) + `pac test run` (Test Engine) → publish results
+4. **`tests-pp`** — `dotnet test` (FakeXrmEasy) + `npx jest` (PCF) + `npx playwright test` (E2E) → publish results (`PublishTestResults@2` com `testResultsFormat: 'JUnit'`)
 
 ## Anti-Patterns
 

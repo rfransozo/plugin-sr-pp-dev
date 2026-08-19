@@ -1,6 +1,6 @@
 ---
 name: pp-tdd
-description: TDD em Power Platform — FakeXrmEasy para Dataverse plugins/CWAs/Custom APIs, Jest para PCF, Test Engine para Canvas, RED/GREEN/REFACTOR com cobertura mínima 80%.
+description: TDD em Power Platform — FakeXrmEasy para Dataverse plugins/CWAs/Custom APIs, Jest para PCF, Playwright para E2E de Canvas/MDA, RED/GREEN/REFACTOR com cobertura mínima 80%.
 origin: Plugin Sr PP Dev
 ---
 
@@ -161,40 +161,31 @@ test("calls onChange when input typed", () => {
 });
 ```
 
-## Power Apps Test Engine (Canvas)
+## E2E com Playwright (Canvas / MDA / Custom Page)
 
-```yaml
-# tests/visit-app.test.yaml
-testSuite:
-  testSuiteName: Visit App Tests
-  testSuiteDescription: Smoke tests for visit app
-  appLogicalName: ""
-  testCases:
-    - testCaseName: Login and create visit
-      testCaseDescription: Validates login + create flow
-      testSteps: |
-        Assert(CountRows(Visits) = 0, "Visits should start empty");
-        Select(btnNewVisit);
-        SetProperty(txtName.Text, "Visita Teste");
-        Select(btnSave);
-        Assert(CountRows(Visits) = 1, "Should have one visit");
+O Power Apps Test Engine foi **deprecado em abr/2026** (repo removido em 01/nov/2026). E2E de app agora é Playwright direto, com o Page Object Model dos Power Platform Playwright samples.
 
-testSettings:
-  filePath: tests/test-config.yaml
-  browserConfigurations:
-    - browser: Chromium
-      headless: true
+Aqui fica só o ciclo; config, storage state, CI e a tabela de migração vivem em `playwright-e2e-patterns`.
 
-environmentVariables:
-  users:
-    - personaName: User1
-      emailKey: User1Email
-      passwordKey: User1Password
+```ts
+// tests/e2e/visit-app.spec.ts
+import { test, expect } from '@playwright/test';
+
+test.describe('Visit App', () => {
+  test('RED: submit sem obra deve bloquear', async ({ page }) => {
+    await page.goto(process.env.PP_APP_URL!);
+    await page.getByRole('button', { name: /nova visita/i }).click();
+    await page.getByRole('button', { name: /salvar/i }).click();
+    await expect(page.getByText('Obra é obrigatória')).toBeVisible();
+  });
+});
 ```
 
 ```bash
-pac test run --test-plan-file tests/visit-app.test.yaml --environment-id <env>
+npx playwright test --project=chromium
 ```
+
+**RED/GREEN em E2E é mais caro que em unit** — cada iteração sobe browser e autentica. Use E2E para o caminho crítico e as regras que só existem na UI; validação de domínio desce para FakeXrmEasy, que roda em milissegundos.
 
 ## Coverage
 
@@ -206,6 +197,13 @@ dotnet test /p:CollectCoverage=true /p:Threshold=80 /p:ThresholdType=line /p:Cov
 ```bash
 # PCF
 npx jest --coverage --coverageThreshold='{"global":{"branches":80,"functions":80,"lines":80,"statements":80}}'
+```
+
+E2E não entra no cálculo de coverage de linha — o que ele produz é o `test-results/junit.xml` que o `pp-test-engineer` agrega no verdict:
+
+```ts
+// playwright.config.ts
+reporter: [['list'], ['junit', { outputFile: 'test-results/junit.xml' }]],
 ```
 
 ## Anti-Patterns
@@ -224,8 +222,8 @@ Esta skill é referência primária do `pp-test-engineer`, que é invocado **aut
 - Lê os artefatos produzidos pelo executor (paths/classes do handoff)
 - Verifica se existem tests cobrindo happy + edge + exception paths
 - Gera tests faltantes seguindo os patterns desta skill
-- Roda `dotnet test` / `npx jest` / `pac test run` end-to-end
-- Reporta verdict (`pass` / `warning` / `fail`) ao orchestrator
+- Roda `dotnet test` / `npx jest` / `npx playwright test` end-to-end
+- Reporta verdict ao orchestrator — os **4** valores canônicos: `pass` / `warning` / `fail` / `blocked` (`blocked` = a suite não pôde concluir; é distinto de `fail`, que atesta falha funcional)
 - Posta sumário do test report como comentário no card do tracker via `mcp__ado__wit_add_work_item_comment`
 
 Fluxo: executor → orchestrator → **pp-test-engineer (gate)** → orchestrator → mark done + sync tracker. Sem aprovação do gate, a task **não é marcada done**.

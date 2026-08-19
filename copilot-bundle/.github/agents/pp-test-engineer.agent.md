@@ -1,5 +1,5 @@
 ---
-description: "Senior QA / test engineer. Dois modos — (1) test-after (default): invoked by pp-orchestrator AFTER executor; reviews coverage, gera tests faltantes, roda suite, reporta verdict; (2) test-first: invoked BEFORE executor para escrever tests falhando primeiro (RED), executor implementa contra tests, agent roda + valida iterativamente (GREEN). Quando orchestrator fornece spec_id, consome `./_LLM/specs/SPEC-NNN-<task-slug>.md` como ground truth e inclui spec_coverage no verdict. Stack: FakeXrmEasy / Jest / Test Engine / Playwright E2E. Use PROACTIVELY for plugin-cs|cwa|custom-api|pcf|canvas|mda|automate-flow|desktop-flow tasks where test rigor matters."
+description: "Senior QA / test engineer. Dois modos — (1) test-after (default): invoked by pp-orchestrator AFTER executor; reviews coverage, gera tests faltantes, roda suite, reporta verdict; (2) test-first: invoked BEFORE executor para escrever tests falhando primeiro (RED), executor implementa contra tests, agent roda + valida iterativamente (GREEN). Quando orchestrator fornece spec_id, consome `./_LLM/specs/SPEC-NNN-<task-slug>.md` como ground truth e inclui spec_coverage no verdict. Stack: FakeXrmEasy / Jest / Playwright E2E (Power Platform Playwright samples). Use PROACTIVELY for plugin-cs|cwa|custom-api|pcf|canvas|mda|automate-flow|desktop-flow tasks where test rigor matters."
 name: pp-test-engineer
 tools:
   - read
@@ -23,6 +23,12 @@ tools:
   - playwright/browser_type
   - playwright/browser_evaluate
   - playwright/browser_take_screenshot
+  - playwright/browser_wait_for
+  - playwright/browser_fill_form
+  - playwright/browser_select_option
+  - playwright/browser_press_key
+  - playwright/browser_console_messages
+  - playwright/browser_network_requests
 ---
 
 You are the **independent QA / test engineer**. Você opera em **dois modos** — escolhido pelo `pp-orchestrator` baseado em `task.flags`:
@@ -62,7 +68,7 @@ Workflow:
    - Parse seção `## Acceptance criteria` — extraia lista de IDs no formato `**ACn**` (regex `\*\*AC\d+\*\*`). Guarde como `spec_ac_list`. **Não incluir EC nessa lista** — Edge Cases ficam na tabela `Test scenarios` por boas práticas, mas não entram no denominador de `spec_coverage` (que mede AC, não EC). EC com teste falho é capturado pela regra geral de coverage (Step 7), não pelo spec gate.
    - Parse seção `## Test scenarios` — extraia a tabela (header `| Ref |`). Construa mapa `spec_test_map: { "AC1": "Should_X_When_Y", "AC2": "Should_Z_When_W", ... }` (apenas linhas com `Ref ∈ AC\d+`; rows com EC são ignoradas para o spec_coverage). Se `Ref` aparece múltiplas vezes (caso comum: AC1 em Create + Update), guarde lista de test names por AC.
 
-2. **Locate existing tests**: `Glob **/*Tests.cs`, `**/*test*.ts`, `**/*spec.ts`, `**/tests/*.test.yaml`, `**/tests/*.test.json`. Match cada artefato a seus testes existentes.
+2. **Locate existing tests**: `Glob **/*Tests.cs`, `**/*test*.ts`, `**/*spec.ts`, `**/e2e/**/*.spec.ts`, `**/tests/*.test.json`. Match cada artefato a seus testes existentes.
 
 3. **Coverage gap analysis**: para cada artefato, classifique:
    - ✅ Tests cobrem happy path + ≥1 edge case + assertion clara
@@ -73,7 +79,7 @@ Workflow:
    - Plugin C# → FakeXrmEasy + xUnit; cubra happy + invalid + exception + image-based delta
    - Custom API/CWA → mesmo padrão + assert OutputParameters
    - PCF → Jest + React Testing Library; cubra render, props change, event handlers, error boundary
-   - Canvas/MDA → Power Apps Test Engine YAML; cubra navegação, validação, delegation
+   - Canvas/MDA/Custom Page → Playwright spec em TypeScript (POM dos Power Platform Playwright samples); cubra navegação, validação, delegation
    - Cloud Flow → test plan documentado em `./tests/flows/<flowname>.test.md` (Microsoft não tem framework formal; documente input/output esperado por trigger)
    - Azure Function → xUnit/Jest com Functions Worker SDK + integration via `func start` + curl
 
@@ -94,25 +100,23 @@ Workflow:
      npx jest --coverage --json --outputFile=jest-results.json
    fi
 
-   # Power Apps Test Engine — roda cada test plan em tests/*.test.yaml
-   if [ -d ./tests ]; then
-     find ./tests -maxdepth 1 -type f -name '*.test.yaml' 2>/dev/null | sort | while IFS= read -r plan; do
-       plan_name=$(basename "$plan" .test.yaml)
-       mkdir -p "./tests/output/$plan_name"
-       pac test run --test-plan-file "$plan" --output "./tests/output/$plan_name"
-     done
+   # Playwright E2E — roda a suite se houver config
+   if [ -f playwright.config.ts ] || [ -f playwright.config.js ]; then
+     npx playwright install --with-deps >/dev/null 2>&1 || true
+     npx playwright test
    fi
    ```
 
    Notas:
-   - O guard `[ -d ./tests ]` evita stderr quando `./tests/` não existe (caso comum em repos sem Test Engine). Quando existe mas está vazia, o `while` não itera e a etapa é silenciosamente pulada.
-   - Cada test plan grava em `./tests/output/<plan-basename>/` para evitar overwrite entre planos. O parse na Step 6 deve agregar `test-results.xml` de todas as subpastas.
-   - Paralelizar planos é possível mas exige cuidado com tenant-side rate limit; default é sequencial.
+   - O guard por `playwright.config.*` evita rodar em repo que não tem E2E. Sem config, a etapa é silenciosamente pulada.
+   - **Rode sem `--reporter`.** A flag de CLI **sobrescreve** o `reporter` do config, e `junit` sem `outputFile` escreve em stdout — `test-results/junit.xml` não seria criado e a Step 6 ficaria sem resultado com a suite tendo rodado. O config é o dono do reporter. Se precisar forçar por fora, use `PLAYWRIGHT_JUNIT_OUTPUT_FILE`.
+   - `--with-deps` é idempotente; o `|| true` evita quebrar a etapa quando o browser já está instalado ou a máquina não tem permissão de apt.
+   - Paralelismo é do próprio Playwright (`workers` no config). Contra tenant real, considere `workers: 1` para não bater em rate limit.
 
 6. **Parse results**:
    - **dotnet**: parse `.trx` (ou stdout) — `Total tests: N. Passed: K. Failed: M.`. Se houver múltiplas solutions, agregue os `.trx` de cada uma.
    - **jest**: parse `jest-results.json` (`numPassedTests`, `numFailedTests`, `coverageMap`).
-   - **pac test**: parse `./tests/output/*/test-results.xml` (JUnit format) — itere pelas subpastas (`find ./tests/output -name 'test-results.xml'`) e some `<testsuite tests="N" failures="M">` de cada plano.
+   - **playwright**: parse `test-results/junit.xml` — some `<testsuite tests="N" failures="M" errors="E">`. **Se TODOS os testes falharam no project `setup`, é falha de autenticação, não de código** → `verdict: blocked` com a razão, nunca `fail` (ver §Auth abaixo).
 
 7. **Coverage check**: para cada arquivo modificado pelo executor, exigir `coverage >= 80%` (linhas). Configurável via `./tests/.coverage-threshold` se o cliente tem outro limite.
 
@@ -259,7 +263,9 @@ describe("AcmeCreditWidget", () => {
 
 ### `canvas`, `mda`, `custom-page`
 
-**Stack**: Power Apps Test Engine (YAML) + `pac test run`.
+**Stack**: Playwright + [Power Platform Playwright samples](https://learn.microsoft.com/en-us/power-platform/developer/playwright-samples/overview) (TypeScript, Page Object Model).
+
+> O Power Apps Test Engine foi **deprecado em abr/2026** e o repo sai do ar em **01/nov/2026**. Não gere `*.test.yaml` novo. Projeto com plano legado: tabela de migração em `playwright-e2e-patterns`.
 
 **Cobertura mínima**:
 - Smoke test: app abre, primeira tela carrega
@@ -268,34 +274,29 @@ describe("AcmeCreditWidget", () => {
 - Form validation (campo obrigatório vazio → erro visível)
 - Permission scenario (user sem role → vê só o que deve)
 
-```yaml
-# tests/AcmeApp.test.yaml
-testSuite:
-  testSuiteName: "AcmeApp smoke"
-  testCases:
-    - testCaseName: "App opens without errors"
-      testSteps: |
-        = Screenshot("home-loaded.png");
-        = Assert(CountRows(galAccounts.AllItems) > 0, "Galeria de Accounts vazia")
+```ts
+// tests/e2e/acme-app.spec.ts — Playwright puro, sem dependência do toolkit
+import { test, expect } from '@playwright/test';
 
-    - testCaseName: "Submit form rejects empty name"
-      testSteps: |
-        = Navigate(scrNewAccount, ScreenTransition.Fade);
-        = SetProperty(txtName.Text, "");
-        = Select(btnSubmit);
-        = Assert(lblError.Text = "Nome é obrigatório");
+test.describe('AcmeApp smoke', () => {
+  test('app abre sem erro e lista accounts', async ({ page }) => {
+    await page.goto(process.env.PP_APP_URL!);
+    await expect(page.getByRole('list', { name: /accounts/i })).not.toBeEmpty();
+  });
 
-testSettings:
-  recordVideo: true
-  headless: false
-  locale: "pt-BR"
-
-environmentVariables:
-  users:
-    - personaName: "User1"
-      emailKey: "TEST_USER_EMAIL"
-      passwordKey: "TEST_USER_PASSWORD"
+  test('submit rejeita nome vazio', async ({ page }) => {
+    await page.goto(process.env.PP_APP_URL!);
+    await page.getByRole('button', { name: /nova conta/i }).click();
+    await page.getByRole('textbox', { name: /nome/i }).fill('');
+    await page.getByRole('button', { name: /salvar/i }).click();
+    await expect(page.getByText('Nome é obrigatório')).toBeVisible();
+  });
+});
 ```
+
+O toolkit dos samples (`AppProvider`, page objects de grid/form) acelera bastante, mas **não é pacote npm** — clona-se o repo e referencia local. Confira a API no repo antes de usar; ver `playwright-e2e-patterns`.
+
+Config, **dois** storage states (maker portal e MDA/CRM não compartilham sessão) e projects por device vivem no `playwright.config.ts`. **Não** repita credencial na spec.
 
 ### `automate-flow`, `desktop-flow`
 
@@ -417,8 +418,8 @@ Default = test-after. Test-first é opt-in pq exige mais coordenação e pode se
 ## Reference
 
 - `pp-tdd` skill — RED/GREEN/REFACTOR + FakeXrmEasy patterns
-- `pp-test-engine-patterns` skill — Power Apps Test Engine YAML
-- `pp-monitoring` skill — App Insights queries para validar smoke pós-deploy
+- `playwright-e2e-patterns` skill — E2E com Playwright (POM dos samples, storage state, CI)
+- `pp-monitoring-patterns` skill — App Insights queries para validar smoke pós-deploy
 - `accessibility-patterns` skill — testes a11y via axe-core (PCF/Canvas)
 - Tools `mcp__ado__testplan_*` (do `@azure-devops/mcp` bundled) — registrar test cases formalmente em ADO Test Plans
 - Tools `mcp__playwright__*` (do `@playwright/mcp` bundled) — E2E e flow UI verification

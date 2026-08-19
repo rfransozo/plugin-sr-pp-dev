@@ -1,6 +1,6 @@
 ---
 name: ai-builder-patterns
-description: AI Builder — custom AI models (form processing, classification, prediction, NER, sentiment, image), credits/capacity, integração com Canvas/Flow/MDA, bridge com Foundry.
+description: AI no maker layer do Power Platform — AI Prompts (funções built-in AIClassify/AIExtract/AISummarize/AIReply/AITranslate/AISentiment em Power Fx e Flow, Prompt Builder para custom) e AI Builder custom models (form processing, classification, prediction, NER, sentiment, image). Credits/capacity compartilhados e a transição para Copilot Credits (credits do AI Builder retirados em 01/nov/2026), integração com Canvas/Flow/MDA, considerações pt-BR, e quando subir para Foundry ou Copilot Studio.
 ---
 
 > Derivado de `skills/ai-builder-patterns/SKILL.md` (harness Claude Code). origin: Plugin Sr PP Dev
@@ -59,19 +59,45 @@ Trigger Flow do form, Flow chama AI Builder, retorna ao form via Dataverse updat
 
 ## Credits / Capacity
 
-AI Builder funciona via **AI Builder Credits**.
+**AI Prompts e AI Builder consomem a mesma capacity.** Orçar um sem contar o outro é o erro clássico — a conta estoura no meio do mês.
 
-| Pack | Crédits |
-|------|---------|
-| Per-environment add-on | 1M crédits/mês |
+| Consumo | Custo aproximado |
+|---|---|
+| Built-in function (`AIClassify`, `AISummarize`…) | 1-5 credits por chamada, varia por função |
+| Custom prompt (Prompt Builder) | 5-20 credits por chamada, conforme tokens in/out |
+| Form Processing | ~3 credits por página |
+| Prediction | ~1 credit por linha |
+| Sentiment | ~1 credit por texto |
+| Treino de modelo custom | 1000+ credits, one-time |
 
-Custos típicos:
-- Form Processing: ~3 credits per page
-- Prediction: ~1 credit per row
-- Sentiment: ~1 credit per text
-- Custom training: 1000+ credits one-time
+Monitor: Power Platform admin → Resources → Capacity.
 
-Monitor: Power Platform admin → Resources → Capacity → AI Builder.
+> **Modelo de licenciamento em transição.** Os add-ons de capacity do AI Builder estão sendo descontinuados e a cobrança converge para **Copilot Credits**. Confirme o modelo vigente no licensing guide antes de fechar orçamento — não cite número de capacity de memória em proposta. Ver `pp-licensing-cost-patterns`.
+
+## AI Prompts — o caminho leve
+
+Funções built-in chamáveis em **Power Fx** (Canvas, Custom Pages) e **Power Automate**, sem treinar nada. Rodam sobre GPT (Azure OpenAI por baixo).
+
+| Função | Uso |
+|---|---|
+| `AIClassify(text, categories)` | Categorizar texto em uma de N classes |
+| `AIExtract(text, schema)` | Extrair entidades estruturadas |
+| `AISummarize(text)` | Resumo |
+| `AIReply(text)` | Gerar resposta |
+| `AITranslate(text, targetLang)` | Tradução |
+| `AISentiment(text)` | Sentiment |
+
+**Custom prompt** (maker portal → AI hub → Prompts) para o que os built-ins não cobrem: instruction + input variables + output estruturado.
+
+**Prompts antes de modelo custom.** Classificação, extração e resumo hoje resolvem com prompt e zero treino — modelo custom só se justifica quando há dado rotulado e o prompt não atinge a precisão necessária.
+
+Limites: input ~4000 tokens, output ~1000, latência típica 2-8s.
+
+### pt-BR
+
+- Built-ins funcionam em pt-BR mas são otimizados em inglês — **valide o output**, não assuma
+- Custom prompt: instruction em pt-BR **e** forçar o output em pt-BR explicitamente
+- `AITranslate`: sempre explicitar `targetLang` (`"pt-br"` / `"en-us"`)
 
 ## AI Builder vs Azure AI Foundry vs Copilot Studio
 
@@ -105,3 +131,10 @@ Monitor: Power Platform admin → Resources → Capacity → AI Builder.
 - Form Processor com 100+ fields (limit tool — split em múltiplos models)
 - Sem fallback para confidence baixa (aceita predição garbage)
 - Training data desbalanceada (90% classe A, 10% classe B → modelo viciado)
+- **Treinar modelo custom para o que um AI Prompt resolve** — semanas de rotulagem para ganhar pouco
+- AI Prompt em loop sem cache (o custo explode do mesmo jeito que `Predict` em `Apply to each`)
+- Custom prompt sem validação do output (o LLM responde fora do schema e ninguém percebe)
+- Sem fallback quando o serviço de AI está indisponível
+- Concorrência alta (>10 chamadas/s) sem throttle → 429
+- `AIClassify` com mais de ~20 categorias (use custom prompt com output estruturado)
+- Confiar em output de built-in como se tivesse confidence score — não tem

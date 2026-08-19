@@ -109,8 +109,8 @@ Após cada executor terminar uma task de implementação (`task.type ∈ {plugin
 
 1. Lê os artefatos produzidos (paths do handoff)
 2. Identifica gaps de cobertura (happy / edge / exception / image-based delta)
-3. Gera tests faltantes (FakeXrmEasy / Jest / Test Engine / Playwright E2E)
-4. Roda a suite end-to-end (`dotnet test`, `npm test`, `pac test run`)
+3. Gera tests faltantes (FakeXrmEasy / Jest / Playwright E2E)
+4. Roda a suite end-to-end (`dotnet test`, `npm test`, `npx playwright test`)
 5. Retorna verdict estruturado:
    - `pass` → orchestrator marca `done`, sync tracker
    - `warning` (coverage 70-79%) → AskUserQuestion antes de seguir

@@ -94,7 +94,7 @@ Igual UAT, mas:
 
 ## ALM Accelerator for Power Platform (ALM-AP)
 
-Tooling oficial Microsoft (CoE Starter Kit) para automação ALM.
+Legado: o ALM Accelerator do CoE Starter Kit foi deprecado. O caminho atual é Power Platform Pipelines ou ADO/GH Actions com `pac` — ver `pp-pipelines-patterns`. Mantido aqui só para quem ainda opera o acelerador.
 
 Setup:
 1. Install CoE Starter Kit em env de Governance
@@ -107,7 +107,7 @@ ALM-AP automates:
 - Solution import (UAT → PRD)
 - Approval gates
 - Solution checker
-- Test (Test Engine integration)
+- Test (E2E Playwright — ver `playwright-e2e-patterns`)
 
 Pipelines geradas:
 - `solution-source` (export DEV → Git)

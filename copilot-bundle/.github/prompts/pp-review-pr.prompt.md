@@ -114,7 +114,7 @@ Agregue findings:
 
 - [ ] Address CRITICAL antes de merge
 - [ ] Justificar HIGH em PR description ou criar ADR
-- [ ] Run /pp-test-engineer-coverage se ainda não rodado
+- [ ] Run `/pp-test` se a suite ainda não rodou nesta branch
 ```
 
 ### Step 5 — Post de volta no PR

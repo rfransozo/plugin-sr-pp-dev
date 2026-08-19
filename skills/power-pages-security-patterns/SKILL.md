@@ -19,6 +19,25 @@ Power Pages **expõe dados Dataverse na internet pública** — qualquer falha d
 
 ### 1. Web Roles + Table Permissions
 
+**Sem Table Permission correta, NADA aparece no portal** — o default é deny, e o sintoma (página em branco) não sugere permissão. É a causa nº 1 de "o portal não funciona".
+
+Configuração:
+
+1. Portal Management → **Web Roles** (ex: `Authenticated Users`, `Partners`, `Anonymous`)
+2. Portal Management → **Table Permissions**: nome, tabela, access type, privilégios (Read/Write/Create/Delete/Append/AppendTo) e o Web Role vinculado
+
+Access type — o escopo, análogo à profundidade de privilégio do Dataverse:
+
+| Access type | Alcance |
+|---|---|
+| Global | qualquer registro da tabela |
+| Contact | só registros do contact logado |
+| Account | só registros do account do contact |
+| Self | só o próprio registro |
+| Parental | via relacionamento com a tabela pai |
+
+
+
 Web Role = grupo de usuários do portal (ex: `Authenticated Users`, `Admin`, `Vendor`). Table Permission = grant de Read/Write/Create/Delete/Append/AppendTo numa tabela, com escopo:
 
 | Escopo | Quem vê |
@@ -140,16 +159,32 @@ WAF rules úteis:
 
 ## Authentication hardening
 
-### B2C policies
+### Escolha do identity provider
 
-| Policy | Use |
-|--------|-----|
-| `b2c_signup_signin` | login + cadastro com email/senha |
-| `b2c_password_reset` | flow de recuperação |
-| `b2c_profile_edit` | self-service profile |
-| `b2c_signin_mfa` | login com MFA mandatório |
+| Provider | Quando |
+|---|---|
+| **Microsoft Entra External ID** | **Default para cliente externo.** Sucessor do Azure AD B2C |
+| Microsoft Entra ID | Funcionários do próprio tenant |
+| Local (Dataverse-managed) | PoC apenas — sem MFA nativa, sem política de senha decente |
+| Social (Google, Facebook…) | Casos específicos, geralmente somados a outro provider |
 
-Configure MFA mandatory para roles privilegiadas (Admin do portal).
+> **Azure AD B2C está em sunset.** Portal novo nasce em Entra External ID; portal existente entra na fila de migração (ver `power-pages-pro-patterns` → Migration). Documentação e tutoriais antigos ainda recomendam B2C — não são referência para projeto novo.
+
+### Configuração do provider (OIDC / SAML)
+
+Site Settings com prefixo `Authentication/OpenIdConnect/<provider>/…` ou `Authentication/SAML/<provider>/…`:
+
+```
+Authentication/OpenIdConnect/<provider>/ClientId     = <app-id>
+Authentication/OpenIdConnect/<provider>/ClientSecret = <secret>   # prefira Key Vault reference
+Authentication/OpenIdConnect/<provider>/RedirectUri  = https://<site>/signin-oidc
+Authentication/OpenIdConnect/<provider>/Authority    = <authority do tenant>
+Authentication/OpenIdConnect/<provider>/Scope        = openid email profile
+```
+
+Depois: `Authentication/Registration/LoginButtonAuthenticationType` = `OpenIdConnect` ou `Saml2`; ClaimsMapping de `email`/`firstname`/`lastname`/`objectId` para os campos de Contact; e uma **External User Sync rule** para criar/atualizar o Contact no primeiro login — sem ela, o usuário autentica e não tem registro para as Table Permissions ancorarem.
+
+MFA obrigatória para roles privilegiadas (admin do portal) é configuração do provider, não do Power Pages.
 
 ### Session timeout
 
@@ -197,7 +232,7 @@ Ver também: skill `lgpd-data-classification-patterns`.
 - [ ] Anti-CSRF habilitado e testado
 - [ ] CSP header restritivo aplicado
 - [ ] HSTS habilitado
-- [ ] B2C com MFA para roles privilegiadas
+- [ ] MFA obrigatória no identity provider para roles privilegiadas
 - [ ] Session timeout <= 60min
 - [ ] Lockout policy ativo
 - [ ] WAF/rate limit em endpoints sensíveis

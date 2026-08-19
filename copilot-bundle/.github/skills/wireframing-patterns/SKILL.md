@@ -180,39 +180,11 @@ flowchart LR
 | **Navigation back** | Usuário sabe voltar à tela anterior? |
 | **Error messages** | Claras + acionáveis (não "Error 500") |
 
-## MCP Figma — opcional não-bundled
+## Figma
 
-Pra projetos Figma-heavy, adicionar **manualmente** em `~/.mcp.json` ou `.mcp.json` local do projeto:
+Esta skill cobre o caminho **sem Figma** — cliente que trouxe PPT, PDF, screenshot ou rascunho, e o que sai daqui é wireframe textual + naming canônico.
 
-```json
-{
-  "mcpServers": {
-    "figma": {
-      "command": "npx",
-      "args": ["-y", "figma-developer-mcp@latest"],
-      "env": {
-        "FIGMA_PERSONAL_ACCESS_TOKEN": "${FIGMA_TOKEN}"
-      }
-    }
-  }
-}
-```
-
-**Setup**:
-1. Criar Figma Personal Access Token: https://figma.com/settings → Personal access tokens
-2. Definir env var: `FIGMA_TOKEN=fig_pat_xxxxx`
-3. Reabrir Claude Code
-
-**Capabilities** (uma vez bundled):
-- Ler design existente (frames, components, text)
-- Extrair design tokens (colors, typography, spacing)
-- Comentar em frames específicos
-- Listar/buscar files
-
-**Por que NÃO é bundled**:
-- Maioria dos projetos PP não usa Figma — usa Excalidraw/PPT/Studio direto
-- Adicionar Figma MCP bundled exigiria token setup pra todos os usuários (incluindo os que não usam Figma)
-- Mesma policy de SharePoint MCP, SQL MCP, M365 Remote MCPs (ver README)
+Quando a fonte **é** Figma (design tokens, Dev Mode, MCP), o assunto inteiro vive em `figma-to-powerapps-patterns` — incluindo qual servidor MCP usar e o caveat de OAuth do Claude Code. **Não configure Figma MCP a partir daqui**: houve por um tempo duas receitas incompatíveis no plugin (community server com PAT vs. Dev Mode oficial), e a de lá é a correta.
 
 ## Anti-patterns
 

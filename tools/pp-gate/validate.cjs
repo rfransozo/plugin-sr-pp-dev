@@ -234,6 +234,35 @@ for (const f of walk(ROOT)) {
   }
 }
 
+// ---------- 10. refs a skills existem (HIGH) ----------
+// O check 3 cobre so `subagent="X"`. Sem isto, remover/renomear uma skill e deixar
+// a referencia orfa passa no CI limpo — o que ja aconteceu duas vezes neste repo.
+// Duas regras, ambas de baixo falso-positivo:
+//   A) `algo-patterns` em backtick que nao e pasta de skill (60+ das skills usam esse sufixo)
+//   B) `algo` em backtick seguido da palavra "skill"
+const skillSet = new Set(skillDirs);
+for (const f of sourceMd) {
+  const content = read(f);
+  const bad = new Map();
+  for (const m of content.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)*-patterns)`/g)) {
+    if (!skillSet.has(m[1])) bad.set(m[1], 'sufixo -patterns');
+  }
+  for (const m of content.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`\s+skill\b/g)) {
+    if (!skillSet.has(m[1])) bad.set(m[1], 'citada como "skill"');
+  }
+  // Regra C: forma PREPOSTA, que e a dominante no repo e escapava das outras duas —
+  // "Skill correlata: `x`", "Skill de referencia: `a`, `b`", "Skills: `a`, `b`.".
+  // Sem isto o check aprovava `pp-licensing-cost` (o nome real termina em -patterns).
+  for (const m of content.matchAll(/\bskills?\b[^`\n]{0,40}?:((?:\s*`[a-z0-9][a-z0-9-]*`\s*,?)+)/gi)) {
+    for (const t of m[1].matchAll(/`([a-z0-9][a-z0-9-]*)`/g)) {
+      if (!skillSet.has(t[1])) bad.set(t[1], 'listada apos "Skill(s):"');
+    }
+  }
+  for (const [name, why] of bad) {
+    add('HIGH', 'skill-ref', rel(f), `referencia a skill inexistente \`${name}\` (${why}) — skills/${name}/SKILL.md nao existe`);
+  }
+}
+
 // ---------- output ----------
 const strict = process.argv.includes('--strict');
 const asJson = process.argv.includes('--json');

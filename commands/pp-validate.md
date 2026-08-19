@@ -1,5 +1,5 @@
 ---
-description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes, literais de instância hardcoded. Reporta findings agrupados por severidade.
+description: Pre-PR validator local para o repositório do plugin. Roda checks que historicamente apareceram em Copilot reviews — shellcheck, refs de agent/skill/MCP existentes, JSON parseable, BOM em PS1, ausência de backlog/*.json, counts coerentes, literais de instância hardcoded, refs a skills inexistentes. Reporta findings agrupados por severidade.
 argument-hint: "[--strict] [--json]"
 ---
 
@@ -213,6 +213,21 @@ Não há allowlist de extensão — allowlist deixa passar formato não previsto
 Exclusões: `copilot-bundle/` (gerado da fonte já varrida) e os `META_FILES` (`commands/pp-validate.md`, `tools/pp-gate/validate.cjs`), que contêm os padrões por documentarem o próprio check.
 
 Severidade HIGH: chave elevada ou endpoint de cliente commitado é incidente, não estilo. Ver guardrail G13 em `deskpro-patterns`.
+
+### 13. Refs a skills existem (HIGH)
+
+O check 3 valida `subagent="X"` contra `agents/`. **Referência a skill não era validada por nada** — remover ou renomear uma skill e deixar `` `x-patterns` skill `` num agent passava no CI limpo. A rede era a checagem humana de `/pp-validate` e a regra do `CLAUDE.md`; na prática o repo acumulou 6 refs quebradas.
+
+Duas regras, ambas de baixo falso-positivo:
+
+| Regra | Padrão | Racional |
+|---|---|---|
+| A | `` `algo-patterns` `` que não é pasta em `skills/` | 60+ das skills usam esse sufixo; um `-patterns` em backtick que não existe é quase sempre ref quebrada |
+| B | `` `algo` `` seguido da palavra `skill` | Pega as que não usam o sufixo (`pp-tdd`, `pp-delivery-flow`, `dataverse-python-sdk`…) |
+
+Escopo: `agents/`, `commands/`, `skills/`, menos `META_FILES`. Nomes de agent e de command não casam com nenhuma das duas regras, então não geram ruído.
+
+Severidade HIGH: uma skill referenciada e inexistente é instrução que o agent não consegue seguir — falha silenciosa, não erro.
 
 ## Output
 

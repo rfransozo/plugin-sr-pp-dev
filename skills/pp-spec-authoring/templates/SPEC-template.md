@@ -35,7 +35,7 @@ demand_slug: <demand-slug-kebab-case>
 
 | Ref | Test name                              | Framework               | Notes              |
 |-----|----------------------------------------|-------------------------|--------------------|
-| AC1 | `Should_<X>_When_<Y>`                  | <xUnit/FakeXrm / Jest / Test Engine> | happy path  |
+| AC1 | `Should_<X>_When_<Y>`                  | <xUnit/FakeXrm / Jest / Playwright>  | happy path  |
 | AC2 | `Should_<X>_When_<Y>`                  |                         |                    |
 | EC1 | `Should_<X>_When_<Y>`                  |                         | guard              |
 
