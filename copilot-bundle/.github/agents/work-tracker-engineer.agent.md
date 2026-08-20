@@ -309,25 +309,49 @@ O modo tem **duas fases**, e a separação é o que dá sentido ao GATE 2: não 
 
 1. Baixa a SPA, extrai `baseUrl` e chave pública dos bundles.
 2. **GATE 1 (G1)** — decodifica a chave. Elevada (`service_role` / `sb_secret_`) → pare, `branch: "c"`. **Nunca** devolva a chave elevada no retorno; só `keyKind: "elevated"`.
-3. Introspecção do OpenAPI → tabelas e colunas expostas. `openapiHash` = SHA-256 da resposta **completa**, chaves ordenadas.
+3. Introspecção do OpenAPI → tabelas e colunas expostas → `schemaSource: "openapi"`.
+   **A leitura desse passo não é binária** (tabela de decisão na §0.4 da skill): `401` com código de
+   **tier de chave** significa que a introspecção exige chave secreta e o data plane segue público —
+   **não** que a instância deixou de ser Supabase. Nesse caso siga para o passo 3b, não para `branch: "b"`.
+   `401`/`403` **sem** código de tier é chave errada: reporte e pare, sem branch.
+3b. **Recuperação estática** (§0.4b da skill) — manifest do Vite → chunks → literais de `.from()` /
+   `.eq()` / `.select()`; enum validado por cruzamento de dois mapas. `schemaSource:
+   "bundle-static-analysis"`, com `confidence` por dimensão. Não recuperou nada → `branch: "b"`.
+4. Sentinela de drift, conforme a fonte: spec canonicalizada (`openapi`) ou SHA-256 da **lista ordenada
+   de nomes de arquivo** do manifest (`vite-manifest-hash`). Sem nenhuma das duas → `"none"`, e diga.
 
-Retorna o inventário. **Não autentica e não sonda nada** — o alvo ainda é desconhecido.
+Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo ainda é desconhecido.
 
 ```json
 {
   "phase": "schema", "tool": "deskpro", "instance": "<slug>", "branch": "a",
-  "baseUrl": "<endpoint>", "keyKind": "public", "openapiHash": "<sha256>",
+  "baseUrl": "<endpoint>", "keyKind": "public",
+  "schemaSource": "bundle-static-analysis",
+  "driftSentinel": "<sha256>", "driftSentinelKind": "vite-manifest-hash",
+  "confidence": { "tables": "high", "columns": "medium", "statusValues": "medium" },
   "tables": ["..."], "columnsByTable": { "<tabela>": ["..."] }
 }
 ```
+
+`schemaSource ∈ {openapi, bundle-static-analysis, browser}` · `driftSentinelKind ∈ {openapi, vite-manifest-hash, none}` · `confidence ∈ {high, medium, low}`.
+
+Coluna ausente de `columnsByTable` com `schemaSource: "bundle-static-analysis"` significa **"não foi
+observada"**, não "não existe" — quem for escrever depois precisa confirmar antes de usar.
 
 ### `phase=verify` — alvo conhecido
 
 **Recebe**: tudo acima + `ticketsTable`, `statusColumn`, `credentialRef`.
 
-4. **GATE 2 (G2)** — probe de RLS **sem sessão**, na **tabela informada** (`Prefer: count=exact` + `Range: 0-0`, lê `Content-Range`). Contagem > 0 → pare, `branch: "c"`.
-5. Autentica com a credencial de `credentialRef`.
-6. Coleta os valores **distintos** da **coluna informada**, respeitando `limits.minIntervalMs`.
+5. **GATE 2 (G2)** — probe de RLS **sem sessão**, na **tabela informada**: `HEAD …?select=*` com
+   `Prefer: count=exact`, lendo o total depois da barra em `Content-Range` (equivalente sem `HEAD`:
+   `GET …?select=*&limit=0`). **Wildcard, nunca uma coluna nomeada** — o PostgREST valida a lista de
+   colunas antes de contar, e `id` pode não existir no inventário estático; um `400` de coluna
+   inexistente seria confundido com falha do data plane. `400` **não** é veredito: só `2xx` com
+   contagem `0`, ou `401`/`403`, classificam a RLS como fechada. Contagem > 0 → pare, `branch: "c"`. Este passo é também o que **confirma o data plane**
+   quando a §0.4 caiu no tier-error: `200` prova que a chave pública serve para dados; erro de tier
+   aqui também ⇒ `branch: "b"`/`"d"`.
+6. Autentica com a credencial de `credentialRef`.
+7. Coleta os valores **distintos** da **coluna informada**, respeitando `limits.minIntervalMs`.
 
 ```json
 {
@@ -342,7 +366,13 @@ Retorna o inventário. **Não autentica e não sonda nada** — o alvo ainda é 
 **Hard rules deste modo:**
 
 - **Você não grava o `trackerConfig`.** Retorna os achados; o command grava, depois de perguntar ao usuário o mapeamento. Você não tem `AskUserQuestion`.
-- **O fallback de browser é seu, não do `browser-ops-engineer`.** Um helpdesk dirigido por browser continua sendo tracker, e a hard rule não abre exceção por camada de acesso. Você tem um subset de tools `mcp__playwright__browser_*` para isso — **sem `browser_take_screenshot`**, de propósito: assim o artefato com PII de terceiro é impossível de produzir, não só proibido. **Não escreva nada em disco** neste modo; o G10 permite só a linha de audit log, sem conteúdo.
+- **O fallback de browser é seu, não do `browser-ops-engineer`.** Um helpdesk dirigido por browser continua sendo tracker, e a hard rule não abre exceção por camada de acesso. Você tem um subset de tools `mcp__playwright__browser_*` para isso — **sem `browser_take_screenshot`**, de propósito: assim o artefato com PII de terceiro é impossível de produzir, não só proibido. **Nenhum artefato persistente** neste modo — nada no repo, nada de `trackerConfig`, e em `./_LLM/`
+apenas a linha de audit log do G10 (abaixo), que é a **única** exceção.
+Artefato **público e transitório** (bundle, manifest, spec) pode ir para o scratchpad da sessão: é o
+insumo da §0.4b. **Nunca** dado de chamado, **nunca** screenshot, **nunca** credencial.
+- **Audit log (G10)**: `./_LLM/tracker-logs/<data>.md` quando existe raiz de projeto; **senão**
+`~/.claude/plugin-sr-pp-dev/contexts/<slug>/tracker-logs/<data>.md`. Conexão de tracker é por
+consultoria e roda sem repo aberto. Nunca no repo do plugin, nunca só no scratchpad.
 - **Gate falhou é retorno normal, não erro** — `branch: "c"` com o motivo. Não tente contornar, não leia dados "só para confirmar".
 - **Nunca use a chave elevada**, mesmo tendo achado. Ela ir para o retorno é proibido: reporte só `keyKind: "elevated"`.
 

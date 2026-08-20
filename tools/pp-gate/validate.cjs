@@ -237,9 +237,10 @@ for (const f of walk(ROOT)) {
 // ---------- 10. refs a skills existem (HIGH) ----------
 // O check 3 cobre so `subagent="X"`. Sem isto, remover/renomear uma skill e deixar
 // a referencia orfa passa no CI limpo — o que ja aconteceu duas vezes neste repo.
-// Duas regras, ambas de baixo falso-positivo:
+// Tres regras, todas de baixo falso-positivo:
 //   A) `algo-patterns` em backtick que nao e pasta de skill (60+ das skills usam esse sufixo)
 //   B) `algo` em backtick seguido da palavra "skill"
+//   C) forma preposta — "Skill correlata: `x`", "Skills: `a`, `b`" (a grafia dominante no repo)
 const skillSet = new Set(skillDirs);
 for (const f of sourceMd) {
   const content = read(f);
@@ -255,6 +256,10 @@ for (const f of sourceMd) {
   // Sem isto o check aprovava `pp-licensing-cost` (o nome real termina em -patterns).
   for (const m of content.matchAll(/\bskills?\b[^`\n]{0,40}?:((?:\s*`[a-z0-9][a-z0-9-]*`\s*,?)+)/gi)) {
     for (const t of m[1].matchAll(/`([a-z0-9][a-z0-9-]*)`/g)) {
+      // Token puramente numerico nunca e nome de skill — e status HTTP, versao, contagem.
+      // Sem esta guarda, "(ver a skill): `401` ..." vira finding. Zero perda de cobertura:
+      // nenhuma skill do repo (nem plausivel) se chama so com digitos.
+      if (/^[0-9]+$/.test(t[1])) continue;
       if (!skillSet.has(t[1])) bad.set(t[1], 'listada apos "Skill(s):"');
     }
   }

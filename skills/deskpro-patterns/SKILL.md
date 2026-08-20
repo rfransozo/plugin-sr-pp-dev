@@ -1,6 +1,6 @@
 ---
 name: deskpro-patterns
-description: Helpdesk como tracker (classe deskpro) — apps Lovable/Supabase em que o operador recebe chamados mas não os cria. Runbook de descoberta (bundle JS → OpenAPI do PostgREST), dois gates de segurança (chave elevada vazada, RLS aberta), schema do trackerConfig por instância, auth Supabase password/refresh-token via credential store DPAPI, e guardrails para acesso automatizado a sistema de terceiro.
+description: Helpdesk como tracker (classe deskpro) — apps Lovable/Supabase em que o operador recebe chamados mas não os cria. Runbook de descoberta (bundle JS → OpenAPI do PostgREST, com recuperação estática via manifest do Vite quando a introspecção exige chave elevada), dois gates de segurança (chave elevada vazada, RLS aberta), schema do trackerConfig por instância com sentinela de drift, auth Supabase password/refresh-token via credential store DPAPI, e guardrails para acesso automatizado a sistema de terceiro.
 origin: Plugin Sr PP Dev
 ---
 
@@ -72,25 +72,99 @@ function ConvertFrom-JwtPayload([string]$Jwt) {
 - `role: anon`, ou chave `sb_publishable_…` → segue.
 - **`role: service_role`, ou chave `sb_secret_…` → PARE.** Branch (c). Não use a chave, não leia dados, não continue a descoberta.
 
-### 0.4 — Schema auto-descoberto
+### 0.4 — Schema auto-descoberto (introspecção do OpenAPI)
 
 ```powershell
-$spec = Invoke-RestMethod -Uri "$base/rest/v1/" -Headers @{ apikey = $key }
-$spec.definitions.PSObject.Properties.Name                          # tabelas/views expostas
-$spec.definitions.'<tabela>'.properties | ConvertTo-Json -Depth 3   # colunas + tipos
+try {
+  $r    = Invoke-WebRequest -Uri "$base/rest/v1/" -Headers @{ apikey = $key }
+  $spec = $r.Content | ConvertFrom-Json
+  $spec.definitions.PSObject.Properties.Name                          # tabelas/views expostas
+  $spec.definitions.'<tabela>'.properties | ConvertTo-Json -Depth 3   # colunas + tipos
+} catch {
+  $_.Exception.Response.StatusCode.value__     # 401 / 403 / 404
+  $_.ErrorDetails.Message                      # corpo do erro — é aqui que vem o código
+  $_.Exception.Response.Headers['sb-error-code']   # idem no header (PS 5.1)
+}
 ```
 
-404 ou spec vazia → PostgREST não exposto → branch (b).
+**O resultado não é binário.** Introspecção bloqueada **não** significa que não há API: o gateway
+pode exigir chave elevada para **descrever** o schema e continuar servindo **dados** com a chave
+pública. Ler 401 como "não é Supabase" manda uma instância legítima para o caminho mais invasivo.
+
+| Resposta | Leitura | Destino |
+|---|---|---|
+| `200` com `definitions` populado | PostgREST exposto e introspectável | **(a)** · `discovery.schemaSource: openapi` |
+| `401` + código de **tier de chave** (sufixo `_INVALID_API_KEY_TYPE` ou equivalente) | a introspecção exige chave secreta; o data plane segue público | **(a)** via §0.4b · `discovery.schemaSource: bundle-static-analysis` — **confirmado pelo GATE 2**, nunca auto-declarado |
+| `404`, ou `200` com `definitions` vazio | PostgREST não exposto | **(b)** |
+| `401`/`403` **sem** código de tier | a chave está errada ou inválida | **nem (a) nem (b)** — corrija a chave, repita 0.2–0.3 |
+| tier-error **e** §0.4b não recupera schema | sem schema por nenhuma via | **(b)/(d)** |
+
+Regra de fecho do caso tier-error: quem prova que o data plane vive é o **GATE 2 na tabela escolhida
+retornando 200** (§0.5). GATE 2 devolvendo o mesmo erro de tier ⇒ a chave não serve nem para dados ⇒ (b)/(d).
+
+### 0.4b — Recuperação estática de schema (quando a introspecção está bloqueada)
+
+Com o data plane vivo e a spec inacessível, o schema sai do **bundle da própria app** — o mesmo código
+público que o browser baixa. Cinco regras, todas aprendidas em execução real:
+
+1. **Leia o manifest do Vite, não as tags `<script>` do HTML.** O HTML lista o entry e os preloads; o
+   manifest (`manifest.json` / `.vite/manifest.json` no output do build) lista o build inteiro. Numa
+   rodada real o HTML expôs 30 arquivos e o manifest 63 — e os chunks que continham as chamadas de
+   tabela estavam **só** no manifest.
+2. **Extraia literais, não identificadores.** Minificação preserva string e destrói nome de variável.
+   Procure `.from('<literal>')`, `.eq('<coluna>', …)`, `.select('a,b,c')`, `.order('<coluna>')`.
+3. **Valide enum cruzando dois mapas independentes** — tipicamente um `status → rótulo` e um
+   `status → classe CSS`. Valor que aparece num só é **candidato**, não fato.
+4. **Declare confiança por dimensão** no que for reportado:
+
+   | Dimensão | Confiança típica | Por quê |
+   |---|---|---|
+   | Tabelas | `high` | O literal do `.from()` é o nome real |
+   | Colunas | **`medium`** | Só aparece o que o front de fato referencia; chave primária pode nunca ser citada |
+   | Valores de status | `high` se duplamente atestado, senão `medium` | Ver regra 3 |
+
+5. **Cuidado com prefixo de rota sem path** ao derivar `urlTemplate` — roteadores baseados em arquivo
+   usam segmentos de agrupamento (ex.: `_authenticated`) que **não** aparecem na URL final.
+
+**Consequência operacional**: com `schemaSource: bundle-static-analysis`, coluna ausente do mapa
+significa "não foi observada", não "não existe" — **verifique que a coluna existe antes do primeiro
+uso em escrita**. Não presuma `id`.
+
+**Artefatos**: manifest, chunks e spec são servidos publicamente pela app; baixá-los para o
+scratchpad da sessão é parte do passo. Nada disso vira artefato persistente, e **nenhum dado de
+chamado** é baixado aqui — esta fase lê código, não conteúdo.
 
 ### 0.5 — GATE 2: probe de RLS, ANTES de autenticar (G2)
 
 ```powershell
 try {
-  $r = Invoke-WebRequest -Uri "$base/rest/v1/<tabela-de-chamados>?select=id" `
-        -Headers @{ apikey = $key; Prefer = 'count=exact'; Range = '0-0' }
-  $r.Headers['Content-Range']    # "*/0" ou "0-0/0" = OK; contagem > 0 = RLS ABERTA
-} catch { $_.Exception.Response.StatusCode }   # 401/403 também é OK
+  $r = Invoke-WebRequest -Method Head -Uri "$base/rest/v1/<tabela-de-chamados>?select=*" `
+        -Headers @{ apikey = $key; Prefer = 'count=exact' }
+  $r.Headers['Content-Range']    # leia o total DEPOIS da barra: "*/0" = OK; qualquer N > 0 = RLS ABERTA
+} catch {
+  $_.Exception.Response.StatusCode.value__   # 401/403 = OK (RLS fechada)
+  $_.ErrorDetails.Message                    # PRESERVE o código: é o que distingue tier de chave
+  $_.Exception.Response.Headers['sb-error-code']
+}
 ```
+
+`HEAD` + `count=exact` é a forma canônica de contar sem corpo — é literalmente o que o
+`supabase-js` emite com `{ count: 'exact', head: true }`. Se o `HEAD` não for honrado por algum
+intermediário, o equivalente é `GET …?select=*&limit=0`: `LIMIT 0` devolve array vazio e mantém a
+contagem no header. Nos dois casos **nenhuma linha é baixada** — deliberado, porque um gate que
+existe para detectar exposição indevida de dado de terceiro não pode ele próprio baixar dado de
+terceiro (`Range: 0-0` trazia uma linha real sempre que a contagem fosse > 0).
+
+**Wildcard, nunca `select=<coluna>`.** O PostgREST valida a lista de colunas **antes** de contar,
+inclusive com `limit=0`: pedir uma coluna que não existe nessa instância devolve `400` (`42703`) em
+vez da contagem. E `id` é exatamente o que a §0.4b não garante ter observado. Presumi-la aqui
+transformaria o gate em teste do meu palpite de schema.
+
+**`400` nunca é "o gate passou".** Só `2xx` com contagem `0`, ou `401`/`403`, classificam a RLS como
+fechada. Qualquer outra coisa é resultado indeterminado: corrija e repita.
+
+Este passo é também o que **confirma o data plane** no caso tier-error da §0.4: `200` aqui prova que a
+chave pública serve para dados. Erro de tier também aqui ⇒ (b)/(d).
 
 **Qualquer contagem > 0 sem sessão → PARE.** Branch (c). Registre `discovery.rlsProbe: fail` e **não crie o `trackerConfig`**.
 
@@ -122,7 +196,7 @@ Com a autorização registrada: não há como descobrir permissão de INSERT/UPD
 |---|---|---|
 | **(a)** PostgREST OK | spec responde, login retorna token | Segue; preenche o `trackerConfig` |
 | **(a2)** password grant off | `email_provider_disabled` / 422 | Login manual no browser → DevTools → Local Storage → `sb-<ref>-auth-token` → guarde o `refresh_token` no credential store e renove via `grant_type=refresh_token`. É a sessão dele próprio. Só muda `api.authMode: refresh-token` |
-| **(b)** não é Supabase | sem endpoint no bundle; chamadas para a própria origem (`/api/…`) ou `functions/v1` | Descoberta pelo `work-tracker-engineer` em modo browser (§Fallback de browser), lendo as requisições XHR da app. API REST estável e autenticada por Bearer → `api.kind: custom-rest`, mesmo shape de config. GraphQL/RPC opaco → (d) |
+| **(b)** não é Supabase | sem endpoint no bundle, **ou** introspecção `404`/spec vazia; chamadas para a própria origem (`/api/…`) ou `functions/v1`. **Não** entra aqui o `401` de tier de chave — ver §0.4 | Descoberta pelo `work-tracker-engineer` em modo browser (§Fallback de browser), lendo as requisições XHR da app. API REST estável e autenticada por Bearer → `api.kind: custom-rest`, mesmo shape de config. GraphQL/RPC opaco → (d) |
 | **(c)** chave elevada vazada **ou** RLS aberta | GATE 1 ou GATE 2 falhou | **PARE — terminal.** Não existe rota de (c) para (d): o browser não é contorno de gate. Ver §Guardrails — avisar vira obrigação, não cortesia |
 | **(d)** sem API utilizável | (b) sem API estável, ou a RLS bloqueia até os chamados do próprio operador | Fallback de browser **conduzido pelo `work-tracker-engineer`** (§Fallback de browser). `api.kind: none`. A modelagem toda continua valendo; muda só a camada de acesso |
 
@@ -158,8 +232,10 @@ trackerConfig:
     date: null
   discovery:
     discoveredAt: <ISO 8601>
-    openapiHash: <sha256 da spec OpenAPI completa, canonicalizada>   # G12 — detecta drift
-    rlsProbe: pass             # pass | fail — fail ⇒ nada roda
+    schemaSource: openapi          # openapi | bundle-static-analysis | browser
+    driftSentinel: <sha256>        # G12 — ver tabela abaixo
+    driftSentinelKind: openapi     # openapi | vite-manifest-hash | none
+    rlsProbe: pass                 # pass | fail — fail ⇒ nada roda
   tables: { tickets: <t>, comments: <t>, profiles: <t> }
   fields:                      # conceito → coluna real; null = não existe nesta instância
     id, number, title, description, state, priority, category,
@@ -172,6 +248,31 @@ trackerConfig:
 ```
 
 `capabilities` e `stateMap` são **descobertos**, nunca presumidos. É o que permite a mesma classe atender instâncias com permissões e vocabulários diferentes.
+
+### Sentinela de drift
+
+O `openapiHash` sozinho não serve: quando a introspecção é bloqueada (§0.4), ele é **estruturalmente
+incalculável** — e era o único valor que o G12 conferia antes de liberar escrita.
+
+| `driftSentinelKind` | O que é hasheado | Quando |
+|---|---|---|
+| `openapi` | a spec inteira, canonicalizada (chaves ordenadas) | `schemaSource: openapi` |
+| `vite-manifest-hash` | a **lista ordenada de nomes de arquivo** do manifest | `schemaSource: bundle-static-analysis` |
+| `none` | nada — **não existe detecção de drift** | branch de browser, ou manifest ausente |
+
+Com `driftSentinelKind: none`, `driftSentinel` é **`null`** — nunca a string `"none"`, nunca um hash
+antigo preservado. Valor sem validade guardado no campo vira sentinela falso para quem lê depois.
+
+**Por que a lista de nomes e não o conteúdo dos chunks**: as chamadas de tabela ficam espalhadas por
+dezenas de chunks de rota, e um concat fixo dos chunks conhecidos não enxerga uma rota **nova**
+aparecer. Nome de arquivo em build Vite é content-hashed, então a lista muda a cada rebuild.
+
+Isso torna o sentinela **super-sensível**: qualquer deploy dispara, mesmo sem mexer em schema. É a
+direção certa para um gate que guarda escrita — falso alarme custa re-rodar `/pp-tracker-connect`;
+falso negativo custa escrever contra schema mudado.
+
+`openapiHash` sobrevive só como **alias legado** de leitura em configs antigas; escreva sempre
+`driftSentinel` + `driftSentinelKind`.
 
 ## Auth
 
@@ -201,16 +302,16 @@ Acesso automatizado a um sistema de terceiro com credencial pessoal. Estes não 
 |---|---|
 | G1 | **Nunca usar chave elevada** (`service_role` / `sb_secret_`), mesmo achando no bundle. Achou → pare e reporte |
 | G2 | **Pare se a RLS parecer aberta.** `rlsProbe` só pode ser `pass`; com `fail`, recuse qualquer operação |
-| G3 | **Nunca leia além do escopo próprio.** Toda query carrega filtro pela identidade do operador ou é por `id` de um chamado dele. `select=*` sem filtro é recusado **antes** de enviar |
+| G3 | **Nunca leia além do escopo próprio.** Toda query carrega filtro pela identidade do operador ou é por `id` de um chamado dele. `select=*` sem filtro é recusado **antes** de enviar. **Exceção única**: o probe do GATE 2 (§0.5), que usa wildcard com `HEAD`/`limit=0` — mede exposição sem baixar linha, e é o que evita presumir nome de coluna |
 | G4 | **Sem bulk export.** `maxRowsPerRequest` / `maxPagesPerQuery`; passar disso exige confirmação. Nunca gravar o resultado bruto em arquivo |
 | G5 | **Rate limit** — `minIntervalMs` entre requests + backoff em 429 (tabela de erro em `work-tracker-sync-flow`) |
 | G6 | **Allowlist de escrita, deny-by-default** — só a tabela de comentários e a coluna de status. Qualquer outra coluna/tabela: não |
 | G7 | **DELETE proibido, sempre** — sem exceção, mesmo que a RLS permita |
 | G8 | **Nunca tocar `auth.users`, `storage`, ou perfis de terceiros.** Nada fora de `trackerConfig.tables` é acessível |
 | G9 | **Token nunca vaza** — nunca ecoado, nunca em `./_LLM/`, nunca no audit log |
-| G10 | **Audit log local** em `./_LLM/tracker-logs/<data>.md`: `<ts> · <METHOD> /rest/v1/<tabela> · filtro=<forma, sem valores> · <status> · rows=<n>`. **Sem corpos de resposta** — são PII de terceiro |
+| G10 | **Audit log local**, linha `<ts> · <METHOD> /rest/v1/<tabela> · filtro=<forma, sem valores> · <status> · rows=<n>`. **Sem corpos de resposta** — são PII de terceiro. Path: `./_LLM/tracker-logs/<data>.md` quando há raiz de projeto; **senão** `~/.claude/plugin-sr-pp-dev/contexts/<slug>/tracker-logs/<data>.md` — conexão de tracker é por consultoria e roda sem repo aberto. **Nunca** no repo do plugin (G13), **nunca** só no scratchpad da sessão (some junto com ela) |
 | G11 | **Gate de autorização** — se `authorization.informed != true`, o provider opera **read-only** e recusa escrita |
-| G12 | **Drift de schema** — confira `openapiHash`; divergiu, peça re-descoberta em vez de escrever contra schema mudado. Hash da resposta **inteira**, chaves ordenadas: prefixo curto não detecta coluna alterada mais adiante na serialização |
+| G12 | **Drift de schema** — confira `driftSentinel` antes de escrever; divergiu, peça re-descoberta. Com `driftSentinelKind: none` **não há detecção nenhuma**: re-rode a descoberta periodicamente e **sempre antes de uma campanha de escrita**; ausência de sentinela não é evidência de ausência de drift. Legado: `openapiHash` equivale a `driftSentinelKind: openapi` |
 | G13 | **Nenhum valor de instância no repo** — enforced pelo check 12 do `pp-gate` |
 
 ### Avisar a consultoria

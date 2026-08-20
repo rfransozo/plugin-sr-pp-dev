@@ -10,7 +10,7 @@ argument-hint: <consultoria> [--env prod|hml]
 
 Wizard de conexão **por instância**. É assim que a primeira consultoria entra — e a segunda, e a terceira. Nada de instância é escrito no repo do plugin: tudo vai para `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md`.
 
-Re-execute sempre que a app for redeployada e o schema mudar (`openapiHash` divergente).
+Re-execute sempre que a app for redeployada (`driftSentinel` divergente) — e, quando o sentinela for `none`, periodicamente e antes de qualquer campanha de escrita.
 
 ## Comportamento
 
@@ -27,9 +27,13 @@ Re-execute sempre que a app for redeployada e o schema mudar (`openapiHash` dive
 
 ### Step 3 — Descoberta de schema (delegado, sem sessão)
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=schema: instance=<slug>, env=<env>, appUrl=<url>. Extraia baseUrl + chave pública do bundle, aplique GATE 1 (chave elevada), introspeccione o OpenAPI. NÃO autentique e NÃO sonde tabela nenhuma — o alvo ainda é desconhecido. NÃO escreva arquivo. Retorne JSON inline com: baseUrl, keyKind, openapiHash, tables[], columnsByTable{}, branch.")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=schema: instance=<slug>, env=<env>, appUrl=<url>. Extraia baseUrl + chave pública do bundle, aplique GATE 1 (chave elevada), introspeccione o OpenAPI. Se a introspecção retornar 401 com código de TIER DE CHAVE, o data plane segue público — use a recuperação estática da §0.4b (manifest do Vite → literais nos chunks), NÃO conclua branch b. 401/403 sem código de tier é chave errada: reporte e pare. NÃO autentique e NÃO sonde tabela nenhuma — o alvo ainda é desconhecido. Nenhum artefato persistente; artefato público transitório (bundle, manifest, spec) pode ir para o scratchpad da sessão; nunca dado de chamado, nunca screenshot, nunca credencial. Retorne JSON inline com: baseUrl, keyKind, schemaSource, driftSentinel, driftSentinelKind, confidence{}, tables[], columnsByTable{}, branch.")`
 
 **`keyKind: elevated`** (branch (c)): **pare aqui.** Não grave `trackerConfig`, não siga para o Step 4. Reporte e diga que avisar a consultoria deixou de ser cortesia — é vazamento no sistema deles.
+
+**Chave inválida** (401/403 sem código de tier): não é branch nenhum — corrija a chave e repita o Step 3.
+
+**`schemaSource: bundle-static-analysis`**: siga normalmente, mas trate `columnsByTable` como observação, não inventário. A confirmação de que a API vive vem do GATE 2 no Step 4.5 — se ele também falhar por tier de chave, aí sim é (b)/(d).
 
 **`branch: b` ou `d`**: sem PostgREST. O fallback é browser conduzido pelo **próprio `work-tracker-engineer`** (ver §Fallback de browser em `deskpro-patterns`) — não delegue ao `browser-ops-engineer`: a hard rule não abre exceção por camada de acesso, e aquele agent grava screenshots/DOM em disco, o que persistiria PII de terceiro. Grave `api.kind` conforme.
 
@@ -44,7 +48,7 @@ Este passo vem **antes** do GATE 2 de propósito: sondar a RLS de "a tabela de c
 
 ### Step 4.5 — Gates de acesso + valores de status (delegado)
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada), só então autentique, e colete os valores DISTINTOS da coluna informada. Retorne JSON inline: rlsProbe, authMode, statusValues[], branch.")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada, com HEAD ?select=* + Prefer: count=exact — wildcard, nunca coluna nomeada, porque id pode não existir; e não baixe linha), só então autentique, e colete os valores DISTINTOS da coluna informada. Retorne JSON inline: rlsProbe, authMode, statusValues[], branch.")`
 
 **`rlsProbe: fail`** (branch (c)): **pare.** Sem `trackerConfig` gravado.
 
@@ -53,6 +57,8 @@ Com os valores em mãos, `AskUserQuestion`: para cada status distinto, qual `nor
 **Todo valor precisa de mapa.** Deixar um de fora significa `unmapped_states` em runtime, não default silencioso.
 
 ### Step 5 — Persistir
+
+Grava `discovery.schemaSource`, `discovery.driftSentinel` e `discovery.driftSentinelKind` como vieram do Step 3 — inclusive `none`, que é informação, não ausência dela.
 
 Escreve o bloco `trackerConfig` no `consultancy.md` da instância (schema em `pp-knowledge-curation-patterns`, extensões da classe em `deskpro-patterns`). `capabilities.create` fica `false` até prova em contrário; `capabilities.comment` / `updateStatus` só ficam `true` depois do probe de escrita do passo 0.8.
 
@@ -63,6 +69,7 @@ Escreve o bloco `trackerConfig` no `consultancy.md` da instância (schema em `pp
 O INSPECT ainda não tem receita para `deskpro` (as operações da skill estão pendentes até a primeira descoberta real), então **este comando não lista chamados**. O que ele verifica:
 
 - Os dois gates passaram (`keyKind: public`, `rlsProbe: pass`)
+- `schemaSource` e `driftSentinelKind` estão gravados; com `none`, o resumo **diz em voz alta** que não haverá detecção de drift
 - A autenticação funcionou com a credencial do operador
 - **Todo** valor de status coletado tem `normalizedState` mapeado
 - `capabilities` reflete o que foi de fato provado — escrita fica `false` até o probe do passo 0.8, que por sua vez exige `authorization.informed == true`

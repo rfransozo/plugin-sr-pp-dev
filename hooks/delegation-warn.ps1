@@ -22,6 +22,7 @@ $orchestratorAllowed = @(
     '/(_LLM/)?context/[^/]+\.md$',
     '/(_LLM/)?reports/\d{4}-\d{2}-\d{2}\.md$',
     '/(_LLM/)?specs/SPEC-\d+-.+\.md$',
+    '/_LLM/tracker-logs/\d{4}-\d{2}-\d{2}\.md$',   # so no projeto; o fallback global cai na regra de contexts/ abaixo
     '/\.claude/plugin-sr-pp-dev/contexts/',
     '/(_LLM/)?(context/)?proposed-skill-updates/[^/]+\.md$',
     '\.claude/plugins?/.+',

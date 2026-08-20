@@ -218,14 +218,15 @@ Severidade HIGH: chave elevada ou endpoint de cliente commitado é incidente, n�
 
 O check 3 valida `subagent="X"` contra `agents/`. **Referência a skill não era validada por nada** — remover ou renomear uma skill e deixar `` `x-patterns` skill `` num agent passava no CI limpo. A rede era a checagem humana de `/pp-validate` e a regra do `CLAUDE.md`; na prática o repo acumulou 6 refs quebradas.
 
-Duas regras, ambas de baixo falso-positivo:
+Três regras, todas de baixo falso-positivo:
 
 | Regra | Padrão | Racional |
 |---|---|---|
 | A | `` `algo-patterns` `` que não é pasta em `skills/` | 60+ das skills usam esse sufixo; um `-patterns` em backtick que não existe é quase sempre ref quebrada |
 | B | `` `algo` `` seguido da palavra `skill` | Pega as que não usam o sufixo (`pp-tdd`, `pp-delivery-flow`, `dataverse-python-sdk`…) |
+| C | forma **preposta** — `Skill correlata: \`x\``, `Skills: \`a\`, \`b\`` | É a grafia dominante no repo, com a palavra **antes** do identificador; escapava de A e B. Guarda: token só de dígitos é ignorado (`(ver a skill): \`401\`` é status HTTP, não referência) |
 
-Escopo: `agents/`, `commands/`, `skills/`, menos `META_FILES`. Nomes de agent e de command não casam com nenhuma das duas regras, então não geram ruído.
+Escopo: `agents/`, `commands/`, `skills/`, menos `META_FILES`. Nomes de agent e de command não casam com nenhuma das três regras, então não geram ruído.
 
 Severidade HIGH: uma skill referenciada e inexistente é instrução que o agent não consegue seguir — falha silenciosa, não erro.
 

@@ -131,6 +131,7 @@ trackerConfig:
 - **Nenhum segredo aqui.** `credentialRef` é uma chave lógica; o valor vive no credential store da máquina. Token/senha/PAT nunca entram em arquivo de contexto.
 - **`capabilities` é descoberto, nunca presumido.** É o que permite um tracker read-mostly degradar com elegância em vez de falhar.
 - **`instance` namespaceia credenciais** — é o que torna possível operar várias consultorias na mesma máquina sem colisão.
+- **Trackers de schema descoberto** (classe `deskpro`) estendem o bloco com `discovery.*` — `schemaSource`, `driftSentinel`, `driftSentinelKind`, `rlsProbe`. O schema da extensão vive em `deskpro-patterns` e **só lá**, para não virar duas cópias que divergem. O que vale como regra geral: antes de qualquer escrita, confira o sentinela de drift; `driftSentinelKind: none` significa que **não há detecção**, não que não há drift.
 
 Consumidores: `commands/pp-tracker-status.md`, `commands/pp-deploy.md`, `agents/work-tracker-engineer.md`.
 
