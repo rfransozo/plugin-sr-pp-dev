@@ -83,6 +83,11 @@ Tom: profissional, direto, **primeira pessoa do usuário e conciso (alvo: ≤7 l
 
 Comments no tracker são **enxutos**: 1 linha de resumo + ~2-3 bullets essenciais (artefatos + pendência). **Seções vazias não aparecem** (sem "Decisões: —" ou "Próximos passos: —" — omita a seção inteira). Quando o detalhe técnico for relevante mas longo, ele vai pra `./_LLM/reports/<date>.md`, spec (`./_LLM/specs/SPEC-*.md`) ou PR description — **não pro card**. Alvo: ≤7 linhas por comment.
 
+**Única exceção: o plan comment** (`### Plan comment`, abaixo). Ele existe porque o tracker não deixa
+criar cards, então a decomposição inteira mora num comentário só — e uma checklist truncada em 7 linhas
+esconderia metade do plano de quem abriu o chamado. Teto próprio: **~12 linhas / 8 itens**. Precisa
+estar escrito aqui, senão parece violação da regra.
+
 ### Handoff comment
 
 ```markdown
@@ -140,6 +145,31 @@ Travei em <task>: <causa em 1 linha>.
 ```
 
 Próximo executor que pegar uma task dependente lê o comentário do card pai/predecessor para entender o contexto — não consulta arquivo local.
+
+### Plan comment (só em tracker com `capabilities.create: false`)
+
+Substitui os cards `T01..T0N` quando a ferramenta não deixa criá-los — o caso do helpdesk, onde o
+operador recebe chamados e não os cria. **Um** comentário por (chamado × demanda), atualizado por PATCH
+a cada transição, com `v` incrementando. Nunca um segundo comentário: dois planos no mesmo chamado é bug
+de idempotência, não histórico.
+
+```markdown
+## Plano de atendimento — <data>
+
+Vou atacar esse chamado em 4 passos:
+- [x] T01 · Reproduzir o erro no DEV
+- [~] T02 · Corrigir a validação de crédito no plugin
+- [ ] T03 · Testes automatizados do cenário
+- [ ] T04 · Deploy em UAT + validação com o solicitante
+
+Atualizo aqui conforme avanço.
+<!-- pp:plan demanda=<slug> v=3 -->
+```
+
+`[ ]` pendente · `[~]` em andamento · `[x]` concluído · `[!]` bloqueado.
+
+Primeira pessoa, como todos os outros (o solicitante lê isto). Mais de 8 itens: agrupe — o chamado não é
+o lugar do WBS completo, que vive na spec.
 
 ## Field mapping per tool
 
@@ -227,6 +257,7 @@ Para evitar duplicação:
 - **Jira**: label `demanda-<slug>` + label `task-<id>`
 - **Planner**: nome da task com sufixo `[<id>]`
 - **GitHub Projects**: custom field "Local Task ID" preenchido com `<id>`
+- **Helpdesk (`deskpro`)**: **marcador no corpo do comentário** — `<!-- pp:<slug>/T0N kind=<tipo> -->`, ou rodapé `— pp:<slug>/T0N` quando `commentBodyFormat: text`. É a única superfície de escrita garantida: helpdesk pode não ter tag nem custom field. Busca-se o marcador antes de escrever e faz-se **PATCH**, nunca um segundo comentário
 
 Antes de provision: query por idempotency key. Se existe, atualiza em vez de criar.
 
@@ -238,6 +269,7 @@ Antes de provision: query por idempotency key. Se existe, atualiza em vez de cri
 | Jira | API token em https://id.atlassian.com/manage-profile/security/api-tokens | `JIRA_TOKEN`, `JIRA_EMAIL`, `JIRA_HOST` |
 | Microsoft Planner | `mgc auth login --scopes "Tasks.ReadWrite Group.Read.All"` | (token via mgc) |
 | GitHub Projects | `gh auth login` com escopos `project, repo` | (gerenciado pelo gh) |
+| Helpdesk (`deskpro`) | `/pp-tracker-connect <slug>` já rodado + credencial no store DPAPI (`scripts/pp-helpdesk-auth.ps1 -Mode setup -Ref <credentialRef>`) | (nenhuma — endpoint e chave pública vêm do `trackerConfig`) |
 
 ## Close-out comment template (postado no card pai/epic via `/pp-tracker-sync --final`)
 

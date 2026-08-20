@@ -44,12 +44,15 @@ Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=sche
 - Qual coluna é título / descrição / status / prioridade / solicitante / SLA
 - **Qual coluna carrega o operador** (assignee ou solicitante) — vira `identity.column`. Não pergunte o
   `valueFrom`: isso é descoberto por teste no Step 4.5, não por palpite do usuário
+- **Na tabela de comentários**: qual coluna é o corpo, qual é a FK para o chamado, qual é o id → vira
+  `commentFields`. `fields` descreve o **chamado** e não serve aqui; sem estas, a escrita de comentário
+  nasce bloqueada
 
 Este passo vem **antes** do GATE 2 de propósito: sondar a RLS de "a tabela de chamados" sem saber qual é significaria adivinhar o alvo, e um gate que aprova olhando a tabela errada é pior que gate nenhum.
 
 ### Step 4.5 — Gates de acesso + valores de status (delegado)
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, identityColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada, com HEAD ?select=* + Prefer: count=exact — wildcard, nunca coluna nomeada, porque id pode não existir; e não baixe linha), só então autentique, colete os valores DISTINTOS da coluna informada, e RESOLVA A IDENTIDADE: teste identityColumn=<escolhida> contra o sub do JWT, contra o e-mail, e via join na tabela de perfis — retorne qual forma devolve os chamados do operador. Retorne JSON inline: rlsProbe, authMode, statusValues[], identity{column,valueFrom,profilesTable,profilesMatchColumn,profilesKeyColumn,profilesJoin}, branch.")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, identityColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada, com HEAD ?select=* + Prefer: count=exact — wildcard, nunca coluna nomeada, porque id pode não existir; e não baixe linha), só então autentique, colete os valores DISTINTOS da coluna informada, e RESOLVA A IDENTIDADE: teste identityColumn=<escolhida> contra o sub do JWT, contra o e-mail, e via join na tabela de perfis — retorne qual forma devolve os chamados do operador. Retorne JSON inline: rlsProbe, authMode, statusValues[], identity{column,valueFrom,profilesTable,profilesMatchColumn,profilesKeyColumn,profilesJoin}, commentFields{id,ticketFk,body,createdAt}, branch.")`
 
 **`identity.valueFrom` não resolvido**: a conexão é gravada, mas com `identity: null` — e a leitura vai
 recusar com `identity_unresolved`. Diga isso no resumo, em vez de deixar o usuário descobrir no primeiro
@@ -63,7 +66,7 @@ Com os valores em mãos, `AskUserQuestion`: para cada status distinto, qual `nor
 
 ### Step 5 — Persistir
 
-Grava `discovery.schemaSource`, `discovery.driftSentinel` e `discovery.driftSentinelKind` como vieram do Step 3 — inclusive `none`, que é informação, não ausência dela. Grava também o bloco `identity` do Step 4.5: sem ele o provider **não lê** (G3), então `null` ali declara a conexão incompleta, não neutra.
+Grava `discovery.schemaSource`, `discovery.driftSentinel` e `discovery.driftSentinelKind` como vieram do Step 3 — inclusive `none`, que é informação, não ausência dela. Grava também os blocos `identity` e `commentFields` do Step 4.5: sem `identity` o provider **não lê** (G3); sem `commentFields` não **comenta**. `null` neles declara a conexão incompleta, não neutra.
 
 Escreve o bloco `trackerConfig` no `consultancy.md` da instância (schema em `pp-knowledge-curation-patterns`, extensões da classe em `deskpro-patterns`). `capabilities.create` fica `false` até prova em contrário; `capabilities.comment` / `updateStatus` só ficam `true` depois do probe de escrita do passo 0.8.
 

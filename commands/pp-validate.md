@@ -325,6 +325,9 @@ Duas regras, ancoradas em convenção que o repo **já usa** — nenhuma sintaxe
 |---|---|---|
 | R1 | Campo listado no retorno (`Retorne JSON inline: a, b{c,d}, e[]` ou `retornar (a, b, c)`) que não aparece em `agents/<X>.md` | O prompt pede o que o contrato não promete: o caller lê `undefined` e decide errado |
 | R2 | Token `chave=` no **preâmbulo** do prompt que não aparece em `agents/<X>.md` | O command passa parâmetro que o agent nunca lê — silencioso, porque prompt não valida |
+| R3 | Parâmetro do `**Recebe**:` do modo ausente do prompt | A direção inversa da R2, e a que mais reincidiu: o agent exige e o prompt não passa |
+
+**R3, em detalhe.** A lista é **pura até o primeiro ponto** (`**Recebe**: \`a\`, \`b\` (opcional), \`c\` (deskpro).`); a prosa vai no parágrafo seguinte, que o parser não lê. `(opcional)` é ignorado. `(<tool>)` é condicional: basta o prompt **mencionar** o nome, porque um prompt genérico que serve as cinco ferramentas satisfaz dizendo "em deskpro, passe `instance`". E prompt fixado numa ferramenta concreta (`tool=ADO`) não é cobrado pelo condicional de outra.
 
 **Redução de ruído, e por quê**:
 
@@ -344,7 +347,7 @@ Um check que parece cobrir mais do que cobre é pior que um check ausente: desli
 | Campo pedido no prompt e ausente do agent | ✅ R1 | É a correspondência de nome |
 | Parâmetro passado e desconhecido do agent | ✅ R2 | Idem |
 | **Agent devolve MAIS do que o prompt lista** | ❌ | Direção inversa. Foi o caso de `identity{…}` no `/pp-tracker-connect`: o prompt pedia 3 dos 6 campos e o Step 5 persistia só esses — os outros 3 sumiam em silêncio. Pedir subconjunto é legítimo às vezes, então a regra inversa seria ruído |
-| **Parâmetro que o agent exige e o prompt esquece** | ❌ | A ausência é invisível: R2 só enxerga o que **está** escrito |
+| Parâmetro que o agent exige e o prompt esquece | ✅ **R3** | Deixou de ser invisível quando o contrato passou a declarar o que espera: cada modo abre com `**Recebe**: <lista>.` Sem essa linha o modo não é verificado — ausência de convenção não vira falso positivo |
 | Schema persistido pela metade (`profilesJoin` sem os irmãos) | ❌ | Completude semântica, não nome |
 | Prompt multi-linha | ❌ | Fora de escopo por decisão, ver acima |
 

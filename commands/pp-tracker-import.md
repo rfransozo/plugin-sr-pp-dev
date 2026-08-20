@@ -23,7 +23,7 @@ Inspeciona work items de um tracker existente e injeta o sumário no contexto da
      com as instâncias disponíveis
 2. Pergunta o **nome da demanda** (slug) para registrar referência no state file (se intake estiver em curso)
 3. Valida auth (env vars presentes? CLIs autenticados?)
-4. Invoca: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=<tool>, source=<url-or-query>. Liste work items (id, title, type, state, parent). NÃO escreva arquivo. Retorne JSON inline.")`
+4. Invoca: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=<tool>, source=<url-or-query>. Liste work items (id, title, type, state, parent). NÃO escreva arquivo. Retorne JSON inline. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")`
    - Em `deskpro` o prompt passa **`instance=<slug>` e `env=<env>`**, não URL/chave/tabela: o agent lê o
      `trackerConfig` do `consultancy.md`. Valor de instância não precisa atravessar o prompt
    - Retornos terminais possíveis: `rls_probe_failed`, `identity_unresolved`, `schema_drift` — todos

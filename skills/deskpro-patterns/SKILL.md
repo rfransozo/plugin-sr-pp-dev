@@ -242,6 +242,11 @@ trackerConfig:
     driftSentinelKind: openapi     # openapi | vite-manifest-hash | none
     rlsProbe: pass                 # pass | fail — fail ⇒ nada roda
   tables: { tickets: <t>, comments: <t>, profiles: <t> }
+  commentFields:               # colunas da tabela de COMENTÁRIOS — `fields` acima descreve o chamado
+    id: <coluna>               # sem estes quatro, a escrita de comentário é recusada
+    ticketFk: <coluna>         # FK para o chamado
+    body: <coluna>
+    createdAt: <coluna>
   fields:                      # conceito → coluna real; null = não existe nesta instância
     id, number, title, description, state, priority, category,
     requester, assignee, createdAt, slaDueAt, timeSpent, tags, parent
@@ -255,10 +260,18 @@ trackerConfig:
     profilesJoin: null         # coluna da tabela de CHAMADOS que aponta para profilesKeyColumn
   stateMap: { "<literal do negócio>": pending|in_progress|blocked|done }
   typeMap:  { "<categoria>": Task|Bug|User Story, _default: Task }
+  commentBodyFormat: text      # html | text — descoberto olhando o 1º comentário real na UI.
+                               # Ausente ⇒ trate como `text`: rodapé discreto é aceitável em qualquer
+                               # renderização; comentário HTML cru exposto ao cliente, não.
   capabilities: { read, comment, updateStatus, create: false, delete: false }
   limits: { maxRowsPerRequest: 100, maxPagesPerQuery: 3, minIntervalMs: 1000 }
   urlTemplate: "{appUrl}/tickets/{id}"
 ```
+
+`commentFields` existe porque `fields` descreve o **chamado**, não o comentário: a FK, o corpo e o id do
+comentário são colunas de outra tabela e nunca foram deriváveis dali. Ausentes ⇒
+`comment_schema_unresolved`, e a escrita de comentário não roda — inclusive a busca de idempotência,
+que sem o nome certo volta vazia e faz o fluxo postar um **segundo** comentário.
 
 `identity` é o que torna o **G3 executável em vez de exortativo**: toda query de lista precisa dele para
 montar o filtro do operador. Ausente ⇒ o provider **recusa ler**, com a mesma dureza de `rlsProbe: fail` —
@@ -519,17 +532,166 @@ de propósito: é o preço de um agregado honesto num backend sem `group by`.
 | `429` | rate limit | Backoff (tabela em `work-tracker-sync-flow`) e aumente `minIntervalMs` |
 | `403` em tabela que respondia | RLS mudou | Pare e peça re-descoberta |
 
-## Escrita — pendente (G11), não pendente por falta de receita
+## Escrita
 
-A distinção importa: **não é** que as receitas de escrita sejam desconhecidas. É que escrever num sistema
-de terceiro exige `authorization.informed == true`, e enquanto a consultoria não for avisada o provider é
-read-only por política. Documentar o `POST` aqui convidaria a rodá-lo.
+Mesmo estilo da leitura: `curl` + `jq`, filtros por `--data-urlencode`, corpo JSON por `--data @-`,
+tudo contra `${trackerConfig.*}`. O que muda é o custo do erro: leitura errada devolve lixo, escrita
+errada aparece no sistema de um terceiro.
 
-O que já está decidido e independe do schema:
+### Pré-condições — quatro, todas terminais, antes de montar o request
 
-- **Idempotência sem tags** — o marcador vai no corpo do comentário (`<!-- pp:<slug>/T0N kind=<tipo> -->`); busca-se antes de escrever e faz-se PATCH em vez de POST. Se o campo renderizar texto puro, rodapé discreto e visível.
-- **Degradação do PROVISION** — com `capabilities.create: false`, o plano vira uma checklist idempotente num único comentário do chamado, e o `externalId` fica composto (`<chamado>::T0N`). O Execution Loop trata `externalId` como string opaca, então não muda.
-- **Debounce de status** — o chamado tem um status, o plano tem N tasks. Task concluída marca o checkbox; só a primeira transição mexe no chamado; fechar exige confirmação humana.
+| Condição | Retorno |
+|---|---|
+| `authorization.informed != true` | `write_not_authorized` — **não é falha técnica, é política** (G11). A saída é avisar a consultoria, não contornar |
+| `discovery.rlsProbe != pass` | `rls_probe_failed` |
+| `identity` ausente/incompleto | `identity_unresolved` |
+| `driftSentinel` divergente | `schema_drift` — escrever contra schema mudado é como se corrompe dado alheio (G12) |
+| `commentFields` incompleto | `comment_schema_unresolved` — só bloqueia comentário; transição de status segue |
+| `capabilities.comment != true` | `comment_not_permitted` |
+| `capabilities.updateStatus != true` | `status_update_not_permitted` |
+
+**A capability é por operação, não por instância.** `authorization.informed: true` libera o G11, mas o
+probe do passo 0.8 pode ter deixado `comment` ou `updateStatus` em `false` — nesse caso a config já
+declarou que aquela escrita não existe, e tentar assim mesmo é ignorar a própria descoberta.
+
+### Allowlist — deny-by-default (G6/G7)
+
+| Operação | Permitida? |
+|---|---|
+| `POST`/`PATCH` em `${tables.comments}` | ✅ |
+| `PATCH` de `${fields.state}` em `${tables.tickets}` | ✅ |
+| `PATCH` de `${fields.timeSpent}` | ✅ **só** se descoberto **e** autorizado |
+| Qualquer outra coluna ou tabela | ❌ |
+| `DELETE`, em qualquer tabela | ❌ **sempre**, mesmo que a RLS permita |
+
+**Confirme a coluna antes do primeiro uso.** Com `schemaSource: bundle-static-analysis` a confiança de
+`columns` é `medium` (§0.4b): coluna ausente do mapa significa "não observada", não "não existe".
+Escrever contra palpite é como `42703` chega em produção — e num `PATCH` o estrago não é só um erro.
+
+### Comentar (com idempotência)
+
+```bash
+# percent-encode de valor para query string. Necessário porque PATCH/POST não podem usar `--get`
+# (ele forçaria GET e o corpo viraria query string), então a URL é montada à mão.
+enc() { jq -rn --arg v "$1" '$v|@uri'; }
+
+# 0) o chamado é do operador? Mesma checagem da leitura (§Operations) e pelo mesmo motivo: a tabela
+#    de comentários costuma ter policy mais frouxa, e um DP# de terceiro nao pode nem revelar o
+#    marcador, quanto mais receber POST.
+OWNED=$(curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+          --data-urlencode "${f_id}=eq.${ticketId}" --data-urlencode "$IDF" \
+          --data-urlencode "select=${f_id}" | jq -r 'length')
+[ "$OWNED" = "1" ] || { echo "not_owned"; exit 1; }
+
+# 1) já existe comentário meu para este marcador?
+MARK="pp:${slug}/${taskId}"
+EXISTING=$(curl -s --get "$base/rest/v1/${tables_comments}" "${AUTH[@]}" \
+             --data-urlencode "${cf_ticketFk}=eq.${ticketId}" \
+             --data-urlencode "select=${cf_id},${cf_body}" \
+           | jq -r --arg m "$MARK" --arg b "$cf_body" --arg i "$cf_id" \
+                '.[] | select(.[$b] | contains($m)) | .[$i]' | head -1)
+
+# 2) PATCH quando existe, POST quando não — nunca dois comentários para o mesmo marcador
+if [ -n "$EXISTING" ]; then
+  jq -n --arg k "$cf_body" --arg b "$BODY" '{($k): $b}' | \
+    curl -s -X PATCH "$base/rest/v1/${tables_comments}?${cf_id}=eq.$(enc "$EXISTING")" \
+    "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Prefer: return=representation' --data @-
+else
+  jq -n --arg fk "$cf_ticketFk" --arg t "$ticketId" --arg k "$cf_body" --arg b "$BODY" '{($fk): $t, ($k): $b}' | \
+    curl -s -X POST "$base/rest/v1/${tables_comments}" \
+    "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Prefer: return=representation' --data @-
+fi
+```
+
+Chaves do JSON montadas por `--arg` + `{($k): …}`, nunca literais: `commentFields` é por instância, e
+`.body` fixo no `jq` é como a busca de idempotência volta vazia e nasce o comentário duplicado.
+
+`Prefer: return=representation` devolve a linha gravada — confirma sem um `GET` extra, e é o que permite
+detectar que a RLS aceitou o request e descartou o conteúdo.
+
+### O marcador, e o formato do corpo
+
+O helpdesk pode não ter tags, então a chave de idempotência mora no **corpo do comentário** — a única
+superfície de escrita garantida:
+
+| Tipo | Marcador |
+|---|---|
+| Tipo | `commentBodyFormat: html` | `commentBodyFormat: text` |
+|---|---|---|
+| Handoff / blocker / test report | `<!-- pp:<slug>/T0N kind=<tipo> -->` | `— pp:<slug>/T0N` |
+| Plano de atendimento | `<!-- pp:plan demanda=<slug> v=<n> -->` | `— pp:plan <slug> v=<n>` |
+
+**A chave de busca do plano é `pp:plan <slug>`, sem o `v`.** O `v` incrementa a cada atualização, então
+procurar pelo marcador inteiro nunca acha a versão anterior — e o resultado é um segundo comentário de
+plano, exatamente o que a idempotência existe para impedir.
+
+**Incerteza que a Fase 0 não resolve**: se o campo renderiza texto puro, o comentário HTML fica
+**visível para a consultoria**. Não presuma. O primeiro comentário real é conferido na UI pelo operador,
+e o resultado vira `trackerConfig.commentBodyFormat`:
+
+- `html` → marcador em comentário HTML, invisível
+- `text` → rodapé discreto e legível: `— pp:<slug>/T0N`
+
+Sem o campo gravado, use `text`: um rodapé discreto é aceitável em qualquer renderização; um comentário
+HTML cru exposto no chamado de um cliente, não.
+
+### Transicionar status
+
+```bash
+# IDF vem como `coluna=eq.valor`; encode só o valor, preservando o operador
+IDF_ENC="${IDF%%=eq.*}=eq.$(enc "${IDF#*=eq.}")"
+
+jq -n --arg k "$f_state" --arg s "$novoLiteral" '{($k): $s}' | \
+  curl -s -X PATCH "$base/rest/v1/${t}?${f_id}=eq.$(enc "$ticketId")&${IDF_ENC}" \
+    "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Prefer: return=representation' --data @-
+```
+
+**Encoding aqui não é detalhe.** No ramo `identity.valueFrom: email`, um `+` sem encode vira espaço, o
+`PATCH` não acha a linha e devolve corpo vazio — que a tabela de erros manda ler como "RLS descartou".
+Diagnóstico errado garantido, e sobre um sintoma que eu mesmo criei.
+
+`${IDF}` **também aqui** — pelo mesmo motivo da leitura por id (§Operations): a policy do papel
+`authenticated` pode ser ampla, e um `PATCH` em chamado de terceiro é bem pior que um `SELECT`.
+
+O valor gravado é **literal do `stateMap`**, nunca o `normalizedState`: o banco não conhece
+`in_progress`.
+
+### Erros de escrita
+
+| Sinal | Leitura | Ação |
+|---|---|---|
+| `409` / `23514` | check constraint — a transição é **barrada por policy** | Não é bug: mapeie as transições permitidas e reporte ao usuário |
+| `42501` | a RLS recusou o `INSERT`/`UPDATE` | Pare. `capabilities` está otimista demais; corrija-a, não force |
+| `200` com corpo vazio e `return=representation` | a RLS aceitou e descartou | Trate como **falha**, não sucesso |
+| `401` com token presente | access token expirou | Renove pelo `credentialRef` |
+| `PGRST204` | coluna inexistente no `PATCH` | É o palpite de coluna chegando em produção — volte à confirmação acima |
+
+### Degradação do PROVISION — `plan-comment`
+
+**Gatilho**: `capabilities.create == false` — permanente em helpdesk, porque o operador recebe chamados
+e não os cria. O P9.4 continua **mandatory**: muda o *como*, não a obrigação.
+
+Um comentário por (chamado × demanda), com a checklist `T01..T0N`, atualizado por `PATCH` a cada
+transição e `v` incrementando. Preserva decomposição, dependências, spec e test gate; mantém fonte
+única; e a consultoria **vê o plano**. Template canônico em `work-tracker-sync-flow`.
+
+`externalId` composto `DP#<id>::T0N`. O Execution Loop trata `externalId` como string opaca, então
+**não muda nada nele** — só o SYNC parseia o `::`.
+
+### Debounce de status
+
+O chamado tem **um** status; o plano tem **N** tasks.
+
+| Evento no loop | Ação no chamado |
+|---|---|
+| Primeira task → `in_progress` | Status → em andamento, **uma vez só** |
+| Qualquer task → `blocked` | Status → aguardando + blocker comment |
+| Task → `done` | **Só** marca `[x]` no plan-comment |
+| **Todas** → `done` | `needs_clarification` ao orchestrator → transiciona **apenas** após o "sim" |
+
+O gate humano no fechamento não é cerimônia: resolver um chamado pode disparar pesquisa de satisfação
+ou parar contador de SLA no sistema deles. E o `work-tracker-engineer` não tem `AskUserQuestion`, então
+a pergunta sobe pelo protocolo `needs_clarification` que já existe.
 
 ## Anti-Patterns
 
@@ -544,6 +706,10 @@ O que já está decidido e independe do schema:
 - **Montar filtro de identidade "na mão"** em vez de derivá-lo de `identity` — é como o G3 vira decorativo
 - **Contar status sobre uma página baixada** — mente a partir da segunda página; use `HEAD` por literal
 - **Paginar além do teto do G4** porque "faltava pouco" — o teto existe para não virar bulk export
+- **Gravar `normalizedState` na coluna de status** — o banco conhece o literal do negócio, não o enum do plugin
+- **Tratar `200` com corpo vazio como sucesso** quando se pediu `return=representation` — foi a RLS descartando
+- **`PATCH` por `id` sem o filtro de identidade** — pior que o `SELECT` equivalente, e pela mesma razão
+- **Forçar escrita depois de `42501`** ajustando `capabilities` na mão: a config estava otimista, o banco não
 
 ## Referência
 

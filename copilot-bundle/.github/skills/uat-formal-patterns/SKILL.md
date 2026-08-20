@@ -169,7 +169,7 @@ Documento `_LLM/intake/<slug>/uat-defect-log.md`:
 Cada defect vira bug no tracker via `work-tracker-engineer`:
 
 ```
-Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=ADO, project=<X>, parent=<UAT epic>. Create bug: title='DEF-001: Anexo > 32MB falha silently', severity=High, scenario=UAT-002, assignee=<dev>. Retornar externalId.")
+Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=ADO, project=<X>, parent=<UAT epic>. Create bug: title='DEF-001: Anexo > 32MB falha silently', severity=High, scenario=UAT-002, assignee=<dev>. Retornar externalId. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")
 ```
 
 `TrackerID` no defect log = externalId retornado.

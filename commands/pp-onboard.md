@@ -38,7 +38,7 @@ Mesma lógica de `/pp-task` e `/pp-pickup` — URL pattern + env + `git remote`.
 
 ### Step 3 — Pull cards
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="ONBOARD mode (variante de STATUS): tool=<tool>, scope=<scope-spec>. Retorne TODOS os cards do escopo (sem cap padrão; se >100, retorne os 100 mais relevantes ordenados por estado: Active → Blocked → To Do → Done recente). Para cada card inclua (externalId, title, description-summary 200chars, type, state, parent, areaPath, assignedTo, tags, dependencies, lastModified, estimateHours, actualHours). Inclua também metadata do epic pai se houver: title, description, criadoEm, owner.")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="ONBOARD mode (variante de STATUS): tool=<tool>, scope=<scope-spec>. Retorne TODOS os cards do escopo (sem cap padrão; se >100, retorne os 100 mais relevantes ordenados por estado: Active → Blocked → To Do → Done recente). Para cada card inclua (externalId, title, description-summary 200chars, type, state, parent, areaPath, assignedTo, tags, dependencies, lastModified, estimateHours, actualHours). Inclua também metadata do epic pai se houver: title, description, criadoEm, owner. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")`
 
 ### Step 4 — Detect cliente
 

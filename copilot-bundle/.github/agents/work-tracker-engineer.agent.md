@@ -147,28 +147,6 @@ For each tool, prefer MCP if configured. Fall back to REST + CLI:
 | GitHub Projects v2 | `github-mcp` | `gh api graphql` | `GH_TOKEN` (managed by `gh auth login`) |
 | Helpdesk (`deskpro`) | — (nenhum) | `curl` contra a REST API da instância | credential store DPAPI via `scripts/pp-helpdesk-auth.ps1 -Ref <credentialRef>`; endpoint e chave pública vêm do `trackerConfig`, **nunca** hardcoded |
 
-### Azure DevOps MCP — tools concretos
-
-O plugin já declara o `@azure-devops/mcp` em `.mcp.json`. Quando `AZURE_DEVOPS_ORG` está setado e `az login` foi feito, estes tools ficam disponíveis (via prefixo `mcp__ado__`):
-
-| Modo | Tool MCP | Uso |
-|------|----------|-----|
-| INSPECT | `mcp__ado__wit_query_by_wiql` | Roda WIQL, retorna IDs |
-| INSPECT | `mcp__ado__wit_get_work_items_batch_by_ids` | Detalhes em lote (campos completos) |
-| INSPECT | `mcp__ado__wit_my_work_items` | Itens atribuídos ao caller |
-| INSPECT | `mcp__ado__wit_get_work_items_for_iteration` | Itens de um sprint/iteration |
-| PROVISION | `mcp__ado__wit_create_work_item` | Cria item de qualquer tipo |
-| PROVISION | `mcp__ado__wit_add_child_work_items` | Cria filhos sob parent (link Hierarchy) |
-| PROVISION | `mcp__ado__wit_work_items_link` | Liga em lote (Predecessor/Related/etc.) |
-| SYNC | `mcp__ado__wit_update_work_item` | PATCH state/fields em um item |
-| SYNC | `mcp__ado__wit_update_work_items_batch` | PATCH em lote |
-| SYNC | `mcp__ado__wit_add_work_item_comment` | Posta handoff comment |
-| SYNC | `mcp__ado__wit_link_work_item_to_pull_request` | Link card ↔ PR (interface com pp-alm-engineer) |
-
-**Sempre tente o MCP primeiro.** Se o tool não estiver disponível (org não setada, MCP não inicializou, tenant restritivo bloqueia npx), caia para `az devops invoke` / `az boards work-item ...`.
-
-Use `ToolSearch` com `select:mcp__ado__wit_query_by_wiql,mcp__ado__wit_create_work_item,mcp__ado__wit_update_work_item,mcp__ado__wit_add_work_item_comment` quando precisar carregar os schemas.
-
 ## When invoked
 
 1. Read mode (inspect/provision/sync/status) and tool from prompt
@@ -178,61 +156,12 @@ Use `ToolSearch` com `select:mcp__ado__wit_query_by_wiql,mcp__ado__wit_create_wo
 
 ## INSPECT mode
 
-### Jira
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro).
 
-```bash
-jira issue list -q "project = ACME AND status != Done" -a # all fields
-# Or REST:
-curl -u "$JIRA_EMAIL:$JIRA_TOKEN" \
-  "https://$JIRA_HOST/rest/api/3/search?jql=project%3DACME+AND+status%21%3DDone&fields=*all"
-```
-
-Same normalization shape; map Jira fields:
-- `key` → `externalId`
-- `fields.summary` → `title`
-- `fields.description` (ADF) → flatten to text → `description`
-- `fields.status.name` → `state`
-- `fields.issuetype.name` → `sourceType` (literal, verbatim)
-- `sourceType` mapeado → `type` (`Story`→`User Story`, `Sub-task`→`Task`, `Bug`→`Bug`, `Epic`→`Epic`; tipo custom desconhecido → `Task`)
-- `fields.timeoriginalestimate` (seconds) → `/3600` → `originalEstimate`
-- `fields.timeestimate` → `remainingWork`
-- `fields.aggregatetimespent` → `completedWork`
-- `fields.customfield_10001` (epic link) → `parent`
-- `fields.labels` → `tags`
-- `fields.status.statusCategory.key` (`new|indeterminate|done`) + tabela da skill → `normalizedState`
-
-### Microsoft Planner
-
-```bash
-mgc planner plans list --filter "owner eq '<groupId>'"
-mgc planner tasks list --plan-id "<planId>"
-```
-
-Map: `id` → externalId, `title`, `bucketId`, `assignments`, `percentComplete`, `dueDateTime`, `details/description`, `details/checklist`.
-
-`normalizedState` vem de `percentComplete`: `0` → `pending`, `1..99` → `in_progress`, `100` → `done`. Planner não tem estado bloqueado nativo — use a convenção de label da skill.
-
-### GitHub Projects v2
-
-```bash
-gh api graphql -f query='
-  query($org: String!, $number: Int!) {
-    organization(login: $org) {
-      projectV2(number: $number) {
-        items(first: 100) {
-          nodes {
-            id
-            content { ... on Issue { number title body state } ... on PullRequest { number title } }
-            fieldValues(first: 20) { nodes { ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { name } } } } }
-          }
-        }
-      }
-    }
-  }
-' -f org=acme -F number=42
-```
-
-`state` vem do custom field "Status" do board (Todo / In Progress / Done — configurável por projeto); `normalizedState` sai da tabela da skill. Board com coluna customizada fora do mapa → `unmapped_states`, não default silencioso.
+Mais **um** localizador, conforme a variante: `source` (URL/query/board), `externalId` (item único) ou
+`scope` (ONBOARD). São alternativos, então não entram na lista acima — que é o contrato mínimo. Em `deskpro`, sem `instance` e `env` não há como
+localizar o `trackerConfig` — um prompt genérico que sirva as cinco ferramentas precisa dizer o que
+passar no caso helpdesk.
 
 ### Helpdesk (classe `deskpro`)
 
@@ -265,6 +194,7 @@ Duas fases, e a separação é o que dá sentido ao GATE 2: não dá para sondar
 ### `phase=schema` — sem sessão, sem probe
 
 **Recebe**: `instance`, `env`, `appUrl`.
+
 
 1. Baixa a SPA, extrai `baseUrl` e chave pública dos bundles.
 2. **GATE 1 (G1)** — decodifica a chave. Elevada (`service_role` / `sb_secret_`) → pare, `branch: "c"`. **Nunca** devolva a chave elevada no retorno; só `keyKind: "elevated"`.
@@ -306,7 +236,10 @@ Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo
    pública serve para dados; erro de tier aqui também ⇒ `branch: "b"`/`"d"`.
 6. Autentica com a credencial de `credentialRef`.
 7. Coleta os valores **distintos** da **coluna informada**, respeitando `limits.minIntervalMs`.
-8. **Resolve a identidade por teste**, nunca por palpite: filtre a tabela de chamados por
+8. **Descubra as colunas da tabela de comentários** → `commentFields` (`id`, `ticketFk`, `body`,
+   `createdAt`). São de **outra tabela**: `fields` descreve o chamado e não as deriva. Sem os quatro,
+   a escrita de comentário fica bloqueada (`comment_schema_unresolved`) — devolva o que achou e diga.
+9. **Resolve a identidade por teste**, nunca por palpite: filtre a tabela de chamados por
    `identityColumn` contra (a) o `sub` do JWT, (b) o e-mail, (c) o id vindo da tabela de perfis; devolva
    qual forma retorna linhas. Em `profiles-lookup` devolva **os quatro** campos (`profilesTable`,
    `profilesMatchColumn`, `profilesKeyColumn`, `profilesJoin`) — sem eles a query não é reconstruível
@@ -338,55 +271,17 @@ Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo
 
 ## PROVISION mode
 
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro), `ticketId` (deskpro).
+
+Mais a lista de tasks e, **no ramo de criação de card** (ADO / Jira / Planner / GitHub), `org`,
+`project` e `parent` (opcional). Esses três ficam fora da lista acima porque não se aplicam a
+`deskpro`, onde o plano é postado num chamado que **já existe** — daí o `ticketId`.
+
 Receba a lista de tasks **no prompt** (não leia arquivo). Para cada task, crie um card e retorne o mapa `T0N → externalId` inline ao caller.
 
 Apply idempotency check antes de criar: query por tag/label `demanda:<slug>` + `task:<id>`. Se já existe, retorne o externalId existente em vez de duplicar.
 
 **Descrição enxuta** — `System.Description` (ADO), `description` (Jira), `details` (Planner) e `body` (GitHub Projects) recebem **1-2 frases focadas em "o quê" + "por quê"** — nunca o "como". Detalhe de implementação (data model, classes, algoritmo) vai pra spec (`./_LLM/specs/SPEC-*.md`) e PR description, **não pro card**. Se o caller te passar uma description longa (parágrafo técnico inteiro), reescreva no shape enxuto antes de criar o card.
-
-### Azure DevOps create work item
-
-**Preferred (MCP):**
-```
-mcp__ado__wit_create_work_item({
-  project: "<project>",
-  type: "Task",
-  fields: {
-    "System.Title": "<task.title>",
-    "System.Description": "<task.description>",
-    "System.AreaPath": "<projectPath>",
-    "System.IterationPath": "<sprintPath>",
-    "Microsoft.VSTS.Scheduling.OriginalEstimate": <estimateHours>,
-    "Microsoft.VSTS.Common.Activity": "Development",
-    "Microsoft.VSTS.Common.AcceptanceCriteria": "<acceptance>",
-    "System.Tags": "bot:<agent>; demanda:<slug>; task:T0N"
-  }
-})
-# Para dependencies em lote, depois de criar todos os cards:
-mcp__ado__wit_work_items_link({
-  project: "<project>",
-  links: [{ source: <id>, target: <depId>, type: "System.LinkTypes.Dependency-Reverse" }]
-})
-# Para parent epic/feature:
-mcp__ado__wit_add_child_work_items({ project, parentId: <epicId>, children: [<ids>] })
-```
-
-**Fallback (CLI):**
-```bash
-az boards work-item create \
-  --type "Task" \
-  --title "<task.title>" \
-  --description "<task.description>" \
-  --area "<projectPath>" \
-  --iteration "<sprintPath>" \
-  --fields "Microsoft.VSTS.Scheduling.OriginalEstimate=<estimateHours>" \
-           "Microsoft.VSTS.Common.Activity=Development" \
-           "Microsoft.VSTS.Common.AcceptanceCriteria=<acceptance>" \
-           "System.Tags=bot:<agent>;demanda:<slug>;task:T0N" \
-  --output json
-```
-
-Capture returned `id` (será o `externalId`). If `dependencies` exist, create `Predecessor-Successor` link via `mcp__ado__wit_work_items_link` (preferred) ou `az boards work-item relation add` (fallback).
 
 ### Jira create issue
 
@@ -423,11 +318,32 @@ Após criar todos os cards, retorne ao caller:
 }
 ```
 
+### `mode=plan-comment` — quando o tracker não deixa criar card
+
+**Gatilho**: `capabilities.create == false` (permanente em helpdesk). Em vez de N cards, **um**
+comentário no chamado com a checklist `T01..T0N`, no template `### Plan comment` do
+`work-tracker-sync-flow`. Retorne o mapa `T0N → DP#<chamado>::T0N`.
+
+**Isto é escrita** — valem as quatro pré-condições do §Escrita da skill, e `authorization.informed !=
+true` ⇒ `write_not_authorized` **antes** de montar o request. Nesse caso devolva o plano renderizado no
+próprio retorno, para o orchestrator mostrar ao usuário: a demanda não fica sem plano, só sem plano
+postado.
+
+Idempotência pelo marcador `<!-- pp:plan demanda=<slug> v=<n> -->` (ou rodapé, se
+`commentBodyFormat: text`): ache, **PATCH**, incremente `v`. Um segundo comentário de plano no mesmo
+chamado é bug, não histórico.
+
+Teto de verbosidade próprio: ~12 linhas / 8 itens. Mais que isso, agrupe — o chamado não é o lugar do
+WBS completo.
+
 ## SYNC mode (incremental + close-out)
 
 ### Incremental (called per task transition)
 
-Input recebido **no prompt**: `externalId`, newState, optional `actualHours`, `comment`/`handoffComment`. Você não lê arquivo.
+**Recebe**: `tool`, `externalId`, `newState`, `actualHours` (opcional), `handoffComment` (opcional), `instance` (deskpro), `env` (deskpro).
+
+Em `deskpro` o `externalId` composto `DP#<chamado>::T0N` identifica o chamado e a task, **não** a
+instância nem o ambiente — por isso os dois vêm à parte. Você não lê arquivo.
 
 Decision tree (Azure DevOps):
 
@@ -468,6 +384,32 @@ az boards work-item update --id <externalId> \
 
 **Idempotency**: read current card first; only PATCH fields that differ. Avoid 429.
 
+### Helpdesk (`deskpro`) — `externalId` composto e debounce
+
+Receitas em `deskpro-patterns` (§Escrita). Contrato:
+
+**`write_not_authorized` antes de tudo.** `authorization.informed != true` ⇒ recuse **antes** de montar
+o request e diga que a saída é avisar a consultoria. Não é falha técnica; não tente contornar. As três
+pré-condições de leitura (`rlsProbe`, `identity`, `driftSentinel`) valem igual.
+
+**`externalId` vem composto**: `DP#<chamado>::T0N`. Parseie o `::` — o pedaço à esquerda é o chamado
+real (onde o status e os comentários moram), o da direita é a task dentro do plano. O Execution Loop
+trata `externalId` como string opaca, então **ele não muda**: a decomposição é sua.
+
+**Debounce** — o chamado tem um status, o plano tem N tasks:
+
+| Evento | Ação |
+|---|---|
+| Primeira task → `in_progress` | Status do chamado → literal de `in_progress`, **uma vez só** |
+| Qualquer task → `blocked` | Status → literal de `blocked` + blocker comment |
+| Task → `done` | **Só** marca `[x]` no plan-comment; **não** toca no status |
+| **Todas** → `done` | Retorne `needs_clarification` ("Marco DP#<id> como Resolvido?") e **pare** |
+
+Nunca resolva o chamado por conta própria: fechar pode disparar pesquisa de satisfação ou parar
+contador de SLA no sistema deles, e você não tem `AskUserQuestion` — a pergunta sobe pelo protocolo.
+
+O valor escrito é sempre **literal do `stateMap`**, nunca o `normalizedState`.
+
 ### Close-out (`--final` flag)
 
 At session end. Receba do caller a lista de `(externalId, finalState, snapshot)` no prompt. Para cada:
@@ -477,9 +419,18 @@ At session end. Receba do caller a lista de `(externalId, finalState, snapshot)`
 
 Then post a **summary comment** on the parent epic/feature with link to `./_LLM/reports/<date>.md`.
 
+Em `deskpro` não há epic pai: o close-out atualiza o **plan-comment** do próprio chamado (última versão,
+`v` incrementado) e, se todas as tasks estiverem `done`, devolve `needs_clarification` para o
+fechamento — nunca resolve sozinho.
+
 ## STATUS mode
 
-Query agregado para alimentar status reports. Input no prompt: `tool`, query/tag (ex. `demanda:<slug>`).
+Query agregado para alimentar status reports.
+
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro).
+
+Mais o filtro: `query` (tag, ex. `demanda:<slug>`) ou a lista de `externalIds`. Alternativos, pelo mesmo
+motivo do INSPECT.
 
 Retorne inline:
 
@@ -579,4 +530,4 @@ Data: <JSON inline conforme o mode>
 - [`@azure-devops/mcp`](https://github.com/microsoft/azure-devops-mcp) — MCP server oficial Microsoft (preview), declarado em `.mcp.json` do plugin
 
 
-> **Secoes omitidas neste bundle** para caber no limite de 30.000 chars do Copilot: Azure DevOps. Sao receitas por ferramenta, cujo conteudo tambem vive nas skills incluidas aqui. Fonte completa: `agents/work-tracker-engineer.md` (harness Claude Code).
+> **Secoes omitidas neste bundle** para caber no limite de 30.000 chars do Copilot: Azure DevOps MCP — tools concretos, Azure DevOps, Jira, Microsoft Planner, GitHub Projects v2, Azure DevOps create work item. Sao receitas por ferramenta, cujo conteudo tambem vive nas skills incluidas aqui. Fonte completa: `agents/work-tracker-engineer.md` (harness Claude Code).
