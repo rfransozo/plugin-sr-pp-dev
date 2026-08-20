@@ -473,8 +473,10 @@ for (const f of sourceMd) {
   for (const line of varsSec[1].split('\n')) {
     if (/^###\s/.test(line)) inRuntime = /runtime/i.test(line);
     const row = line.match(/^\|\s*`\$\{(\w+)\}`[^|]*\|\s*([^|]*?)\s*\|/);
-    if (row) declared.set(row[1], inRuntime ? null : row[2]);
-    // linha de runtime pode listar duas variaveis na mesma celula
+    // Alias repetido na tabela de runtime NAO apaga a declaracao de config: `${base}` aparece nas
+    // duas (a Fase 0 o produz antes de existir trackerConfig) e sobrescrever com null desligava o R2
+    // justamente para `environments[].baseUrl`.
+    if (row && !(inRuntime && declared.has(row[1]))) declared.set(row[1], inRuntime ? null : row[2]);
     if (inRuntime) for (const m of line.matchAll(/`\$\{(\w+)\}`/g)) if (!declared.has(m[1])) declared.set(m[1], null);
   }
 
@@ -497,19 +499,42 @@ for (const f of sourceMd) {
   }
 
   // 4. R2 — declarada apontando para caminho que o schema nao tem
-  // Comentario dentro do YAML nao declara nada: `profilesJoin: null  # aponta para profilesKeyColumn`
-  // faria o token `profilesKeyColumn` parecer declarado quando a chave nao existe.
-  const yamlBlocks = [...content.matchAll(/```yaml\n([\s\S]*?)```/g)]
-    .map((m) => m[1].split('\n').map((l) => l.replace(/\s#.*$/, '')).join('\n')).join('\n');
+  // Indexa os CAMINHOS COMPLETOS do schema. Procurar so a folha aprovava `commentFields.id`
+  // enquanto `id` existisse sob `fields` — deixando passar parte do caso historico #49.
+  // Comentario dentro do YAML nao declara nada.
+  const paths = new Set();
+  for (const blk of content.matchAll(/```yaml\n([\s\S]*?)```/g)) {
+    const stack = [];   // [indent, nome]
+    let carry = null;   // secao cujo valor e uma lista em prosa (`fields:` + linhas de nomes)
+    for (const raw of blk[1].split('\n')) {
+      const line = raw.replace(/\s#.*$/, '').replace(/\s+$/, '');
+      if (!line.trim()) continue;
+      const indent = line.match(/^ */)[0].length;
+      const kv = line.match(/^ *([\w-]+):\s*(.*)$/);
+      if (kv) {
+        while (stack.length && stack[stack.length - 1][0] >= indent) stack.pop();
+        stack.push([indent, kv[1]]);
+        const base = stack.map((x) => x[1]).join('.');
+        paths.add(base);
+        carry = kv[2].trim() ? null : base;                       // sem valor: pode vir lista em prosa
+        for (const im of kv[2].matchAll(/([\w-]+)\s*:/g)) paths.add(`${base}.${im[1]}`);  // inline {a: x}
+      } else if (carry && /^[\w, -]+$/.test(line.trim())) {
+        for (const n of line.split(',')) if (n.trim()) paths.add(`${carry}.${n.trim()}`);  // lista em prosa
+      }
+    }
+  }
   for (const [v, path] of declared) {
     if (!path) continue;
     const clean = path.replace(/`/g, '').split(/\s+—|\s+-\s/)[0].trim();
-    const segs = clean.replace(/\[[^\]]*\]/g, '').split('.').filter(Boolean);
-    const leaf = segs[segs.length - 1];
-    if (!leaf || !/^\w+$/.test(leaf)) continue;
-    // O schema mistura mapping YAML e lista em prosa (`fields: id, number, title`), entao a
-    // verificacao e por presenca do token dentro do bloco — nao por parse estrito.
-    if (!new RegExp(`(^|[\\s,{])${leaf}\\s*[:,}\\n]`, 'm').test(yamlBlocks)) {
+    if (!/^[\w.[\]<>-]+$/.test(clean)) continue;
+    // `environments[<env>].baseUrl` — o `[...]` significa exatamente UM segmento coringa
+    // A tabela declara o caminho SEM a raiz (`commentFields.body`, nao `trackerConfig.commentFields.body`),
+    // entao casa por sufixo em fronteira de segmento — o que ainda distingue `commentFields.id` de
+    // `fields.id`, porque a sequencia inteira precisa bater no fim do caminho indexado.
+    const rx = new RegExp('^(?:.*\\.)?' + clean.split('.').map((seg) =>
+      seg.replace(/\[[^\]]*\]/, '\u0000').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+         .replace('\u0000', '\\.[^.]+')).join('\\.') + '$');
+    if (![...paths].some((pp) => rx.test(pp))) {
       add('HIGH', 'recipe-config', rel(f),
         `\`\${${v}}\` aponta para \`${clean}\`, que o bloco de schema desta skill nao declara`);
     }

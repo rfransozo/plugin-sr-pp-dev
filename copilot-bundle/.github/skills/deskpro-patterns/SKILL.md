@@ -477,8 +477,12 @@ OWNED=$(curl -s --get "$base/rest/v1/${tickets}" "${AUTH[@]}" \
 curl -s --get "$base/rest/v1/${tables_comments}" "${AUTH[@]}" \
   --data-urlencode "${cf_ticketFk}=eq.<id>" \
   --data-urlencode "select=${comment_cols}" \
-  --data-urlencode "order=${f_createdAt}.asc"
+  --data-urlencode "order=${cf_createdAt}.asc"
 ```
+
+A ordenação usa `${cf_createdAt}`, **não** `${f_createdAt}`: são tabelas diferentes e as colunas podem
+ter nomes diferentes — ordenar comentários por uma coluna do chamado dá `42703`. É o tipo de troca que
+o check 17 **não** pega, porque o nome resolve e só o significado está errado.
 
 **A validação do passo 1 não é cerimônia.** A tabela de comentários costuma ter policy mais frouxa que a
 de chamados, e autorizar só pelo id do chamado significa que conhecer um id de terceiro expõe o
@@ -737,6 +741,7 @@ confere as duas direções a partir daqui.
 | `${cf_id}` | `commentFields.id` |
 | `${cf_ticketFk}` | `commentFields.ticketFk` |
 | `${cf_body}` | `commentFields.body` |
+| `${cf_createdAt}` | `commentFields.createdAt` |
 | `${id_column}` | `identity.column` |
 | `${id_valueFrom}` | `identity.valueFrom` |
 | `${id_profilesTable}` | `identity.profilesTable` |
