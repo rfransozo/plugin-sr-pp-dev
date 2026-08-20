@@ -271,6 +271,12 @@ Cascade order (lê todos disponíveis, em ordem):
   - Sim, **Jira** (Cloud ou Server)
   - Sim, **GitHub Projects v2**
   - **Não**, vamos criar nesta sessão (provisionar em P8)
+- **Helpdesk (`deskpro`) não é ofertado aqui — de propósito, e não por esquecimento.** A classe é
+  read-only enquanto a escrita não existir, e o P9.4 PROVISION é **mandatory**: oferecer `deskpro` no P0
+  levaria o intake a um beco no P9.4, onde `capabilities.create: false` não tem para onde ir. Quem
+  trabalha chamado hoje usa `/pp-tracker-import`, `/pp-pickup` e `/pp-task`, que são caminhos de leitura
+  e funcionam. Quando a degradação do PROVISION (`mode: plan-comment`) existir, esta linha sai e a opção
+  entra.
 - Update state file: `[x] P0 TRACKER_DISCOVERY · <ts> · resposta=<X>`
 - **Tracker é mandatory.** Não existe modo "sem tracker" — se o usuário insistir, eduque que tasks são governadas pelo tracker, não por arquivos locais; volte a perguntar.
 
@@ -382,17 +388,6 @@ Workflow:
    ```markdown
    ### P9 specs gerados
 
-   | Task | spec_id    | path                                        | status |
-   |------|------------|---------------------------------------------|--------|
-   | T03  | SPEC-001   | _LLM/specs/SPEC-001-validate-credit.md      | draft  |
-   ```
-
-4. Log no `### Auditoria`: `- <ts> · skill pp-spec-authoring invocada para <T0Ns> · gerou SPEC-NNN..SPEC-MMM`
-
-**Spec generation threshold** (canônico — mesma lista em `skills/pp-spec-authoring/SKILL.md`):
-
-| Política | task.type |
-|----------|-----------|
-| **Automática (code-heavy, sempre gera)** | `plugin-cs`, `custom-api`, `cwa`, `pcf`,
+   | Task | spec_id    | path                                        |
 
 > Truncado no limite de 30.000 chars do Copilot. Fonte completa: `agents/pp-orchestrator.md` (harness Claude Code).

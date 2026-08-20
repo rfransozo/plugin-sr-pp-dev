@@ -161,7 +161,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'az\\s+boards\\s+work-item|az\\s+boards\\s+iteration|az\\s+boards\\s+area') { Write-Host '[pp-tracker] AVISO: chamada direta ao az boards detectada. Hard rule: somente o work-tracker-engineer toca o tracker. Confirme se esta invocação veio dele.' }\""
+            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'az\\s+boards\\s+work-item|az\\s+boards\\s+iteration|az\\s+boards\\s+area') { Write-Host '[pp-tracker] AVISO: chamada direta ao az boards detectada. Hard rule: somente o work-tracker-engineer toca o tracker. Confirme se esta invocação veio dele.' }; if ($cmd -match '(?i)(curl|invoke-restmethod|invoke-webrequest)[^|]*/(rest|auth)/v1/') { Write-Host '[pp-tracker] AVISO: chamada REST direta a um backend de helpdesk (rest/v1 ou auth/v1) detectada. Hard rule: somente o work-tracker-engineer toca o tracker — chamada direta rompe o audit log (G10), os tetos de paginacao (G4) e o filtro de identidade (G3). Confirme se esta invocacao veio dele.' }\""
           }
         ]
       },

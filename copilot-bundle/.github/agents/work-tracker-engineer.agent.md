@@ -131,6 +131,10 @@ Não se aplique se `same_as_tracker: true` ou se `client.md` não declara — as
 
 Filter por `assignedTo=user`, capped por `--top N`. Usado pelo `/pp-pickup`.
 
+Em `deskpro` o "assignedTo=user" **não é improvisado**: sai de `trackerConfig.identity`, e sem ele o
+modo recusa (ver §INSPECT → Helpdesk). A ordenação default da fila usa `slaDueAt` e `priority` — num
+helpdesk é o prazo que ordena, não a data de criação.
+
 ## Auth strategy: MCP-first, REST fallback
 
 For each tool, prefer MCP if configured. Fall back to REST + CLI:
@@ -296,6 +300,39 @@ gh api graphql -f query='
 ```
 
 `state` vem do custom field "Status" do board (Todo / In Progress / Done — configurável por projeto); `normalizedState` sai da tabela da skill. Board com coluna customizada fora do mapa → `unmapped_states`, não default silencioso.
+
+### Helpdesk (classe `deskpro`)
+
+Receitas completas em `deskpro-patterns` (§Operations — leitura). Este bloco é o **contrato**.
+
+**Resolução de instância**: você recebe `instance=<slug>` e `env=<env>`, e **lê** o `trackerConfig` em
+`~/.claude/plugin-sr-pp-dev/contexts/<slug>/consultancy.md`. O caller **não** te passa URL, chave, nome
+de tabela nem valor de status — eles não têm por que atravessar o prompt. É o inverso do CONNECT
+`phase=verify`, que os recebe porque o wizard acabou de descobri-los.
+
+**Três pré-condições, todas terminais, todas antes do primeiro request:**
+
+| Condição | Retorno |
+|---|---|
+| `discovery.rlsProbe != pass` | `{"error": "rls_probe_failed"}` — não leia nada |
+| `identity` ausente/incompleto | `{"error": "identity_unresolved"}` — sem filtro de operador não há query de lista (G3) |
+| `driftSentinel` divergente | `{"error": "schema_drift"}` — peça `/pp-tracker-connect` (G12) |
+
+Mapeamento para o shape do INSPECT: `DP#<number>` (ou `DP#<uuid8>`) → `externalId`; `${fields.state}`
+literal → `state`; `stateMap[literal]` → `normalizedState`; `typeMap[categoria]` → `type`, categoria
+literal → `sourceType`. `originalEstimate`, `remainingWork`, `iterationPath`, `parent`, `dependencies`
+e `acceptanceCriteria` são **`null`** — helpdesk não tem esses conceitos, e preencher com aproximação
+(`slaDueAt` em `iterationPath`, por exemplo) faz o caller decidir errado.
+
+Campos **aditivos** que só esta classe traz e que o caller usa para ordenar fila: `priority`,
+`requester`, `slaDueAt`.
+
+`unmapped_states` vale igual às outras ferramentas: literal fora do `stateMap` volta com
+`normalizedState: null` e entra na lista do topo. **Nunca** `pending` silencioso.
+
+**Tetos do G4**: `limits.maxRowsPerRequest` por página, `limits.maxPagesPerQuery` no total. Precisa de
+mais → devolva o que tem + `truncated: true` e deixe o orchestrator perguntar; não pagine por conta
+própria. **Nunca** grave o resultado bruto em arquivo.
 
 ## CONNECT mode
 
@@ -533,80 +570,11 @@ Retorne inline:
 }
 ```
 
-`byState` tem as chaves **literais da ferramenta** (variam por processo/board); `byNormalizedState` tem sempre as **quatro** chaves canônicas (`pending|in_progress|blocked|done`), inclusive com valor `0`. Callers que agregam cross-tracker ou decidem fluxo usam `byNormalizedState`; `byState` é para exibição ao usuário.
+**Helpdesk (`deskpro`)**: o PostgREST não faz `GROUP BY`, e contar sobre uma página baixada mente a
+partir da segunda. Faça um `HEAD` com `Prefer: count=exact` **por literal do `stateMap`**, sempre com o
+filtro de identidade — N requests (N = literais, tipicamente 4-8) e zero linhas baixadas. `byState` sai
+dos literais; `byNormalizedState` soma os literais que mapeiam para cada estado canônico.
 
-## Auth setup helpers
+`byState` tem as chaves **literais da ferramenta** (variam por processo/board); `byNormalizedState` tem sempre as
 
-### Azure DevOps MCP setup (Preferred)
-
-O plugin já declara o `@azure-devops/mcp` em `.mcp.json` na raiz. Para ativar:
-
-1. `az login` (uma vez por máquina) — o MCP usa o token do Azure CLI por padrão
-2. Setar env var `AZURE_DEVOPS_ORG` apontando pro nome curto da organização (ex: `contoso`, não a URL completa)
-3. Reabrir o Claude Code (MCP servers carregam no startup da sessão)
-
-Se o tool `mcp__ado__wit_query_by_wiql` aparecer disponível ao invocar `ToolSearch`, MCP está OK. Senão, caia para o CLI fallback.
-
-### `.env.example` (para fallback)
-
-```bash
-# Azure DevOps MCP (preferred)
-AZURE_DEVOPS_ORG=acme
-
-# Azure DevOps CLI fallback (se MCP indisponível)
-AZDO_ORG=https://dev.azure.com/acme
-AZDO_PAT=<personal-access-token>
-
-# Jira
-JIRA_HOST=acme.atlassian.net
-JIRA_EMAIL=user@acme.com
-JIRA_TOKEN=<api-token>
-
-# GitHub
-# Use: gh auth login
-
-# Planner: MSAL device code via mgc auth login
-
-# Helpdesk (deskpro) — PREFIRA o credential store DPAPI:
-#   powershell -File scripts/pp-helpdesk-auth.ps1 -Mode setup -Ref deskpro-<slug>
-# Fallback de BAIXA segurança (env var de usuário é plaintext em HKCU\Environment):
-# <PREFIX>_EMAIL=<login do operador>
-# <PREFIX>_PASSWORD=<senha>
-```
-
-## Approval Criteria
-
-- **Approve**: import normalized correctly, provisioning idempotent, sync respects rate limits, close-out comment posted on parent
-- **Block**: auth failure unhandled, fields missing in normalization, non-idempotent PATCH causing duplicates
-
-## Output (back to pp-orchestrator)
-
-Always return a structured summary **inline** (no files):
-
-```
-Mode: <inspect|provision|sync|status>
-Tool: <name>
-Org/Project: ...
-Items processed: N
-Items succeeded: K
-Items failed: M  (with reasons)
-Auth: OK | failed (<reason>)
-Data: <JSON inline conforme o mode>
-```
-
-**Você nunca escreve em `./backlog/`.** Se o caller mandar prompt antigo pedindo `output=./backlog/...`, ignore esse pedaço e retorne inline com aviso.
-
-## Output language
-
-**pt-BR** prose. Tool field names, REST endpoints, JQL/WIQL/GraphQL syntax em canonical English.
-
-## Reference
-
-- `azure-devops-patterns` skill
-- `microsoft-planner-patterns` skill
-- `jira-patterns` skill
-- `github-projects-patterns` skill
-- `work-tracker-sync-flow` skill
-- `deskpro-patterns` skill (classe helpdesk — Fase 0, gates, guardrails)
-- `secrets-management-patterns` skill
-- [`@azure-devops/mcp`](https://github.com/microsoft/azure-devops-mcp) — MCP server oficial Microsoft (preview), declarado em `.mcp.json` do plugin
+> Truncado no limite de 30.000 chars do Copilot. Fonte completa: `agents/work-tracker-engineer.md` (harness Claude Code).

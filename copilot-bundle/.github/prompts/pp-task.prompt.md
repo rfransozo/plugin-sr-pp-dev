@@ -1,7 +1,7 @@
 ---
-description: Avança UMA task/issue específica do tracker (Azure DevOps / Planner / Jira / GitHub Projects) sem rodar intake completo. Lê o card pelo ID, contextualiza com ./_LLM/context/<client>.md, delega ao engineer correto, passa pelo test gate e sincroniza de volta.
+description: Avança UMA task/issue específica do tracker (Azure DevOps / Planner / Jira / GitHub Projects) ou UM chamado de helpdesk conectado (classe deskpro) sem rodar intake completo. Lê o card pelo ID, contextualiza com ./_LLM/context/<client>.md, delega ao engineer correto, passa pelo test gate e sincroniza de volta.
 agent: agent
-argument-hint: <externalId> [--no-test-gate]
+argument-hint: <externalId> [--instance <slug>] [--no-test-gate]
 ---
 
 # /pp-task
@@ -28,6 +28,9 @@ Aceita:
 - Jira: `ACME-123`, URL `https://acme.atlassian.net/browse/ACME-123`
 - GitHub: `acme/repo#42`, URL `https://github.com/acme/repo/issues/42`
 - Planner: task GUID ou URL
+- Helpdesk (`deskpro`): `DP#<número>` ou `DP#<uuid8>`, ou a URL da app. `--instance <slug>` força a
+  instância; sem ela, resolve pelo contexto do projeto (`tracker_instance`), e só então pergunta.
+  O prefixo `DP#` existe justamente para não colidir com `AB#` no parse
 
 Detecção da ferramenta segue a mesma lógica do `/pp-review-pr` (URL pattern + fallback para `git remote get-url origin` ou env). Para ADO especificamente, **não** assumir env var `AZURE_DEVOPS_PROJECT` (não é convenção do repo) — se org+project não são deriváveis, AskUserQuestion.
 

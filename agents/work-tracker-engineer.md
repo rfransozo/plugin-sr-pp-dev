@@ -86,6 +86,10 @@ Não se aplique se `same_as_tracker: true` ou se `client.md` não declara — as
 
 Filter por `assignedTo=user`, capped por `--top N`. Usado pelo `/pp-pickup`.
 
+Em `deskpro` o "assignedTo=user" **não é improvisado**: sai de `trackerConfig.identity`, e sem ele o
+modo recusa (ver §INSPECT → Helpdesk). A ordenação default da fila usa `slaDueAt` e `priority` — num
+helpdesk é o prazo que ordena, não a data de criação.
+
 ## Auth strategy: MCP-first, REST fallback
 
 For each tool, prefer MCP if configured. Fall back to REST + CLI:
@@ -251,6 +255,39 @@ gh api graphql -f query='
 ```
 
 `state` vem do custom field "Status" do board (Todo / In Progress / Done — configurável por projeto); `normalizedState` sai da tabela da skill. Board com coluna customizada fora do mapa → `unmapped_states`, não default silencioso.
+
+### Helpdesk (classe `deskpro`)
+
+Receitas completas em `deskpro-patterns` (§Operations — leitura). Este bloco é o **contrato**.
+
+**Resolução de instância**: você recebe `instance=<slug>` e `env=<env>`, e **lê** o `trackerConfig` em
+`~/.claude/plugin-sr-pp-dev/contexts/<slug>/consultancy.md`. O caller **não** te passa URL, chave, nome
+de tabela nem valor de status — eles não têm por que atravessar o prompt. É o inverso do CONNECT
+`phase=verify`, que os recebe porque o wizard acabou de descobri-los.
+
+**Três pré-condições, todas terminais, todas antes do primeiro request:**
+
+| Condição | Retorno |
+|---|---|
+| `discovery.rlsProbe != pass` | `{"error": "rls_probe_failed"}` — não leia nada |
+| `identity` ausente/incompleto | `{"error": "identity_unresolved"}` — sem filtro de operador não há query de lista (G3) |
+| `driftSentinel` divergente | `{"error": "schema_drift"}` — peça `/pp-tracker-connect` (G12) |
+
+Mapeamento para o shape do INSPECT: `DP#<number>` (ou `DP#<uuid8>`) → `externalId`; `${fields.state}`
+literal → `state`; `stateMap[literal]` → `normalizedState`; `typeMap[categoria]` → `type`, categoria
+literal → `sourceType`. `originalEstimate`, `remainingWork`, `iterationPath`, `parent`, `dependencies`
+e `acceptanceCriteria` são **`null`** — helpdesk não tem esses conceitos, e preencher com aproximação
+(`slaDueAt` em `iterationPath`, por exemplo) faz o caller decidir errado.
+
+Campos **aditivos** que só esta classe traz e que o caller usa para ordenar fila: `priority`,
+`requester`, `slaDueAt`.
+
+`unmapped_states` vale igual às outras ferramentas: literal fora do `stateMap` volta com
+`normalizedState: null` e entra na lista do topo. **Nunca** `pending` silencioso.
+
+**Tetos do G4**: `limits.maxRowsPerRequest` por página, `limits.maxPagesPerQuery` no total. Precisa de
+mais → devolva o que tem + `truncated: true` e deixe o orchestrator perguntar; não pagine por conta
+própria. **Nunca** grave o resultado bruto em arquivo.
 
 ## CONNECT mode
 
@@ -487,6 +524,11 @@ Retorne inline:
   "lastUpdated": "<ISO 8601>"
 }
 ```
+
+**Helpdesk (`deskpro`)**: o PostgREST não faz `GROUP BY`, e contar sobre uma página baixada mente a
+partir da segunda. Faça um `HEAD` com `Prefer: count=exact` **por literal do `stateMap`**, sempre com o
+filtro de identidade — N requests (N = literais, tipicamente 4-8) e zero linhas baixadas. `byState` sai
+dos literais; `byNormalizedState` soma os literais que mapeiam para cada estado canônico.
 
 `byState` tem as chaves **literais da ferramenta** (variam por processo/board); `byNormalizedState` tem sempre as **quatro** chaves canônicas (`pending|in_progress|blocked|done`), inclusive com valor `0`. Callers que agregam cross-tracker ou decidem fluxo usam `byNormalizedState`; `byState` é para exibição ao usuário.
 

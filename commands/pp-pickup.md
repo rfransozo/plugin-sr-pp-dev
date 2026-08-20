@@ -1,6 +1,6 @@
 ---
-description: Lista cards atribuídos ao usuário no tracker (Azure DevOps / Planner / Jira / GitHub Projects) com state Active/To Do, deixa escolher um e delega via /pp-task. Útil para sessões "qual a próxima coisa?" sem ter ID em mãos.
-argument-hint: "[--tool <azure-devops|jira|planner|github-projects>] [--state <active|todo|blocked|open|all>] [--top N]"
+description: Lista cards atribuídos ao usuário no tracker (Azure DevOps / Planner / Jira / GitHub Projects) ou chamados abertos num helpdesk conectado (classe deskpro, ordenados por SLA e prioridade), deixa escolher um e delega via /pp-task. Útil para sessões "qual a próxima coisa?" sem ter ID em mãos.
+argument-hint: "[--tool <azure-devops|jira|planner|github-projects|deskpro>] [--instance <slug>] [--state <active|todo|blocked|open|all>] [--top N]"
 ---
 
 # /pp-pickup
@@ -16,6 +16,9 @@ Caso típico: você abre Claude Code de manhã sem saber qual task pegar. `/pp-p
 Mesma detecção do `/pp-task`:
 - Sem `--tool`: infere por env (`AZURE_DEVOPS_ORG` setado → `azure-devops`), `gh auth status` → `github-projects`, `JIRA_TOKEN` → `jira` — sempre no enum canônico, nunca no alias
 - Com `--tool <X>`: força a ferramenta especificada
+- `--tool deskpro`: exige uma instância. `--instance <slug>` força; sem ela, resolve pelo contexto do
+  projeto (`tracker_instance` em `project.md` / `CONSTITUTION.md`); nada resolvido → `AskUserQuestion`
+  listando as instâncias com `trackerConfig` gravado
 - Múltiplos disponíveis: `AskUserQuestion` ("Qual tracker buscar?")
 
 Auth check abort acionável se não autenticado.
@@ -29,10 +32,18 @@ Caso precise resolver identidade antes (ex: para mensagem de UX), as fontes por 
 - **GitHub**: GitHub MCP **NÃO é bundled** neste plugin (só host-injection). Fallback canônico: `gh api user --jq .login` (CLI). Se `mcp__github__get_me` estiver disponível por host-injection, use; senão CLI.
 - **Jira**: env `JIRA_EMAIL` ou `jira-cli me`.
 - **Planner**: `mgc me get`.
+- **Helpdesk (`deskpro`)**: **não** improvise. A identidade sai de `trackerConfig.identity` (`jwt-sub` /
+  `email` / `profiles-lookup`) — é o que torna o G3 executável. `identity` ausente ⇒ o agent recusa com
+  `identity_unresolved`, e a saída é re-rodar `/pp-tracker-connect`, não adivinhar a coluna.
 
 ### Step 3 — Query "minha fila"
 
 Invoca: `Task(subagent="work-tracker-engineer", prompt="MY_QUEUE mode (subset de STATUS): tool=<tool>. Resolve identidade do user (MCP-first + CLI fallback conforme tool: az account show / gh api user / JIRA_EMAIL / mgc me get). Filtre cards onde assignedTo=user AND state IN [<state-filter>]. Default state-filter: 'Active', 'To Do', 'Doing', 'Pending', 'Blocked' (excluir done/closed/resolved). Retorne lista (max <top> items) com (externalId, title, state, type, parent, areaPath, lastModified, isBlocked, blockedReason).")`
+
+Em `deskpro` o prompt passa **`instance=<slug>` e `env=<env>`** em vez de identidade resolvida aqui — o
+agent lê o `trackerConfig` e monta o filtro a partir de `identity`. O state-filter sai dos **literais do
+`stateMap`** que não mapeiam para `done`, nunca de uma lista de nomes em inglês. Campos extras no
+retorno: `priority`, `requester`, `slaDueAt`.
 
 ### Step 4 — Apresentar fila
 
@@ -40,6 +51,10 @@ Output em pt-BR ordenado por:
 1. **Active/Doing** primeiro (você estava trabalhando nessas)
 2. **Blocked** logo depois (surface pra resolver)
 3. **To Do** ordenado por `lastModified` desc (recentemente discutidas primeiro)
+
+Em `deskpro` a ordenação primária é **`slaDueAt` asc, depois `priority`**: num helpdesk quem manda é o
+prazo, não a data da última edição. Chamado com SLA vencido aparece marcado no topo, antes de qualquer
+agrupamento por estado.
 
 Format:
 ```markdown
