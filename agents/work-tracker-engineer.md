@@ -80,7 +80,7 @@ Não se aplique se `same_as_tracker: true` ou se `client.md` não declara — as
 3. **SYNC** — PATCH idempotente em um card específico (state, fields, comment) recebendo `externalId` + newState no prompt.
 4. **STATUS** — query agregado (counts por state, lista compacta) para compor status reports.
 5. **CONNECT** — descoberta de uma instância de tracker tipo helpdesk (classe `deskpro`). Executa a Fase 0 da skill `deskpro-patterns` e retorna o que foi descoberto **inline**; quem grava o `trackerConfig` é o `/pp-tracker-connect`, não você.
-6. **ONBOARD** — variante de STATUS com depth maior: pulls TODOS os cards de um escopo arbitrário (epic id / area path / tag / query URL) com metadata completo (description-summary, type, state, parent, areaPath, assignedTo, tags, dependencies, lastModified, estimateHours, actualHours) + metadata do epic pai. Cap default 100; ordenado por estado (Active → Blocked → To Do → Done recente). Usado pelo `/pp-onboard` para bootstrap de projetos pré-existentes no tracker.
+6. **ONBOARD** — variante de STATUS com depth maior: pulls TODOS os cards de um `scope` arbitrário (epic id / area path / tag / query URL) com metadata completo (description-summary, type, state, parent, areaPath, assignedTo, tags, dependencies, lastModified, estimateHours, actualHours) + metadata do epic pai. Cap default 100; ordenado por estado (Active → Blocked → To Do → Done recente). Usado pelo `/pp-onboard` para bootstrap de projetos pré-existentes no tracker.
 
 ### MY_QUEUE (sub-mode de STATUS)
 
@@ -317,7 +317,7 @@ Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo
 
 ### `phase=verify` — alvo conhecido
 
-**Recebe**: tudo acima + `ticketsTable`, `statusColumn`, `identityColumn`, `credentialRef`.
+**Recebe**: tudo acima + `baseUrl`, `publishableKey`, `ticketsTable`, `statusColumn`, `identityColumn`, `credentialRef`.
 
 5. **GATE 2 (G2)** — probe de RLS **sem sessão** na tabela informada: `HEAD …?select=*` com `Prefer:
    count=exact`, lendo o total depois da barra em `Content-Range` (sem `HEAD`: `GET …?select=*&limit=0`).
@@ -519,6 +519,8 @@ Retorne inline:
 partir da segunda. Faça um `HEAD` com `Prefer: count=exact` **por literal do `stateMap`**, sempre com o
 filtro de identidade — N requests (N = literais, tipicamente 4-8) e zero linhas baixadas. `byState` sai
 dos literais; `byNormalizedState` soma os literais que mapeiam para cada estado canônico.
+
+Por card, quando o caller pedir (é o caso do `/pp-tracker-status`, que compara com o state file): além de `state`/`assignedTo`/`lastModified`/`parent`/`tags`, também `comments_count` (quantos comentários o card tem hoje — serve para detectar discussão nova sem baixar corpo) e `blockers` (razões de bloqueio, vazio quando não há). Ferramenta que não expõe contagem de comentários barata devolve `comments_count: null`, nunca um número inventado.
 
 `byState` tem as chaves **literais da ferramenta** (variam por processo/board); `byNormalizedState` tem sempre as **quatro** chaves canônicas (`pending|in_progress|blocked|done`), inclusive com valor `0`. Callers que agregam cross-tracker ou decidem fluxo usam `byNormalizedState`; `byState` é para exibição ao usuário.
 

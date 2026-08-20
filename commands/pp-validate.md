@@ -315,6 +315,41 @@ O que **é** finding: sobrar truncamento de **cauda**, sinal de que não havia r
 
 Correção: compactar o agent-fonte, ou transformar receita por ferramenta em subseção `### ` para que o gerador tenha o que descartar.
 
+### 16. Contrato de delegação: prompt × agent (HIGH)
+
+O modo de falha dominante deste repo é **um arquivo exigir o que o outro não produz**. Cinco PRs seguidos (#42, #43, #46, #47 e a review do #47) tiveram uma instância; a review humana pegou todas, o gate não pegou nenhuma.
+
+Duas regras, ancoradas em convenção que o repo **já usa** — nenhuma sintaxe nova:
+
+| Regra | Padrão | Racional |
+|---|---|---|
+| R1 | Campo listado no retorno (`Retorne JSON inline: a, b{c,d}, e[]` ou `retornar (a, b, c)`) que não aparece em `agents/<X>.md` | O prompt pede o que o contrato não promete: o caller lê `undefined` e decide errado |
+| R2 | Token `chave=` no **preâmbulo** do prompt que não aparece em `agents/<X>.md` | O command passa parâmetro que o agent nunca lê — silencioso, porque prompt não valida |
+
+**Redução de ruído, e por quê**:
+
+- **Só prompts de uma linha.** Bloco multi-linha é uma especificação inteira, não lista de parâmetros; varrê-lo lia conteúdo de exemplo (`Status=Atrasada` num fluxo) como parâmetro.
+- **R2 só no preâmbulo** — até o primeiro ponto final ou a primeira aspa simples. Depois vem prosa e **payload** (`title='...', severity=High`), que são campos do card sendo criado, não da delegação.
+- **Payload entre aspas simples sai antes de R1** — `handoffComment='… (tests_run, passed)'` descreve o que resumir, não o contrato.
+- **`retorne`/`retornar`, nunca `retornado`** — o particípio aparece em prosa (`resumo retornado pelo executor`) e não introduz contrato.
+
+**Cobertura hoje**: dos 40 sites de delegação do repo, 28 são de uma linha; **8** declaram lista de retorno (R1) e **18** passam parâmetros no preâmbulo (R2). Não foi preciso reescrever prompt nenhum para chegar aí — as três grafias de retorno já existiam no repo, e o parser foi ajustado a elas em vez do contrário. Site novo entra na cobertura de graça se seguir a mesma convenção.
+
+#### O que este check **não** pega
+
+Um check que parece cobrir mais do que cobre é pior que um check ausente: desliga a atenção humana no lugar errado. Dos casos reais desta classe:
+
+| Caso | Pego? | Por quê |
+|---|---|---|
+| Campo pedido no prompt e ausente do agent | ✅ R1 | É a correspondência de nome |
+| Parâmetro passado e desconhecido do agent | ✅ R2 | Idem |
+| **Agent devolve MAIS do que o prompt lista** | ❌ | Direção inversa. Foi o caso de `identity{…}` no `/pp-tracker-connect`: o prompt pedia 3 dos 6 campos e o Step 5 persistia só esses — os outros 3 sumiam em silêncio. Pedir subconjunto é legítimo às vezes, então a regra inversa seria ruído |
+| **Parâmetro que o agent exige e o prompt esquece** | ❌ | A ausência é invisível: R2 só enxerga o que **está** escrito |
+| Schema persistido pela metade (`profilesJoin` sem os irmãos) | ❌ | Completude semântica, não nome |
+| Prompt multi-linha | ❌ | Fora de escopo por decisão, ver acima |
+
+Ou seja: cobre **uma forma** da classe. As outras continuam dependendo da review.
+
 ## Quando rodar
 
 - **Antes de cada `/pp-review-pr` ou `gh pr create`** — pega 80%+ do que o Copilot reviewer flagga
