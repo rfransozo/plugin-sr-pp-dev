@@ -445,6 +445,24 @@ Após criar todos os cards, retorne ao caller:
 }
 ```
 
+### `mode=plan-comment` — quando o tracker não deixa criar card
+
+**Gatilho**: `capabilities.create == false` (permanente em helpdesk). Em vez de N cards, **um**
+comentário no chamado com a checklist `T01..T0N`, no template `### Plan comment` do
+`work-tracker-sync-flow`. Retorne o mapa `T0N → DP#<chamado>::T0N`.
+
+**Isto é escrita** — valem as quatro pré-condições do §Escrita da skill, e `authorization.informed !=
+true` ⇒ `write_not_authorized` **antes** de montar o request. Nesse caso devolva o plano renderizado no
+próprio retorno, para o orchestrator mostrar ao usuário: a demanda não fica sem plano, só sem plano
+postado.
+
+Idempotência pelo marcador `<!-- pp:plan demanda=<slug> v=<n> -->` (ou rodapé, se
+`commentBodyFormat: text`): ache, **PATCH**, incremente `v`. Um segundo comentário de plano no mesmo
+chamado é bug, não histórico.
+
+Teto de verbosidade próprio: ~12 linhas / 8 itens. Mais que isso, agrupe — o chamado não é o lugar do
+WBS completo.
+
 ## SYNC mode (incremental + close-out)
 
 ### Incremental (called per task transition)
@@ -490,6 +508,32 @@ az boards work-item update --id <externalId> \
 
 **Idempotency**: read current card first; only PATCH fields that differ. Avoid 429.
 
+### Helpdesk (`deskpro`) — `externalId` composto e debounce
+
+Receitas em `deskpro-patterns` (§Escrita). Contrato:
+
+**`write_not_authorized` antes de tudo.** `authorization.informed != true` ⇒ recuse **antes** de montar
+o request e diga que a saída é avisar a consultoria. Não é falha técnica; não tente contornar. As três
+pré-condições de leitura (`rlsProbe`, `identity`, `driftSentinel`) valem igual.
+
+**`externalId` vem composto**: `DP#<chamado>::T0N`. Parseie o `::` — o pedaço à esquerda é o chamado
+real (onde o status e os comentários moram), o da direita é a task dentro do plano. O Execution Loop
+trata `externalId` como string opaca, então **ele não muda**: a decomposição é sua.
+
+**Debounce** — o chamado tem um status, o plano tem N tasks:
+
+| Evento | Ação |
+|---|---|
+| Primeira task → `in_progress` | Status do chamado → literal de `in_progress`, **uma vez só** |
+| Qualquer task → `blocked` | Status → literal de `blocked` + blocker comment |
+| Task → `done` | **Só** marca `[x]` no plan-comment; **não** toca no status |
+| **Todas** → `done` | Retorne `needs_clarification` ("Marco DP#<id> como Resolvido?") e **pare** |
+
+Nunca resolva o chamado por conta própria: fechar pode disparar pesquisa de satisfação ou parar
+contador de SLA no sistema deles, e você não tem `AskUserQuestion` — a pergunta sobe pelo protocolo.
+
+O valor escrito é sempre **literal do `stateMap`**, nunca o `normalizedState`.
+
 ### Close-out (`--final` flag)
 
 At session end. Receba do caller a lista de `(externalId, finalState, snapshot)` no prompt. Para cada:
@@ -498,6 +542,10 @@ At session end. Receba do caller a lista de `(externalId, finalState, snapshot)`
 - `state == blocked`: ensure tag `blocked` is set + reason comment
 
 Then post a **summary comment** on the parent epic/feature with link to `./_LLM/reports/<date>.md`.
+
+Em `deskpro` não há epic pai: o close-out atualiza o **plan-comment** do próprio chamado (última versão,
+`v` incrementado) e, se todas as tasks estiverem `done`, devolve `needs_clarification` para o
+fechamento — nunca resolve sozinho.
 
 ## STATUS mode
 

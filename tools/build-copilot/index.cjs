@@ -219,7 +219,11 @@ const AGENT_BODY_CAP = 30000; // COPILOT-FACTS §2.3/§6 — hard cap do corpo d
 // tambem vive nas skills incluidas no bundle. Efeito colateral desejado: agents sem receita por
 // ferramenta (ex.: pp-orchestrator) nao tem nada droppable e caem no truncamento de cauda de
 // sempre — este mecanismo nao muda o bundle deles.
-const AGENT_PROTECTED = /^##\s+(Hard rules|Your hard rules|Approval Criteria|Output|Reference|Refer\u00eancia|Auth setup|Your \w+ modes|When invoked|Intake Protocol|Execution Loop|File Ownership|Delegation|Specialist clarification|Pre-flight|Context Persistence|Status Reporting)/i;
+// Droppable = a RECEITA por ferramenta, e so ela: esse conteudo ja vai inteiro no bundle, nas
+// skills azure-devops-patterns / jira-patterns / microsoft-planner-patterns / github-projects-patterns.
+// Descartar por TAMANHO seria errado — `phase=verify` e maior que a receita do Jira e nao existe em
+// lugar nenhum alem daqui. O criterio e VALOR: o que esta duplicado sai primeiro, na ordem do arquivo.
+const AGENT_DROPPABLE = /^###\s+.*\b(Azure DevOps|Jira|Planner|GitHub Project)/i;
 
 /**
  * Mapa de tools Claude Code → Copilot (COPILOT-FACTS §6b). Tool indisponível é
@@ -277,20 +281,20 @@ function mapTools(tools) {
 function fitAgentBody(body, srcFile) {
   const HEAD_RE = /\n(?=### )/;
   const secs = body.split(/\n(?=## )/);
-  const units = [];  // {sec, sub, len, heading}
+  const units = [];  // {si, bi, len, heading} — so receita por ferramenta, em ordem de arquivo
   secs.forEach((sec, si) => {
-    const protectedSec = si === 0 || AGENT_PROTECTED.test(sec.split('\n')[0]);
-    const subs = sec.split(HEAD_RE);
-    subs.forEach((sub, bi) => {
-      if (protectedSec || bi === 0) return;   // cabeca da secao carrega o contrato: fica
-      units.push({ si, bi, len: sub.length, heading: sub.split('\n')[0].replace(/^###\s+/, '') });
+    sec.split(HEAD_RE).forEach((sub, bi) => {
+      if (bi === 0) return;                    // cabeca da secao carrega o contrato: fica
+      const heading = sub.split('\n')[0];
+      if (!AGENT_DROPPABLE.test(heading)) return;
+      units.push({ si, bi, len: sub.length, heading: heading.replace(/^###\s+/, '') });
     });
   });
 
   const budget = AGENT_BODY_CAP - 400;
   const drop = new Set();
   let size = body.length;
-  for (const u of [...units].sort((a, b) => b.len - a.len)) {
+  for (const u of units) {
     if (size <= budget) break;
     drop.add(`${u.si}.${u.bi}`);
     size -= u.len + 1;

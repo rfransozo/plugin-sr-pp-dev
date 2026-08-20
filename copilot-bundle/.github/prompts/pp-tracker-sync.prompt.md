@@ -27,12 +27,18 @@ Adicional ao incremental:
 - Tasks `blocked` → tag `blocked` + comment com razão
 - Comentário de sumário no card pai (epic/feature) com link para `./_LLM/reports/<date>.md`
 
+**Helpdesk (`deskpro`)**: não há card pai — o close-out atualiza o **plan-comment** do próprio chamado
+(`v` incrementado). E com todas as tasks `done`, o agent devolve `needs_clarification` em vez de
+resolver: fechar um chamado pode disparar pesquisa de satisfação ou parar contador de SLA no sistema da
+consultoria, então a transição final é sua, não dele. Escrita desabilitada (`authorization.informed` não
+é `true`) ⇒ nada é postado e o resumo sai na sessão para você colar.
+
 ## Comportamento
 
 1. Identifica demanda: argumento ou intake mais recente em `./_LLM/intake/`
 2. Lê do `./_LLM/intake/<slug>.md` o cache de IDs (`task T0N → externalId`) e o state da sessão (TodoWrite atual)
 3. Se cache de IDs estiver vazio: orienta o usuário a rodar `/pp-intake` primeiro (P1/P9 popula a referência) ou `/pp-tracker-import` para inspecionar o tracker
-4. Invoca: `Task(subagent="work-tracker-engineer", prompt="SYNC mode (--final?), tool=<tool>, items=[{externalId, newState, actualHours?, comment?}, ...]. Aplique idempotente. Sem leitura/escrita de arquivo de backlog.")`
+4. Invoca: `Task(subagent="work-tracker-engineer", prompt="SYNC mode (--final?), tool=<tool>, items=[{externalId, newState, actualHours?, comment?}, ...]. Aplique idempotente. Sem leitura/escrita de arquivo de backlog. Em deskpro, passe TAMBÉM instance=<slug> e env=<env>; o externalId vem composto (DP#<chamado>::T0N) e o debounce de status é seu.")`
 5. Mostra resumo: N tasks atualizadas, K comentários postados
 
 ## Output
