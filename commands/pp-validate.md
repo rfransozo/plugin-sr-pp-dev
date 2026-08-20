@@ -218,7 +218,7 @@ Severidade HIGH: chave elevada ou endpoint de cliente commitado é incidente, n�
 
 O check 3 valida `subagent="X"` contra `agents/`. **Referência a skill não era validada por nada** — remover ou renomear uma skill e deixar `` `x-patterns` skill `` num agent passava no CI limpo. A rede era a checagem humana de `/pp-validate` e a regra do `CLAUDE.md`; na prática o repo acumulou 6 refs quebradas.
 
-Duas regras, ambas de baixo falso-positivo:
+Três regras, todas de baixo falso-positivo:
 
 | Regra | Padrão | Racional |
 |---|---|---|

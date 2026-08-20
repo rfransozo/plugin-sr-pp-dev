@@ -138,15 +138,30 @@ chamado** é baixado aqui — esta fase lê código, não conteúdo.
 
 ```powershell
 try {
-  $r = Invoke-WebRequest -Uri "$base/rest/v1/<tabela-de-chamados>?select=id&limit=0" `
+  $r = Invoke-WebRequest -Method Head -Uri "$base/rest/v1/<tabela-de-chamados>?select=*" `
         -Headers @{ apikey = $key; Prefer = 'count=exact' }
   $r.Headers['Content-Range']    # leia o total DEPOIS da barra: "*/0" = OK; qualquer N > 0 = RLS ABERTA
-} catch { $_.Exception.Response.StatusCode }   # 401/403 também é OK
+} catch {
+  $_.Exception.Response.StatusCode.value__   # 401/403 = OK (RLS fechada)
+  $_.ErrorDetails.Message                    # PRESERVE o código: é o que distingue tier de chave
+  $_.Exception.Response.Headers['sb-error-code']
+}
 ```
 
-`limit=0` devolve array vazio e mantém a contagem exata no header. É deliberado: um gate que existe
-para detectar exposição indevida de dado de terceiro **não pode ele próprio baixar dado de terceiro**
-— `Range: 0-0` traria uma linha real sempre que a contagem fosse > 0.
+`HEAD` + `count=exact` é a forma canônica de contar sem corpo — é literalmente o que o
+`supabase-js` emite com `{ count: 'exact', head: true }`. Se o `HEAD` não for honrado por algum
+intermediário, o equivalente é `GET …?select=*&limit=0`: `LIMIT 0` devolve array vazio e mantém a
+contagem no header. Nos dois casos **nenhuma linha é baixada** — deliberado, porque um gate que
+existe para detectar exposição indevida de dado de terceiro não pode ele próprio baixar dado de
+terceiro (`Range: 0-0` trazia uma linha real sempre que a contagem fosse > 0).
+
+**Wildcard, nunca `select=<coluna>`.** O PostgREST valida a lista de colunas **antes** de contar,
+inclusive com `limit=0`: pedir uma coluna que não existe nessa instância devolve `400` (`42703`) em
+vez da contagem. E `id` é exatamente o que a §0.4b não garante ter observado. Presumi-la aqui
+transformaria o gate em teste do meu palpite de schema.
+
+**`400` nunca é "o gate passou".** Só `2xx` com contagem `0`, ou `401`/`403`, classificam a RLS como
+fechada. Qualquer outra coisa é resultado indeterminado: corrija e repita.
 
 Este passo é também o que **confirma o data plane** no caso tier-error da §0.4: `200` aqui prova que a
 chave pública serve para dados. Erro de tier também aqui ⇒ (b)/(d).
@@ -245,6 +260,9 @@ incalculável** — e era o único valor que o G12 conferia antes de liberar esc
 | `vite-manifest-hash` | a **lista ordenada de nomes de arquivo** do manifest | `schemaSource: bundle-static-analysis` |
 | `none` | nada — **não existe detecção de drift** | branch de browser, ou manifest ausente |
 
+Com `driftSentinelKind: none`, `driftSentinel` é **`null`** — nunca a string `"none"`, nunca um hash
+antigo preservado. Valor sem validade guardado no campo vira sentinela falso para quem lê depois.
+
 **Por que a lista de nomes e não o conteúdo dos chunks**: as chamadas de tabela ficam espalhadas por
 dezenas de chunks de rota, e um concat fixo dos chunks conhecidos não enxerga uma rota **nova**
 aparecer. Nome de arquivo em build Vite é content-hashed, então a lista muda a cada rebuild.
@@ -284,7 +302,7 @@ Acesso automatizado a um sistema de terceiro com credencial pessoal. Estes não 
 |---|---|
 | G1 | **Nunca usar chave elevada** (`service_role` / `sb_secret_`), mesmo achando no bundle. Achou → pare e reporte |
 | G2 | **Pare se a RLS parecer aberta.** `rlsProbe` só pode ser `pass`; com `fail`, recuse qualquer operação |
-| G3 | **Nunca leia além do escopo próprio.** Toda query carrega filtro pela identidade do operador ou é por `id` de um chamado dele. `select=*` sem filtro é recusado **antes** de enviar |
+| G3 | **Nunca leia além do escopo próprio.** Toda query carrega filtro pela identidade do operador ou é por `id` de um chamado dele. `select=*` sem filtro é recusado **antes** de enviar. **Exceção única**: o probe do GATE 2 (§0.5), que usa wildcard com `HEAD`/`limit=0` — mede exposição sem baixar linha, e é o que evita presumir nome de coluna |
 | G4 | **Sem bulk export.** `maxRowsPerRequest` / `maxPagesPerQuery`; passar disso exige confirmação. Nunca gravar o resultado bruto em arquivo |
 | G5 | **Rate limit** — `minIntervalMs` entre requests + backoff em 429 (tabela de erro em `work-tracker-sync-flow`) |
 | G6 | **Allowlist de escrita, deny-by-default** — só a tabela de comentários e a coluna de status. Qualquer outra coluna/tabela: não |

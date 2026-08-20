@@ -47,7 +47,7 @@ Este passo vem **antes** do GATE 2 de propósito: sondar a RLS de "a tabela de c
 
 ### Step 4.5 — Gates de acesso + valores de status (delegado)
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada, com ?select=id&limit=0 + Prefer: count=exact — não baixe linha), só então autentique, e colete os valores DISTINTOS da coluna informada. Retorne JSON inline: rlsProbe, authMode, statusValues[], branch.")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada, com HEAD ?select=* + Prefer: count=exact — wildcard, nunca coluna nomeada, porque id pode não existir; e não baixe linha), só então autentique, e colete os valores DISTINTOS da coluna informada. Retorne JSON inline: rlsProbe, authMode, statusValues[], branch.")`
 
 **`rlsProbe: fail`** (branch (c)): **pare.** Sem `trackerConfig` gravado.
 

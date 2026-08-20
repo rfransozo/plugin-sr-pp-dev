@@ -237,9 +237,10 @@ for (const f of walk(ROOT)) {
 // ---------- 10. refs a skills existem (HIGH) ----------
 // O check 3 cobre so `subagent="X"`. Sem isto, remover/renomear uma skill e deixar
 // a referencia orfa passa no CI limpo — o que ja aconteceu duas vezes neste repo.
-// Duas regras, ambas de baixo falso-positivo:
+// Tres regras, todas de baixo falso-positivo:
 //   A) `algo-patterns` em backtick que nao e pasta de skill (60+ das skills usam esse sufixo)
 //   B) `algo` em backtick seguido da palavra "skill"
+//   C) forma preposta — "Skill correlata: `x`", "Skills: `a`, `b`" (a grafia dominante no repo)
 const skillSet = new Set(skillDirs);
 for (const f of sourceMd) {
   const content = read(f);

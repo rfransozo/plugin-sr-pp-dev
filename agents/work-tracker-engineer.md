@@ -297,9 +297,12 @@ observada"**, não "não existe" — quem for escrever depois precisa confirmar 
 
 **Recebe**: tudo acima + `ticketsTable`, `statusColumn`, `credentialRef`.
 
-5. **GATE 2 (G2)** — probe de RLS **sem sessão**, na **tabela informada** (`?select=id&limit=0` com
-   `Prefer: count=exact`, lê o total depois da barra em `Content-Range`; `limit=0` não baixa linha
-   alguma). Contagem > 0 → pare, `branch: "c"`. Este passo é também o que **confirma o data plane**
+5. **GATE 2 (G2)** — probe de RLS **sem sessão**, na **tabela informada**: `HEAD …?select=*` com
+   `Prefer: count=exact`, lendo o total depois da barra em `Content-Range` (equivalente sem `HEAD`:
+   `GET …?select=*&limit=0`). **Wildcard, nunca uma coluna nomeada** — o PostgREST valida a lista de
+   colunas antes de contar, e `id` pode não existir no inventário estático; um `400` de coluna
+   inexistente seria confundido com falha do data plane. `400` **não** é veredito: só `2xx` com
+   contagem `0`, ou `401`/`403`, classificam a RLS como fechada. Contagem > 0 → pare, `branch: "c"`. Este passo é também o que **confirma o data plane**
    quando a §0.4 caiu no tier-error: `200` prova que a chave pública serve para dados; erro de tier
    aqui também ⇒ `branch: "b"`/`"d"`.
 6. Autentica com a credencial de `credentialRef`.
@@ -318,7 +321,8 @@ observada"**, não "não existe" — quem for escrever depois precisa confirmar 
 **Hard rules deste modo:**
 
 - **Você não grava o `trackerConfig`.** Retorna os achados; o command grava, depois de perguntar ao usuário o mapeamento. Você não tem `AskUserQuestion`.
-- **O fallback de browser é seu, não do `browser-ops-engineer`.** Um helpdesk dirigido por browser continua sendo tracker, e a hard rule não abre exceção por camada de acesso. Você tem um subset de tools `mcp__playwright__browser_*` para isso — **sem `browser_take_screenshot`**, de propósito: assim o artefato com PII de terceiro é impossível de produzir, não só proibido. **Nenhum artefato persistente** neste modo — nada em `./_LLM/`, nada no repo, nada de `trackerConfig`.
+- **O fallback de browser é seu, não do `browser-ops-engineer`.** Um helpdesk dirigido por browser continua sendo tracker, e a hard rule não abre exceção por camada de acesso. Você tem um subset de tools `mcp__playwright__browser_*` para isso — **sem `browser_take_screenshot`**, de propósito: assim o artefato com PII de terceiro é impossível de produzir, não só proibido. **Nenhum artefato persistente** neste modo — nada no repo, nada de `trackerConfig`, e em `./_LLM/`
+apenas a linha de audit log do G10 (abaixo), que é a **única** exceção.
 Artefato **público e transitório** (bundle, manifest, spec) pode ir para o scratchpad da sessão: é o
 insumo da §0.4b. **Nunca** dado de chamado, **nunca** screenshot, **nunca** credencial.
 - **Audit log (G10)**: `./_LLM/tracker-logs/<data>.md` quando existe raiz de projeto; **senão**
