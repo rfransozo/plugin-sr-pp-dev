@@ -276,7 +276,7 @@ Cascade order (lê todos disponíveis, em ordem):
 
 - `AskUserQuestion`: "Qual é a URL/organização/projeto + query/board?"
 - `AskUserQuestion`: "Confirma autorização para o agente acessar essa ferramenta com a credencial em <env_var_name>?" (Sim / Não)
-- Invoke: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=<tool>, source=<url-or-query>. Liste work items existentes (id, title, type, state, parent). NÃO escreva arquivo local. Retorne sumário compacto + IDs no return.")`
+- Invoke: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=<tool>, source=<url-or-query>. Liste work items existentes (id, title, type, state, parent). NÃO escreva arquivo local. Retorne sumário compacto + IDs no return. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")`
 - Log invocation in Auditoria section.
 - On success: state file `[x] P1 TRACKER_INSPECT · <ts> · org=X project=Y · N items existentes` (e armazene a lista compacta de IDs+títulos numa subseção `### P1 referência` do state file, **apenas para resumability** — não é backlog paralelo, é cache de IDs).
 - On failure: mark `[!]` with error; ask user to fix auth.
@@ -373,7 +373,14 @@ T01 · title · type · agent · dependencies · estimateHours · acceptanceCrit
 Com `plan-comment`, o registro em `### P9 cards provisionados` guarda o `externalId` composto; a coluna
 `url` aponta para o chamado (é o mesmo para todas as tasks, e isso é esperado).
 
-Invoke: `Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=<tool>, org=<org>, project=<project>, parent=<epic/feature id se houver>. Tasks: <lista detalhada>. Tag idempotency: demanda:<slug> + task:T0N. Para cada task crie o card com title/description/type/originalEstimate/acceptanceCriteria/parent link/dependencies. **Descriptions enxutas (1-2 frases: 'o quê' + 'por quê'; sem detalhe de implementação — esse vai pra spec/PR).** Retorne mapa T0N → externalId.")`
+**Ramo helpdesk** (`capabilities.create: false`) — invocação própria, porque `org`/`project` não se
+aplicam e o chamado de destino é o que o P1 inspecionou:
+
+`Task(subagent="work-tracker-engineer", prompt="PROVISION mode=plan-comment: tool=deskpro, instance=<slug>, env=<env>, ticketId=<chamado do P1>, demanda=<slug>. Tasks: <lista T01..T0N com title curto>. Poste UM comentario com a checklist no template 'Plan comment' de work-tracker-sync-flow (teto ~12 linhas / 8 itens, 1a pessoa). Idempotencia pelo marcador pp:plan <slug> — ache e faca PATCH incrementando v, nunca um segundo comentario. Retorne mapa T0N -> DP#<chamado>::T0N.")`
+
+**Ramo com criação de card** (ADO / Jira / Planner / GitHub):
+
+Invoke: `Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=<tool>, org=<org>, project=<project>, parent=<epic/feature id se houver>. Tasks: <lista detalhada>. Tag idempotency: demanda:<slug> + task:T0N. Para cada task crie o card com title/description/type/originalEstimate/acceptanceCriteria/parent link/dependencies. **Descriptions enxutas (1-2 frases: 'o quê' + 'por quê'; sem detalhe de implementação — esse vai pra spec/PR).** Retorne mapa T0N → externalId. Em deskpro NAO use este ramo: ha invocacao propria de plan-comment acima, e e por la que instance, env e ticketId sao passados.")`
 
 Quando o engineer retornar, registre o mapa **apenas no state file** (`### P9 cards provisionados` com tabela `T0N | externalId | url`) — isso é cache de IDs para resumability, não backlog paralelo.
 
@@ -485,7 +492,7 @@ Casos típicos:
 
 - **Refinement de ADR**: `Task(subagent="pp-architect", prompt="Gere ADRs para a demanda <slug> com 3 decisões cross-cutting")` retorna ADR-001..003 draft. Em vez de spawnar nova invocação para refinar ADR-002, use `SendMessage(to="<agent-id-pp-architect>", message="Refine ADR-002: amplie a seção 'Consequências negativas' cobrindo o impacto em billing de cross-tenant data egress.")` — mantém todo o contexto da demanda.
 - **Test gate iteration (test-first-green)**: após `verdict: fail` com `action: iterate`, em vez de novo `Task` com hint, use `SendMessage` para o mesmo `pp-test-engineer` continuar onde parou.
-- **Tracker disambiguation**: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode...")` retorna lista de cards; `SendMessage` pra pedir detalhes de subset sem re-prover query.
+- **Tracker disambiguation**: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode... Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")` retorna lista de cards; `SendMessage` pra pedir detalhes de subset sem re-prover query.
 - **Architecture deep-dive**: após `pp-architect` retornar topologia, `SendMessage` pra desenhar mermaid alternativo ou avaliar um componente específico.
 
 **Não use** `SendMessage` para:
@@ -552,7 +559,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
 2. Identify tasks with no dependencies → invoke them **in parallel** (multiple `Task` calls in single message). Cada invocação inclui no prompt do executor: `externalId` do card no tracker para que ele consulte/atualize lá.
 2.5. **Constitution injection (opt-in, opcional)** — `Test-Path ./CONSTITUTION.md`. Se existir: leia o arquivo, extraia as seções `## Hard Rules` (cap em **top 8 itens — numerados ou bullets, conforme o schema do projeto**) + `## Identity Duality`, e **prepend** ao prompt do executor um bloco `**Constitution rules (must respect):**` seguido das regras + identity duality, separado do prompt original por `---`. Log na Auditoria: `<ISO 8601> · constitution injected · target=<agent> · rules_count=<N>`. Se o arquivo não existir, skip silenciosamente — comportamento idêntico ao anterior, sem regressão. Detalhes do pattern em `pp-constitution-patterns` skill. **NÃO** crie/edite `./CONSTITUTION.md` aqui — ele é gerado em P9 (ou via `/pp-constitution-init`) e versionado pelo time.
 2.6. **Gatekeeper directive (task.type code-heavy)** — para tasks cujo `task.type` é code-heavy (mesma lista do test gate no Step 5), adicione ao prompt do executor, junto do bloco de constitution: *"Antes de gerar código/artefato: (1) liste as premissas críticas que assume (schema/tabelas, versões de SDK, contratos de API, ambiente/DLP); (2) sinalize qualquer premissa incerta; (3) se uma premissa incerta for bloqueante ou cara de reverter, PARE e reporte no seu return em vez de adivinhar; (4) considere o caminho de erro/edge antes do happy path."* Tasks de config/doc pulam. Detalhes em `pp-delivery-flow` → "Gatekeeper".
-3. Antes de invocar o executor, transicione o card no tracker para `Active/In Progress` via `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=in_progress, comment='Iniciado por <agent>'.")`. Idem TodoWrite.
+3. Antes de invocar o executor, transicione o card no tracker para `Active/In Progress` via `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=in_progress, comment='Iniciado por <agent>'. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")`. Idem TodoWrite.
 4. Wait for executor completion. Antes de marcar `done`, **rode o test gate** (Step 5). Não marque `done` sem aprovação do gate.
 5. **Test Gate** (mandatory para `task.type ∈ {plugin-cs, cwa, custom-api, pcf, canvas, mda, custom-page, automate-flow, desktop-flow, azure-func, logic-app, code-app, virtual-table, agent-flow, power-pages}`; pulado para `{architecture-decision, alm, pipeline, solution, tracker-import, tracker-sync}`):
 
@@ -578,7 +585,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
 
 6. Para cada task aprovada pelo gate:
    - Mark TodoWrite item as `done`
-   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor + sumário do test report (tests_run, passed, coverage, spec_coverage se aplicável)>'. **Aplique verbosidade canônica do template Handoff** (em `work-tracker-sync-flow`): ≤7 linhas, resumo de 1 linha + bullets essenciais (Artefatos / Pendência só se houver); sem seções vazias.")`
+   - Invoke `Task(subagent="work-tracker-engineer", prompt="SYNC mode: card <externalId>, newState=done, completedWork=<actualHours>, handoffComment='<resumo retornado pelo executor + sumário do test report (tests_run, passed, coverage, spec_coverage se aplicável)>'. **Aplique verbosidade canônica do template Handoff** (em `work-tracker-sync-flow`): ≤7 linhas, resumo de 1 linha + bullets essenciais (Artefatos / Pendência só se houver); sem seções vazias. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")`
    - O executor retorna `handoffNotes` em texto/markdown — esse texto é postado **como comentário no card**, não em arquivo local. O `pp-test-engineer` posta um comentário separado com o test report.
    - **Spec status transition**: se a task tinha `spec_required: true` e o gate retornou `verdict: pass`, **edite o frontmatter da SPEC correspondente** para `status: implemented`. Atualize também a tabela `### P9 specs gerados` no state file. Você é o owner da spec — pode editar diretamente.
    - Log invocation in state file Auditoria.
@@ -592,7 +599,7 @@ Specialist registra no próprio handoff: `"clarifications_requested": [{ "questi
 
 At session end (or on `/pp-status` invocation):
 
-Pull estado atual via `Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=demanda:<slug>. Retorne contagem por estado + lista de tasks em andamento + bloqueios.")`. Use a resposta para montar o report.
+Pull estado atual via `Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=demanda:<slug>. Retorne contagem por estado + lista de tasks em andamento + bloqueios. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")`. Use a resposta para montar o report.
 
 Write `./_LLM/reports/<YYYY-MM-DD>.md`:
 

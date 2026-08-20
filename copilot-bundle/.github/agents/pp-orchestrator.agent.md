@@ -281,7 +281,7 @@ Cascade order (lê todos disponíveis, em ordem):
 
 - `AskUserQuestion`: "Qual é a URL/organização/projeto + query/board?"
 - `AskUserQuestion`: "Confirma autorização para o agente acessar essa ferramenta com a credencial em <env_var_name>?" (Sim / Não)
-- Invoke: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=<tool>, source=<url-or-query>. Liste work items existentes (id, title, type, state, parent). NÃO escreva arquivo local. Retorne sumário compacto + IDs no return.")`
+- Invoke: `Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=<tool>, source=<url-or-query>. Liste work items existentes (id, title, type, state, parent). NÃO escreva arquivo local. Retorne sumário compacto + IDs no return. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")`
 - Log invocation in Auditoria section.
 - On success: state file `[x] P1 TRACKER_INSPECT · <ts> · org=X project=Y · N items existentes` (e armazene a lista compacta de IDs+títulos numa subseção `### P1 referência` do state file, **apenas para resumability** — não é backlog paralelo, é cache de IDs).
 - On failure: mark `[!]` with error; ask user to fix auth.
@@ -378,12 +378,11 @@ T01 · title · type · agent · dependencies · estimateHours · acceptanceCrit
 Com `plan-comment`, o registro em `### P9 cards provisionados` guarda o `externalId` composto; a coluna
 `url` aponta para o chamado (é o mesmo para todas as tasks, e isso é esperado).
 
-Invoke: `Task(subagent="work-tracker-engineer", prompt="PROVISION mode: tool=<tool>, org=<org>, project=<project>, parent=<epic/feature id se houver>. Tasks: <lista detalhada>. Tag idempotency: demanda:<slug> + task:T0N. Para cada task crie o card com title/description/type/originalEstimate/acceptanceCriteria/parent link/dependencies. **Descriptions enxutas (1-2 frases: 'o quê' + 'por quê'; sem detalhe de implementação — esse vai pra spec/PR).** Retorne mapa T0N → externalId.")`
+**Ramo helpdesk** (`capabilities.create: false`) — invocação própria, porque `org`/`project` não se
+aplicam e o chamado de destino é o que o P1 inspecionou:
 
-Quando o engineer retornar, registre o mapa **apenas no state file** (`### P9 cards provisionados` com tabela `T0N | externalId | url`) — isso é cache de IDs para resumability, não backlog paralelo.
+`Task(subagent="work-tracker-engineer", prompt="PROVISION mode=plan-comment: tool=deskpro, instance=<slug>, env=<env>, ticketId=<chamado do P1>, demanda=<slug>. Tasks: <lista T01..T0N com title curto>. Poste UM comentario com a checklist no template 'Plan comment' de work-tracker-sync-flow (teto ~12 linhas / 8 itens, 1a pessoa). Idempotencia pelo marcador pp:plan <slug> — ache e faca PATCH incrementando v, nunca um segundo comentario. Retorne mapa T0N -> DP#<chamado>::T0N.")`
 
-#### 9.5 Spec generation (apenas para tasks com `spec_required: true`)
-
-Para cada task elegível (determinada em 9.3),
+**Ramo com criação de card** (ADO / Jira / Planner /
 
 > Truncado no limite de 30.000 chars do Copilot. Fonte completa: `agents/pp-orchestrator.md` (harness Claude Code).

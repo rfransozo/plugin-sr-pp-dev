@@ -412,6 +412,40 @@ for (const f of sourceMd) {
       if (!agentSrc.includes(t)) missing.set(t, 'parametro passado no prompt');
     }
 
+    // R3 — parametro que o agent DECLARA exigir e o prompt nao passa. E a direcao que o check 16
+    // declarou invisivel quando nasceu (#48) — e deixou de ser, porque o contrato passou a declarar
+    // o que espera: cada modo abre com `**Recebe**: <lista>.` — LISTA PURA ate o primeiro ponto,
+    // com a prosa no paragrafo seguinte (que o parser nunca le). Sem essa linha, o modo nao e
+    // verificado: ausencia de convencao nao vira falso positivo.
+    //   `x (opcional)`  -> ignorado
+    //   `x (deskpro)`   -> condicional: basta o prompt MENCIONAR o nome, porque um prompt generico
+    //                      que serve as 5 ferramentas satisfaz dizendo "em deskpro, passe instance"
+    const modeM = prompt.match(/^\s*([A-Z_]{3,20})\s+mode\b/);
+    if (modeM) {
+      const modeSec = agentSrc.split(/\n(?=#{2,3} )/)
+        .find((sec) => new RegExp(`^#{2,3}\\s+${modeM[1]}\\s+mode\\b`, 'i').test(sec)
+                    || (new RegExp(`\\b${modeM[1]}\\b`).test(sec) && /^\*\*Recebe\*\*:/m.test(sec)));
+      const recebe = modeSec && modeSec.match(/^\*\*Recebe\*\*:([^.\n]*)/m);
+      if (recebe) {
+        for (const r of recebe[1].matchAll(/`([a-zA-Z][a-zA-Z0-9_]*)`(?:\s*\((opcional|[a-z-]+)\))?/g)) {
+          const [, tok, mark] = r;
+          if (mark === 'opcional') continue;
+          if (tok.length < 3 || DELEG_STOP.has(tok.toLowerCase())) continue;
+          // Prompt fixado numa ferramenta concreta (`tool=ADO`) nao precisa do condicional de outra.
+          // So o generico (`tool=<tool>`, ou sem `tool=`) serve as 5 e tem que cobrir o caso helpdesk.
+          const pinned = prompt.match(/\btool\s*=\s*([a-zA-Z][a-zA-Z0-9-]*)/);
+          if (mark && pinned && pinned[1].toLowerCase() !== mark) continue;
+          const ok = mark
+            ? new RegExp(`\\b${tok}\\b`).test(prompt)          // condicional: menção basta
+            : new RegExp(`\\b${tok}\\s*=`).test(prompt);       // obrigatório: precisa ser passado
+          if (!ok) {
+            add('HIGH', 'delegation-contract', rel(f),
+              `delega a '${agent}' em ${modeM[1]} mode sem \`${tok}\`, que o \`**Recebe**\` do modo declara exigir${mark ? ` em ${mark}` : ''}`);
+          }
+        }
+      }
+    }
+
     for (const [t, why] of missing) {
       add('HIGH', 'delegation-contract', rel(f),
         `delega a '${agent}' citando \`${t}\` (${why}), mas agents/${agent}.md nao menciona esse nome — prompt e contrato divergem`);

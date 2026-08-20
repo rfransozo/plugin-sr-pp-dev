@@ -156,38 +156,12 @@ For each tool, prefer MCP if configured. Fall back to REST + CLI:
 
 ## INSPECT mode
 
-### Microsoft Planner
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro).
 
-```bash
-mgc planner plans list --filter "owner eq '<groupId>'"
-mgc planner tasks list --plan-id "<planId>"
-```
-
-Map: `id` → externalId, `title`, `bucketId`, `assignments`, `percentComplete`, `dueDateTime`, `details/description`, `details/checklist`.
-
-`normalizedState` vem de `percentComplete`: `0` → `pending`, `1..99` → `in_progress`, `100` → `done`. Planner não tem estado bloqueado nativo — use a convenção de label da skill.
-
-### GitHub Projects v2
-
-```bash
-gh api graphql -f query='
-  query($org: String!, $number: Int!) {
-    organization(login: $org) {
-      projectV2(number: $number) {
-        items(first: 100) {
-          nodes {
-            id
-            content { ... on Issue { number title body state } ... on PullRequest { number title } }
-            fieldValues(first: 20) { nodes { ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { name } } } } }
-          }
-        }
-      }
-    }
-  }
-' -f org=acme -F number=42
-```
-
-`state` vem do custom field "Status" do board (Todo / In Progress / Done — configurável por projeto); `normalizedState` sai da tabela da skill. Board com coluna customizada fora do mapa → `unmapped_states`, não default silencioso.
+Mais **um** localizador, conforme a variante: `source` (URL/query/board), `externalId` (item único) ou
+`scope` (ONBOARD). São alternativos, então não entram na lista acima — que é o contrato mínimo. Em `deskpro`, sem `instance` e `env` não há como
+localizar o `trackerConfig` — um prompt genérico que sirva as cinco ferramentas precisa dizer o que
+passar no caso helpdesk.
 
 ### Helpdesk (classe `deskpro`)
 
@@ -220,6 +194,7 @@ Duas fases, e a separação é o que dá sentido ao GATE 2: não dá para sondar
 ### `phase=schema` — sem sessão, sem probe
 
 **Recebe**: `instance`, `env`, `appUrl`.
+
 
 1. Baixa a SPA, extrai `baseUrl` e chave pública dos bundles.
 2. **GATE 1 (G1)** — decodifica a chave. Elevada (`service_role` / `sb_secret_`) → pare, `branch: "c"`. **Nunca** devolva a chave elevada no retorno; só `keyKind: "elevated"`.
@@ -261,7 +236,10 @@ Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo
    pública serve para dados; erro de tier aqui também ⇒ `branch: "b"`/`"d"`.
 6. Autentica com a credencial de `credentialRef`.
 7. Coleta os valores **distintos** da **coluna informada**, respeitando `limits.minIntervalMs`.
-8. **Resolve a identidade por teste**, nunca por palpite: filtre a tabela de chamados por
+8. **Descubra as colunas da tabela de comentários** → `commentFields` (`id`, `ticketFk`, `body`,
+   `createdAt`). São de **outra tabela**: `fields` descreve o chamado e não as deriva. Sem os quatro,
+   a escrita de comentário fica bloqueada (`comment_schema_unresolved`) — devolva o que achou e diga.
+9. **Resolve a identidade por teste**, nunca por palpite: filtre a tabela de chamados por
    `identityColumn` contra (a) o `sub` do JWT, (b) o e-mail, (c) o id vindo da tabela de perfis; devolva
    qual forma retorna linhas. Em `profiles-lookup` devolva **os quatro** campos (`profilesTable`,
    `profilesMatchColumn`, `profilesKeyColumn`, `profilesJoin`) — sem eles a query não é reconstruível
@@ -293,55 +271,17 @@ Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo
 
 ## PROVISION mode
 
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro), `ticketId` (deskpro).
+
+Mais a lista de tasks e, **no ramo de criação de card** (ADO / Jira / Planner / GitHub), `org`,
+`project` e `parent` (opcional). Esses três ficam fora da lista acima porque não se aplicam a
+`deskpro`, onde o plano é postado num chamado que **já existe** — daí o `ticketId`.
+
 Receba a lista de tasks **no prompt** (não leia arquivo). Para cada task, crie um card e retorne o mapa `T0N → externalId` inline ao caller.
 
 Apply idempotency check antes de criar: query por tag/label `demanda:<slug>` + `task:<id>`. Se já existe, retorne o externalId existente em vez de duplicar.
 
 **Descrição enxuta** — `System.Description` (ADO), `description` (Jira), `details` (Planner) e `body` (GitHub Projects) recebem **1-2 frases focadas em "o quê" + "por quê"** — nunca o "como". Detalhe de implementação (data model, classes, algoritmo) vai pra spec (`./_LLM/specs/SPEC-*.md`) e PR description, **não pro card**. Se o caller te passar uma description longa (parágrafo técnico inteiro), reescreva no shape enxuto antes de criar o card.
-
-### Azure DevOps create work item
-
-**Preferred (MCP):**
-```
-mcp__ado__wit_create_work_item({
-  project: "<project>",
-  type: "Task",
-  fields: {
-    "System.Title": "<task.title>",
-    "System.Description": "<task.description>",
-    "System.AreaPath": "<projectPath>",
-    "System.IterationPath": "<sprintPath>",
-    "Microsoft.VSTS.Scheduling.OriginalEstimate": <estimateHours>,
-    "Microsoft.VSTS.Common.Activity": "Development",
-    "Microsoft.VSTS.Common.AcceptanceCriteria": "<acceptance>",
-    "System.Tags": "bot:<agent>; demanda:<slug>; task:T0N"
-  }
-})
-# Para dependencies em lote, depois de criar todos os cards:
-mcp__ado__wit_work_items_link({
-  project: "<project>",
-  links: [{ source: <id>, target: <depId>, type: "System.LinkTypes.Dependency-Reverse" }]
-})
-# Para parent epic/feature:
-mcp__ado__wit_add_child_work_items({ project, parentId: <epicId>, children: [<ids>] })
-```
-
-**Fallback (CLI):**
-```bash
-az boards work-item create \
-  --type "Task" \
-  --title "<task.title>" \
-  --description "<task.description>" \
-  --area "<projectPath>" \
-  --iteration "<sprintPath>" \
-  --fields "Microsoft.VSTS.Scheduling.OriginalEstimate=<estimateHours>" \
-           "Microsoft.VSTS.Common.Activity=Development" \
-           "Microsoft.VSTS.Common.AcceptanceCriteria=<acceptance>" \
-           "System.Tags=bot:<agent>;demanda:<slug>;task:T0N" \
-  --output json
-```
-
-Capture returned `id` (será o `externalId`). If `dependencies` exist, create `Predecessor-Successor` link via `mcp__ado__wit_work_items_link` (preferred) ou `az boards work-item relation add` (fallback).
 
 ### Jira create issue
 
@@ -400,7 +340,10 @@ WBS completo.
 
 ### Incremental (called per task transition)
 
-Input recebido **no prompt**: `externalId`, newState, optional `actualHours`, `comment`/`handoffComment`. Você não lê arquivo.
+**Recebe**: `tool`, `externalId`, `newState`, `actualHours` (opcional), `handoffComment` (opcional), `instance` (deskpro), `env` (deskpro).
+
+Em `deskpro` o `externalId` composto `DP#<chamado>::T0N` identifica o chamado e a task, **não** a
+instância nem o ambiente — por isso os dois vêm à parte. Você não lê arquivo.
 
 Decision tree (Azure DevOps):
 
@@ -482,7 +425,12 @@ fechamento — nunca resolve sozinho.
 
 ## STATUS mode
 
-Query agregado para alimentar status reports. Input no prompt: `tool`, query/tag (ex. `demanda:<slug>`).
+Query agregado para alimentar status reports.
+
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro).
+
+Mais o filtro: `query` (tag, ex. `demanda:<slug>`) ou a lista de `externalIds`. Alternativos, pelo mesmo
+motivo do INSPECT.
 
 Retorne inline:
 
@@ -582,4 +530,4 @@ Data: <JSON inline conforme o mode>
 - [`@azure-devops/mcp`](https://github.com/microsoft/azure-devops-mcp) — MCP server oficial Microsoft (preview), declarado em `.mcp.json` do plugin
 
 
-> **Secoes omitidas neste bundle** para caber no limite de 30.000 chars do Copilot: Azure DevOps MCP — tools concretos, Azure DevOps, Jira. Sao receitas por ferramenta, cujo conteudo tambem vive nas skills incluidas aqui. Fonte completa: `agents/work-tracker-engineer.md` (harness Claude Code).
+> **Secoes omitidas neste bundle** para caber no limite de 30.000 chars do Copilot: Azure DevOps MCP — tools concretos, Azure DevOps, Jira, Microsoft Planner, GitHub Projects v2, Azure DevOps create work item. Sao receitas por ferramenta, cujo conteudo tambem vive nas skills incluidas aqui. Fonte completa: `agents/work-tracker-engineer.md` (harness Claude Code).

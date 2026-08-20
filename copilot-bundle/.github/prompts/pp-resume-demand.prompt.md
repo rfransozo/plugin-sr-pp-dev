@@ -51,7 +51,7 @@ Lê também:
 Invoke:
 
 ```
-Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=<filter-resolvido>. Retorne contagem por estado + lista de tasks com (externalId, title, state, lastModified, type, dependencies). Para ADO, dependencies = Predecessor links via System.LinkTypes.Dependency-Reverse; para Jira, issue links blocks/is-blocked-by; para GH Projects, sub-issue/linked refs.")
+Task(subagent="work-tracker-engineer", prompt="STATUS mode: tool=<tool>, query=<filter-resolvido>. Retorne contagem por estado + lista de tasks com (externalId, title, state, lastModified, type, dependencies). Para ADO, dependencies = Predecessor links via System.LinkTypes.Dependency-Reverse; para Jira, issue links blocks/is-blocked-by; para GH Projects, sub-issue/linked refs. Em deskpro, passe TAMBEM instance=<slug> e env=<env> (o trackerConfig mora no consultancy.md da consultoria).")
 ```
 
 Onde `<filter-resolvido>` é:

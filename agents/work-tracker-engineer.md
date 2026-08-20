@@ -133,6 +133,13 @@ Use `ToolSearch` com `select:mcp__ado__wit_query_by_wiql,mcp__ado__wit_create_wo
 
 ## INSPECT mode
 
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro).
+
+Mais **um** localizador, conforme a variante: `source` (URL/query/board), `externalId` (item único) ou
+`scope` (ONBOARD). São alternativos, então não entram na lista acima — que é o contrato mínimo. Em `deskpro`, sem `instance` e `env` não há como
+localizar o `trackerConfig` — um prompt genérico que sirva as cinco ferramentas precisa dizer o que
+passar no caso helpdesk.
+
 ### Azure DevOps
 
 **Preferred (MCP):**
@@ -288,6 +295,7 @@ Duas fases, e a separação é o que dá sentido ao GATE 2: não dá para sondar
 
 **Recebe**: `instance`, `env`, `appUrl`.
 
+
 1. Baixa a SPA, extrai `baseUrl` e chave pública dos bundles.
 2. **GATE 1 (G1)** — decodifica a chave. Elevada (`service_role` / `sb_secret_`) → pare, `branch: "c"`. **Nunca** devolva a chave elevada no retorno; só `keyKind: "elevated"`.
 3. Introspecção do OpenAPI → `schemaSource: "openapi"`. **A leitura não é binária** (tabela de decisão
@@ -328,7 +336,10 @@ Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo
    pública serve para dados; erro de tier aqui também ⇒ `branch: "b"`/`"d"`.
 6. Autentica com a credencial de `credentialRef`.
 7. Coleta os valores **distintos** da **coluna informada**, respeitando `limits.minIntervalMs`.
-8. **Resolve a identidade por teste**, nunca por palpite: filtre a tabela de chamados por
+8. **Descubra as colunas da tabela de comentários** → `commentFields` (`id`, `ticketFk`, `body`,
+   `createdAt`). São de **outra tabela**: `fields` descreve o chamado e não as deriva. Sem os quatro,
+   a escrita de comentário fica bloqueada (`comment_schema_unresolved`) — devolva o que achou e diga.
+9. **Resolve a identidade por teste**, nunca por palpite: filtre a tabela de chamados por
    `identityColumn` contra (a) o `sub` do JWT, (b) o e-mail, (c) o id vindo da tabela de perfis; devolva
    qual forma retorna linhas. Em `profiles-lookup` devolva **os quatro** campos (`profilesTable`,
    `profilesMatchColumn`, `profilesKeyColumn`, `profilesJoin`) — sem eles a query não é reconstruível
@@ -359,6 +370,12 @@ Retorna o inventário. **Não autentica e não sonda tabela nenhuma** — o alvo
 - **Nunca use a chave elevada**, mesmo tendo achado. Ela ir para o retorno é proibido: reporte só `keyKind: "elevated"`.
 
 ## PROVISION mode
+
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro), `ticketId` (deskpro).
+
+Mais a lista de tasks e, **no ramo de criação de card** (ADO / Jira / Planner / GitHub), `org`,
+`project` e `parent` (opcional). Esses três ficam fora da lista acima porque não se aplicam a
+`deskpro`, onde o plano é postado num chamado que **já existe** — daí o `ticketId`.
 
 Receba a lista de tasks **no prompt** (não leia arquivo). Para cada task, crie um card e retorne o mapa `T0N → externalId` inline ao caller.
 
@@ -467,7 +484,10 @@ WBS completo.
 
 ### Incremental (called per task transition)
 
-Input recebido **no prompt**: `externalId`, newState, optional `actualHours`, `comment`/`handoffComment`. Você não lê arquivo.
+**Recebe**: `tool`, `externalId`, `newState`, `actualHours` (opcional), `handoffComment` (opcional), `instance` (deskpro), `env` (deskpro).
+
+Em `deskpro` o `externalId` composto `DP#<chamado>::T0N` identifica o chamado e a task, **não** a
+instância nem o ambiente — por isso os dois vêm à parte. Você não lê arquivo.
 
 Decision tree (Azure DevOps):
 
@@ -549,7 +569,12 @@ fechamento — nunca resolve sozinho.
 
 ## STATUS mode
 
-Query agregado para alimentar status reports. Input no prompt: `tool`, query/tag (ex. `demanda:<slug>`).
+Query agregado para alimentar status reports.
+
+**Recebe**: `tool`, `instance` (deskpro), `env` (deskpro).
+
+Mais o filtro: `query` (tag, ex. `demanda:<slug>`) ou a lista de `externalIds`. Alternativos, pelo mesmo
+motivo do INSPECT.
 
 Retorne inline:
 

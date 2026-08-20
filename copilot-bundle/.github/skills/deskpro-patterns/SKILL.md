@@ -243,6 +243,11 @@ trackerConfig:
     driftSentinelKind: openapi     # openapi | vite-manifest-hash | none
     rlsProbe: pass                 # pass | fail — fail ⇒ nada roda
   tables: { tickets: <t>, comments: <t>, profiles: <t> }
+  commentFields:               # colunas da tabela de COMENTÁRIOS — `fields` acima descreve o chamado
+    id: <coluna>               # sem estes quatro, a escrita de comentário é recusada
+    ticketFk: <coluna>         # FK para o chamado
+    body: <coluna>
+    createdAt: <coluna>
   fields:                      # conceito → coluna real; null = não existe nesta instância
     id, number, title, description, state, priority, category,
     requester, assignee, createdAt, slaDueAt, timeSpent, tags, parent
@@ -263,6 +268,11 @@ trackerConfig:
   limits: { maxRowsPerRequest: 100, maxPagesPerQuery: 3, minIntervalMs: 1000 }
   urlTemplate: "{appUrl}/tickets/{id}"
 ```
+
+`commentFields` existe porque `fields` descreve o **chamado**, não o comentário: a FK, o corpo e o id do
+comentário são colunas de outra tabela e nunca foram deriváveis dali. Ausentes ⇒
+`comment_schema_unresolved`, e a escrita de comentário não roda — inclusive a busca de idempotência,
+que sem o nome certo volta vazia e faz o fluxo postar um **segundo** comentário.
 
 `identity` é o que torna o **G3 executável em vez de exortativo**: toda query de lista precisa dele para
 montar o filtro do operador. Ausente ⇒ o provider **recusa ler**, com a mesma dureza de `rlsProbe: fail` —
@@ -537,6 +547,13 @@ errada aparece no sistema de um terceiro.
 | `discovery.rlsProbe != pass` | `rls_probe_failed` |
 | `identity` ausente/incompleto | `identity_unresolved` |
 | `driftSentinel` divergente | `schema_drift` — escrever contra schema mudado é como se corrompe dado alheio (G12) |
+| `commentFields` incompleto | `comment_schema_unresolved` — só bloqueia comentário; transição de status segue |
+| `capabilities.comment != true` | `comment_not_permitted` |
+| `capabilities.updateStatus != true` | `status_update_not_permitted` |
+
+**A capability é por operação, não por instância.** `authorization.informed: true` libera o G11, mas o
+probe do passo 0.8 pode ter deixado `comment` ou `updateStatus` em `false` — nesse caso a config já
+declarou que aquela escrita não existe, e tentar assim mesmo é ignorar a própria descoberta.
 
 ### Allowlist — deny-by-default (G6/G7)
 
@@ -555,23 +572,40 @@ Escrever contra palpite é como `42703` chega em produção — e num `PATCH` o 
 ### Comentar (com idempotência)
 
 ```bash
+# percent-encode de valor para query string. Necessário porque PATCH/POST não podem usar `--get`
+# (ele forçaria GET e o corpo viraria query string), então a URL é montada à mão.
+enc() { jq -rn --arg v "$1" '$v|@uri'; }
+
+# 0) o chamado é do operador? Mesma checagem da leitura (§Operations) e pelo mesmo motivo: a tabela
+#    de comentários costuma ter policy mais frouxa, e um DP# de terceiro nao pode nem revelar o
+#    marcador, quanto mais receber POST.
+OWNED=$(curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+          --data-urlencode "${f_id}=eq.${ticketId}" --data-urlencode "$IDF" \
+          --data-urlencode "select=${f_id}" | jq -r 'length')
+[ "$OWNED" = "1" ] || { echo "not_owned"; exit 1; }
+
 # 1) já existe comentário meu para este marcador?
 MARK="pp:${slug}/${taskId}"
 EXISTING=$(curl -s --get "$base/rest/v1/${tables_comments}" "${AUTH[@]}" \
-             --data-urlencode "${fk_ticket}=eq.${ticketId}" \
-             --data-urlencode "select=${f_id},${f_body}" \
-           | jq -r --arg m "$MARK" '.[] | select(.body | contains($m)) | .id' | head -1)
+             --data-urlencode "${cf_ticketFk}=eq.${ticketId}" \
+             --data-urlencode "select=${cf_id},${cf_body}" \
+           | jq -r --arg m "$MARK" --arg b "$cf_body" --arg i "$cf_id" \
+                '.[] | select(.[$b] | contains($m)) | .[$i]' | head -1)
 
 # 2) PATCH quando existe, POST quando não — nunca dois comentários para o mesmo marcador
 if [ -n "$EXISTING" ]; then
-  jq -n --arg b "$BODY" "{${f_body}: \$b}" | curl -s -X PATCH "$base/rest/v1/${tables_comments}?${f_id}=eq.${EXISTING}" \
+  jq -n --arg k "$cf_body" --arg b "$BODY" '{($k): $b}' | \
+    curl -s -X PATCH "$base/rest/v1/${tables_comments}?${cf_id}=eq.$(enc "$EXISTING")" \
     "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Prefer: return=representation' --data @-
 else
-  jq -n --arg t "$ticketId" --arg b "$BODY" "{${fk_ticket}: \$t, ${f_body}: \$b}" | \
+  jq -n --arg fk "$cf_ticketFk" --arg t "$ticketId" --arg k "$cf_body" --arg b "$BODY" '{($fk): $t, ($k): $b}' | \
     curl -s -X POST "$base/rest/v1/${tables_comments}" \
     "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Prefer: return=representation' --data @-
 fi
 ```
+
+Chaves do JSON montadas por `--arg` + `{($k): …}`, nunca literais: `commentFields` é por instância, e
+`.body` fixo no `jq` é como a busca de idempotência volta vazia e nasce o comentário duplicado.
 
 `Prefer: return=representation` devolve a linha gravada — confirma sem um `GET` extra, e é o que permite
 detectar que a RLS aceitou o request e descartou o conteúdo.
@@ -583,8 +617,14 @@ superfície de escrita garantida:
 
 | Tipo | Marcador |
 |---|---|
-| Handoff / blocker / test report | `<!-- pp:<slug>/T0N kind=<tipo> -->` |
-| Plano de atendimento | `<!-- pp:plan demanda=<slug> v=<n> -->` |
+| Tipo | `commentBodyFormat: html` | `commentBodyFormat: text` |
+|---|---|---|
+| Handoff / blocker / test report | `<!-- pp:<slug>/T0N kind=<tipo> -->` | `— pp:<slug>/T0N` |
+| Plano de atendimento | `<!-- pp:plan demanda=<slug> v=<n> -->` | `— pp:plan <slug> v=<n>` |
+
+**A chave de busca do plano é `pp:plan <slug>`, sem o `v`.** O `v` incrementa a cada atualização, então
+procurar pelo marcador inteiro nunca acha a versão anterior — e o resultado é um segundo comentário de
+plano, exatamente o que a idempotência existe para impedir.
 
 **Incerteza que a Fase 0 não resolve**: se o campo renderiza texto puro, o comentário HTML fica
 **visível para a consultoria**. Não presuma. O primeiro comentário real é conferido na UI pelo operador,
@@ -599,10 +639,17 @@ HTML cru exposto no chamado de um cliente, não.
 ### Transicionar status
 
 ```bash
-jq -n --arg s "$novoLiteral" "{${f_state}: \$s}" | \
-  curl -s -X PATCH "$base/rest/v1/${t}?${f_id}=eq.${ticketId}&${IDF}" \
+# IDF vem como `coluna=eq.valor`; encode só o valor, preservando o operador
+IDF_ENC="${IDF%%=eq.*}=eq.$(enc "${IDF#*=eq.}")"
+
+jq -n --arg k "$f_state" --arg s "$novoLiteral" '{($k): $s}' | \
+  curl -s -X PATCH "$base/rest/v1/${t}?${f_id}=eq.$(enc "$ticketId")&${IDF_ENC}" \
     "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Prefer: return=representation' --data @-
 ```
+
+**Encoding aqui não é detalhe.** No ramo `identity.valueFrom: email`, um `+` sem encode vira espaço, o
+`PATCH` não acha a linha e devolve corpo vazio — que a tabela de erros manda ler como "RLS descartou".
+Diagnóstico errado garantido, e sobre um sintoma que eu mesmo criei.
 
 `${IDF}` **também aqui** — pelo mesmo motivo da leitura por id (§Operations): a policy do papel
 `authenticated` pode ser ampla, e um `PATCH` em chamado de terceiro é bem pior que um `SELECT`.
