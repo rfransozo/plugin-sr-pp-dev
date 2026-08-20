@@ -354,6 +354,36 @@ Um check que parece cobrir mais do que cobre é pior que um check ausente: desli
 
 Ou seja: cobre **uma forma** da classe. As outras continuam dependendo da review.
 
+### 17. Receita × schema: config referenciada e não declarada (HIGH)
+
+A receita e o bloco de configuração são **dois artefatos que precisam concordar**, e nada os amarrava. Quebrou duas vezes na classe `deskpro` — `identity` sem os campos de `profiles-lookup` (#47) e a tabela de comentários sem colunas mapeadas (#49) — e uma terceira instância ficou **viva no `main`** até este PR: a receita de leitura de comentários usava `${fk_ticket}`, variável que não existia em lugar nenhum.
+
+**Opt-in por convenção**, como o R3: skill sem a seção `## Variáveis das receitas` não é verificada. Declarar é como a skill compra a proteção, e as outras 76 não geram finding.
+
+A seção tem duas tabelas — **derivadas do config** (com o caminho exato no schema) e **runtime** (declaradas só para constar).
+
+| Regra | Padrão |
+|---|---|
+| R1 | Variável livre num bloco `bash`/`powershell` (usada e **nunca atribuída** nos blocos da skill) ausente das duas tabelas |
+| R2 | Linha da tabela de config cujo caminho **não existe** no bloco `yaml` da skill |
+
+**Redução de ruído** — cada regra saiu de um caso real:
+
+- Atribuições contam como declaração, incluindo `local x=`, `$x =` do PowerShell, variável de laço (`for lit in`) e parâmetro de função PS.
+- **Comentário não conta como uso**: `# NÃO use $UID` não torna `UID` uma variável de receita.
+- **Comentário dentro do YAML não conta como declaração**: `profilesJoin: null # aponta para profilesKeyColumn` fazia o token parecer declarado quando a chave não existia — falso negativo justamente no caso do #47.
+- Nome com menos de 3 caracteres sai (locais de PowerShell como `$p`, `$r`). Foi por isso que o alias `${t}` virou `${tickets}`: uma letra escapa de qualquer verificação e ainda é críptico.
+
+#### O que este check **não** pega
+
+| Caso | Pego? | Por quê |
+|---|---|---|
+| Receita usa chave que o schema não declara | ✅ R1/R2 | É a classe das três instâncias |
+| Chave declarada e nunca usada (config morta) | ❌ | Omissão deliberada: ruído alto, dano baixo |
+| Nome bate e o **significado** não | ❌ | Correspondência de nome não é semântica |
+| Skill sem as tabelas | ❌ | Opt-in por construção |
+| Config citada em prosa de agent/command | ❌ | O check lê receita, não prosa |
+
 ## Quando rodar
 
 - **Antes de cada `/pp-review-pr` ou `gh pr create`** — pega 80%+ do que o Copilot reviewer flagga
