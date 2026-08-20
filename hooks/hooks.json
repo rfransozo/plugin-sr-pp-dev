@@ -173,6 +173,24 @@
             "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match '(gh\\s+pr\\s+create|az\\s+repos\\s+pr\\s+create)') { Write-Host '[pp-review] LEMBRETE: após criar a PR, considere rodar /pp-review-pr <pr-url> para review automático (engineers especialistas + pp-security-reviewer + post de volta no PR).' }\""
           }
         ]
+      },
+      {
+        "matcher": "mcp__github__create_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"if ($env:PP_PREFLIGHT_OK -ne '1') { Write-Warning '[preflight] PR sendo aberto sem /pp-pr-preflight. O gate (17 checks) cobre o que e mecanico; contradicao semantica em prosa NAO tem check e so a review pega. Rode /pp-pr-preflight, ou $env:PP_PREFLIGHT_OK = 1 para suprimir nesta sessao.' }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match '(gh\\s+pr\\s+create|az\\s+repos\\s+pr\\s+create)' -and $env:PP_PREFLIGHT_OK -ne '1') { Write-Warning '[preflight] PR sendo aberto sem /pp-pr-preflight. Contradicao semantica em prosa nao tem check no gate — so a review pega. Rode /pp-pr-preflight, ou $env:PP_PREFLIGHT_OK = 1 para suprimir.' }\""
+          }
+        ]
       }
     ],
     "SessionStart": [

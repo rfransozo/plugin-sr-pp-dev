@@ -46,23 +46,12 @@ Use **antes** de:
 
 Idealmente integrado em **PreToolUse hook** (em `.claude/settings.json` do usuário, opcional):
 
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'gh\\s+pr\\s+create' -and $env:PP_PREFLIGHT_OK -ne '1') { Write-Warning '[preflight] Sugestão: rode /pp-pr-preflight antes para evitar fix-PR de Copilot. Set \\$env:PP_PREFLIGHT_OK = 1 para suprimir.' }\""
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+> **O lembrete já está ativo**: `hooks/hooks.json` tem um `PreToolUse` em
+> `mcp__github__create_pull_request` **e** em `Bash` (para `gh pr create` / `az repos pr create`) que
+> avisa quando um PR é aberto sem preflight. Suprima com `$env:PP_PREFLIGHT_OK = 1`.
+>
+> Ele cobre os dois caminhos de propósito: por muito tempo o aviso existia só como sugestão neste
+> arquivo, casando `gh pr create` — e sessões que abrem PR por MCP nunca o viam.
 
 (Não bundlamos esse hook por padrão para não bloquear users que não querem o gate; é opt-in.)
 

@@ -50,6 +50,42 @@ Para cada `.md` modificado:
 - **Tabela vs prose**: lista em tabela e descrição em prose batem? (Caso típico: distribution model "3 opus + 13 sonnet" mas tabela mostra 4 opus.)
 - **Counts**: "N skills" / "M agentes" / "K commands" no markdown batem com filesystem?
 
+#### 3a-bis. Contradição interna — o catálogo, não "procure incoerências"
+
+**É a única classe de defeito do repo sem check mecânico**, e a razão está medida: uma heurística de
+polaridade ancorada em token (proibição + obrigação sobre o mesmo identificador) produziu **14 falso
+positivos e zero verdadeiros** contra o histórico do repo. "X nunca é hardcoded" + "X é obrigatório"
+não é contradição, e a contradição real costuma estar entre uma **proibição** e uma **especificação
+nominal sem verbo** — que nenhum marcador lexical pega.
+
+Então não procure "incoerência" em abstrato. Procure **estas sete formas**, todas tiradas de PRs reais
+desta base:
+
+| # | Forma | Caso real |
+|---|---|---|
+| 1 | **Regra dura vs. procedimento que a viola** | `G11` exigia read-only sem autorização, e o passo 0.8 mandava postar um comentário de teste |
+| 2 | **Proibição absoluta vs. exigência no mesmo path** | "nenhum artefato persistente em `./_LLM/`" no mesmo bullet-set que "grave o audit log em `./_LLM/tracker-logs/`" |
+| 3 | **Ordem de passos vs. dependência de dados** | o wizard sondava "a tabela de chamados" num passo **anterior** ao que escolhe qual é a tabela |
+| 4 | **Prosa vs. exemplo ao lado** | o texto dizia que o config é dono do reporter; o comando do exemplo passava `--reporter` na CLI, que sobrescreve |
+| 5 | **Contagem na prosa vs. contagem no código** | "auth dual-domain, dois storage states" com um único state no `auth.setup.ts` |
+| 6 | **Célula de tabela que reabre um caminho terminal** | branch (d) aceitava (c) como entrada, sendo que (c) é "pare, terminal" |
+| 7 | **Estado declarado vs. estado real** | seção `## Operations — pendente` enquanto o INSPECT já tinha receita; command dizendo "não lista chamados" depois de existir |
+
+Para cada `.md` do diff, faça a passada nas sete e reporte o par de trechos, com os dois números de
+linha. Um par por finding — o revisor humano decide qual lado está certo.
+
+#### 3a-ter. Afirmação do PR × diff
+
+O corpo do PR é parte do artefato e mente com frequência. Para **cada afirmação factual** dele
+("corrigi o dispatch", "o check achou 6 refs quebradas", "o replay acusa `cf_id`"), localize o hunk que
+a sustenta. Sem hunk correspondente → finding **HIGH**.
+
+Três dos piores erros desta base foram exatamente isso: um fix parcial descrito como completo, uma
+contagem de findings citada sem conferir **quais**, e uma cobertura de check afirmada sem rodar o caso
+histórico. Nenhum deles é pego por gate; todos seriam pegos lendo a afirmação contra o diff.
+
+**Contar não é verificar.** Se a afirmação cita um número, confira os itens, não o total.
+
 #### 3b. Bash/PowerShell semantic check
 
 Além do shellcheck, procure padrões que o linter não pega:
