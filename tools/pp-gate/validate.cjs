@@ -453,6 +453,94 @@ for (const f of sourceMd) {
   }
 }
 
+// ---------- 17. receita x schema: config referenciada e nao declarada (HIGH) ----------
+// A receita e o bloco de config sao DOIS artefatos que precisam concordar, e nada os amarrava.
+// Quebrou duas vezes na classe deskpro (#47 identity sem os campos de profiles-lookup, #49 tabela
+// de comentarios sem colunas) e uma terceira ficou viva no main ate este PR.
+// OPT-IN, como o R3: skill sem a secao `## Variaveis das receitas` nao e verificada — declarar e
+// como a skill compra a protecao, e as outras nao geram falso positivo nenhum.
+const RECIPE_FENCE = /```(?:bash|powershell)\n([\s\S]*?)```/g;
+const SHELL_BUILTINS = new Set(['PSItem', 'true', 'false', 'null']);
+
+for (const f of sourceMd) {
+  const content = read(f);
+  const varsSec = content.match(/\n## Vari[aá]veis das receitas\n([\s\S]*?)(?=\n## |$)/);
+  if (!varsSec) continue;                       // sem convencao, sem check
+
+  // 1. o que a skill DECLARA
+  const declared = new Map();                   // `${x}` -> caminho (ou null quando runtime)
+  let inRuntime = false;
+  for (const line of varsSec[1].split('\n')) {
+    if (/^###\s/.test(line)) inRuntime = /runtime/i.test(line);
+    const row = line.match(/^\|\s*`\$\{(\w+)\}`[^|]*\|\s*([^|]*?)\s*\|/);
+    // Alias repetido na tabela de runtime NAO apaga a declaracao de config: `${base}` aparece nas
+    // duas (a Fase 0 o produz antes de existir trackerConfig) e sobrescrever com null desligava o R2
+    // justamente para `environments[].baseUrl`.
+    if (row && !(inRuntime && declared.has(row[1]))) declared.set(row[1], inRuntime ? null : row[2]);
+    if (inRuntime) for (const m of line.matchAll(/`\$\{(\w+)\}`/g)) if (!declared.has(m[1])) declared.set(m[1], null);
+  }
+
+  // 2. o que as receitas USAM sem atribuir
+  const assigned = new Set(), used = new Set();
+  for (const b of content.matchAll(RECIPE_FENCE)) {
+    const code = b[1].split('\n').map((l) => l.replace(/(^|\s)#.*$/, '$1')).join('\n');  // comentario nao conta
+    for (const m of code.matchAll(/^\s*(?:local\s+)?([A-Za-z_]\w*)=/gm)) assigned.add(m[1]);
+    for (const m of code.matchAll(/\$([A-Za-z_]\w*)\s*=/g)) assigned.add(m[1]);           // PowerShell
+    for (const m of code.matchAll(/\bfor\s+([A-Za-z_]\w*)\s+in\b/g)) assigned.add(m[1]);
+    for (const m of code.matchAll(/function\s+[\w-]+\(\[[^\]]*\]\$([A-Za-z_]\w*)/g)) assigned.add(m[1]);
+    for (const m of code.matchAll(/\$\{?([A-Za-z_]\w*)/g)) used.add(m[1]);
+  }
+
+  // 3. R1 — usada e nao declarada
+  for (const v of used) {
+    if (assigned.has(v) || declared.has(v) || v.length < 3 || SHELL_BUILTINS.has(v)) continue;
+    add('HIGH', 'recipe-config', rel(f),
+      `receita usa \`\${${v}}\` sem declaracao em "Variaveis das receitas" — nao da para saber se sai do config (e de qual chave) ou do runtime`);
+  }
+
+  // 4. R2 — declarada apontando para caminho que o schema nao tem
+  // Indexa os CAMINHOS COMPLETOS do schema. Procurar so a folha aprovava `commentFields.id`
+  // enquanto `id` existisse sob `fields` — deixando passar parte do caso historico #49.
+  // Comentario dentro do YAML nao declara nada.
+  const paths = new Set();
+  for (const blk of content.matchAll(/```yaml\n([\s\S]*?)```/g)) {
+    const stack = [];   // [indent, nome]
+    let carry = null;   // secao cujo valor e uma lista em prosa (`fields:` + linhas de nomes)
+    for (const raw of blk[1].split('\n')) {
+      const line = raw.replace(/\s#.*$/, '').replace(/\s+$/, '');
+      if (!line.trim()) continue;
+      const indent = line.match(/^ */)[0].length;
+      const kv = line.match(/^ *([\w-]+):\s*(.*)$/);
+      if (kv) {
+        while (stack.length && stack[stack.length - 1][0] >= indent) stack.pop();
+        stack.push([indent, kv[1]]);
+        const base = stack.map((x) => x[1]).join('.');
+        paths.add(base);
+        carry = kv[2].trim() ? null : base;                       // sem valor: pode vir lista em prosa
+        for (const im of kv[2].matchAll(/([\w-]+)\s*:/g)) paths.add(`${base}.${im[1]}`);  // inline {a: x}
+      } else if (carry && /^[\w, -]+$/.test(line.trim())) {
+        for (const n of line.split(',')) if (n.trim()) paths.add(`${carry}.${n.trim()}`);  // lista em prosa
+      }
+    }
+  }
+  for (const [v, path] of declared) {
+    if (!path) continue;
+    const clean = path.replace(/`/g, '').split(/\s+—|\s+-\s/)[0].trim();
+    if (!/^[\w.[\]<>-]+$/.test(clean)) continue;
+    // `environments[<env>].baseUrl` — o `[...]` significa exatamente UM segmento coringa
+    // A tabela declara o caminho SEM a raiz (`commentFields.body`, nao `trackerConfig.commentFields.body`),
+    // entao casa por sufixo em fronteira de segmento — o que ainda distingue `commentFields.id` de
+    // `fields.id`, porque a sequencia inteira precisa bater no fim do caminho indexado.
+    const rx = new RegExp('^(?:.*\\.)?' + clean.split('.').map((seg) =>
+      seg.replace(/\[[^\]]*\]/, '\u0000').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+         .replace('\u0000', '\\.[^.]+')).join('\\.') + '$');
+    if (![...paths].some((pp) => rx.test(pp))) {
+      add('HIGH', 'recipe-config', rel(f),
+        `\`\${${v}}\` aponta para \`${clean}\`, que o bloco de schema desta skill nao declara`);
+    }
+  }
+}
+
 findings.sort((a, b) => SEV_RANK[b.severity] - SEV_RANK[a.severity]);
 const summary = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
 for (const f of findings) summary[f.severity]++;

@@ -364,7 +364,9 @@ Todas as receitas usam `curl` + `jq`, com `Authorization: Bearer <token>` **e** 
 `limits.minIntervalMs` entre chamadas. **Nenhum nome literal aparece aqui**: tudo sai do `trackerConfig`
 resolvido em runtime, que é o que faz a segunda instância ser config nova e não código novo.
 
-Notação: `${base}` = `environments[env].baseUrl`, `${t}` = `tables.tickets`, `${f.x}` = `fields.x`.
+Toda variável das receitas está declarada em `## Variáveis das receitas`, no fim desta skill: as que saem
+do `trackerConfig` (com o caminho exato) e as que vêm do runtime. É o que impede uma receita de
+referenciar chave que o schema não declara — já aconteceu duas vezes nesta classe.
 
 ### Pré-condições — recusadas antes de enviar
 
@@ -424,7 +426,7 @@ Q=(--data-urlencode "select=${cols}" --data-urlencode "$IDF"
    --data-urlencode "${f_state}=not.in.(${done_literals})")
 [ -n "$ORDER" ] && Q+=(--data-urlencode "order=${ORDER}")
 
-curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" "${Q[@]}" \
+curl -s --get "$base/rest/v1/${tickets}" "${AUTH[@]}" "${Q[@]}" \
   -H "Range: 0-$((max_rows-1))" -H "Prefer: count=exact"
 ```
 
@@ -440,7 +442,7 @@ sai dos literais do `stateMap` que mapeiam para `done`, entre aspas duplas quand
 ### Um chamado específico
 
 ```bash
-curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+curl -s --get "$base/rest/v1/${tickets}" "${AUTH[@]}" \
   --data-urlencode "${f_id}=eq.<id>" \
   --data-urlencode "$IDF" \
   --data-urlencode "select=${cols}"
@@ -466,22 +468,26 @@ um pouco" por conta própria, e **nunca** gravar o resultado bruto em arquivo.
 
 ```bash
 # 1) o chamado é do operador? (mesma query da seção acima, com IDF)
-OWNED=$(curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+OWNED=$(curl -s --get "$base/rest/v1/${tickets}" "${AUTH[@]}" \
           --data-urlencode "${f_id}=eq.<id>" --data-urlencode "$IDF" \
           --data-urlencode "select=${f_id}" | jq -r 'length')
 [ "$OWNED" = "1" ] || { echo "not_owned"; exit 1; }
 
 # 2) só então os comentários
 curl -s --get "$base/rest/v1/${tables_comments}" "${AUTH[@]}" \
-  --data-urlencode "${fk_ticket}=eq.<id>" \
+  --data-urlencode "${cf_ticketFk}=eq.<id>" \
   --data-urlencode "select=${comment_cols}" \
-  --data-urlencode "order=${f_createdAt}.asc"
+  --data-urlencode "order=${cf_createdAt}.asc"
 ```
+
+A ordenação usa `${cf_createdAt}`, **não** `${f_createdAt}`: são tabelas diferentes e as colunas podem
+ter nomes diferentes — ordenar comentários por uma coluna do chamado dá `42703`. É o tipo de troca que
+o check 17 **não** pega, porque o nome resolve e só o significado está errado.
 
 **A validação do passo 1 não é cerimônia.** A tabela de comentários costuma ter policy mais frouxa que a
 de chamados, e autorizar só pelo id do chamado significa que conhecer um id de terceiro expõe o
 histórico inteiro — inclusive dados de cliente que nada têm a ver com o operador. Se houver filtro
-relacional disponível (`${tables_comments}?${t}.${id_column}=eq....`), ele substitui os dois passos.
+relacional disponível (`${tables_comments}?${tickets}.${id_column}=eq....`), ele substitui os dois passos.
 
 Leitura só. Alimenta o handoff e, quando a escrita existir, a busca do marcador de idempotência.
 
@@ -492,7 +498,7 @@ A forma correta é um `HEAD` por literal do `stateMap`:
 
 ```bash
 for lit in "${state_literals[@]}"; do
-  curl -sI --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+  curl -sI --get "$base/rest/v1/${tickets}" "${AUTH[@]}" \
     --data-urlencode "select=*" \
     --data-urlencode "${f_state}=eq.${lit}" \
     --data-urlencode "$IDF" \
@@ -579,7 +585,7 @@ enc() { jq -rn --arg v "$1" '$v|@uri'; }
 # 0) o chamado é do operador? Mesma checagem da leitura (§Operations) e pelo mesmo motivo: a tabela
 #    de comentários costuma ter policy mais frouxa, e um DP# de terceiro nao pode nem revelar o
 #    marcador, quanto mais receber POST.
-OWNED=$(curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+OWNED=$(curl -s --get "$base/rest/v1/${tickets}" "${AUTH[@]}" \
           --data-urlencode "${f_id}=eq.${ticketId}" --data-urlencode "$IDF" \
           --data-urlencode "select=${f_id}" | jq -r 'length')
 [ "$OWNED" = "1" ] || { echo "not_owned"; exit 1; }
@@ -643,7 +649,7 @@ HTML cru exposto no chamado de um cliente, não.
 IDF_ENC="${IDF%%=eq.*}=eq.$(enc "${IDF#*=eq.}")"
 
 jq -n --arg k "$f_state" --arg s "$novoLiteral" '{($k): $s}' | \
-  curl -s -X PATCH "$base/rest/v1/${t}?${f_id}=eq.$(enc "$ticketId")&${IDF_ENC}" \
+  curl -s -X PATCH "$base/rest/v1/${tickets}?${f_id}=eq.$(enc "$ticketId")&${IDF_ENC}" \
     "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Prefer: return=representation' --data @-
 ```
 
@@ -711,6 +717,58 @@ a pergunta sobe pelo protocolo `needs_clarification` que já existe.
 - **Tratar `200` com corpo vazio como sucesso** quando se pediu `return=representation` — foi a RLS descartando
 - **`PATCH` por `id` sem o filtro de identidade** — pior que o `SELECT` equivalente, e pela mesma razão
 - **Forçar escrita depois de `42501`** ajustando `capabilities` na mão: a config estava otimista, o banco não
+
+## Variáveis das receitas
+
+Duas tabelas, e a razão de existirem: as receitas e o bloco de `trackerConfig` são **dois artefatos que
+precisam concordar**, e nada os amarrava. Nesta classe isso quebrou duas vezes — `identity` sem os
+campos de `profiles-lookup` e a tabela de comentários sem colunas mapeadas. O check 17 do `pp-gate`
+confere as duas direções a partir daqui.
+
+### Derivadas do `trackerConfig`
+
+| Variável | Caminho no schema |
+|---|---|
+| `${base}` | `environments[<env>].baseUrl` |
+| `${KEY}` | `environments[<env>].publishableKey` |
+| `${tickets}` | `tables.tickets` |
+| `${tables_comments}` | `tables.comments` |
+| `${f_id}` | `fields.id` |
+| `${f_state}` | `fields.state` |
+| `${f_priority}` | `fields.priority` |
+| `${f_slaDueAt}` | `fields.slaDueAt` |
+| `${f_createdAt}` | `fields.createdAt` |
+| `${cf_id}` | `commentFields.id` |
+| `${cf_ticketFk}` | `commentFields.ticketFk` |
+| `${cf_body}` | `commentFields.body` |
+| `${cf_createdAt}` | `commentFields.createdAt` |
+| `${id_column}` | `identity.column` |
+| `${id_valueFrom}` | `identity.valueFrom` |
+| `${id_profilesTable}` | `identity.profilesTable` |
+| `${id_profilesMatchColumn}` | `identity.profilesMatchColumn` |
+| `${id_profilesKeyColumn}` | `identity.profilesKeyColumn` |
+| `${id_profilesJoin}` | `identity.profilesJoin` |
+| `${min_interval}` | `limits.minIntervalMs` |
+| `${max_rows}` | `limits.maxRowsPerRequest` |
+| `${cols}` | `fields` — lista montada só com os conceitos que existem na instância |
+| `${comment_cols}` | `commentFields` — idem |
+| `${state_literals}` | `stateMap` — as chaves |
+| `${done_literals}` | `stateMap` — as chaves que mapeiam para `done` |
+
+### Runtime
+
+Não saem do `trackerConfig` e por isso não são conferidas contra ele; estão aqui para constar.
+
+| Variável | De onde vem |
+|---|---|
+| `${ACCESS_TOKEN}` | token da sessão, só em memória (G9) |
+| `${OPERATOR_EMAIL}` | e-mail do operador, do credential store |
+| `${BODY}` | corpo do comentário montado pelo caller |
+| `${ticketId}` | id do chamado, do `externalId` |
+| `${taskId}` | `T0N`, do plano |
+| `${slug}` | slug da demanda |
+| `${novoLiteral}` | literal de status alvo, resolvido pelo `stateMap` |
+| `${base}`, `${key}` na Fase 0 | extraídos do bundle **antes** de existir `trackerConfig` — é a descoberta que os produz |
 
 ## Referência
 
