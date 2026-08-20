@@ -351,6 +351,74 @@ if (fs.existsSync(bundleAgentsDir)) {
   }
 }
 
+// ---------- 16. contrato de delegacao: prompt x agent (HIGH) ----------
+// Modo de falha dominante do repo: um arquivo EXIGE o que o outro NAO PRODUZ. Cinco PRs seguidos
+// (#42, #43, #46, #47 e a review do #47) tiveram uma instancia, sempre pega pela review humana e
+// nunca pelo gate. Duas regras, ambas ancoradas em convencao que o repo ja usa:
+//   R1) campo pedido no retorno ("Retorne JSON inline: a, b" / "retornar (a, b, c)") existe no agent
+//   R2) parametro passado no prompt ("instance=<slug>") e conhecido pelo agent
+// NAO pega: parametro que o agent exige e o prompt esquece de passar (a ausencia e invisivel), nem
+// completude semantica de schema. E UMA FORMA da classe, nao a classe — ver spec do /pp-validate.
+const DELEG_STOP = new Set([
+  'tool', 'mode', 'phase', 'prompt', 'subagent', 'max', 'top', 'etc', 'ex', 'com', 'sem', 'por',
+  'nao', 'que', 'dos', 'das', 'ver', 'usa', 'ate', 'sim', 'ids', 'url', 'org', 'via',
+]);
+const IDENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
+/** Expande "a, b{c,d}, e[]" numa lista de identificadores. */
+function fieldTokens(list) {
+  return list
+    .replace(/[[\]]/g, '')
+    .replace(/[{}]/g, ',')
+    .split(',')
+    .map((t) => t.trim().replace(/^[<`'"]+|[>`'".:;]+$/g, ''))
+    .filter((t) => IDENT_RE.test(t) && t.length >= 3 && !DELEG_STOP.has(t.toLowerCase()));
+}
+
+for (const f of sourceMd) {
+  const content = read(f);
+  // So prompts de UMA linha: o bloco multi-linha e uma especificacao inteira, nao uma lista de
+  // parametros, e varre-lo produziria ruido (conteudo de exemplo lido como parametro).
+  for (const m of content.matchAll(/Task\(subagent="([a-z0-9-]+)",\s*prompt="([^"\n]*)"/g)) {
+    const [, agent, prompt] = m;
+    if (!validAgents.has(agent)) continue;   // check 3 ja cobre agent inexistente
+    const agentSrc = read(path.join(ROOT, 'agents', `${agent}.md`));
+    const missing = new Map();
+
+    // R1 — listas de campos pedidas no retorno
+    // Payload entre aspas simples (`handoffComment='... (tests_run, passed)'`) e conteudo do card,
+    // nao contrato de retorno: sai antes de procurar listas.
+    const noPayload = prompt.replace(/'[^']*'/g, "''");
+    const lists = [];
+    // Cobre as tres grafias que o repo ja usa: "Retorne JSON inline: a, b", "Retorne JSON com a, b"
+    // e "Retorne JSON inline com: a, b". Sem lista ("Retorne JSON inline.") nao captura nada.
+    for (const r of noPayload.matchAll(/Retorne\s+JSON(?:\s+inline)?(?:\s+com)?\s*:?\s*([^".]+(?:\.[a-z]|[^".])*)/gi)) lists.push(r[1]);
+    // `retorne|retornar` imperativo/infinitivo — NAO `retornado`, que e prosa descritiva.
+    for (const r of noPayload.matchAll(/\bretorn(?:e|ar)\b[^(.]{0,40}\(([^)]+)\)/gi)) lists.push(r[1]);
+    for (const list of lists) {
+      const toks = fieldTokens(list);
+      // grupo so conta como lista de campos se a maioria for identificador (evita "(max <top> items)")
+      if (toks.length < 2) continue;
+      for (const t of toks) if (!agentSrc.includes(t)) missing.set(t, 'campo pedido no retorno');
+    }
+
+    // R2 — parametros passados no prompt. Regiao: so o preambulo — ate o primeiro ponto final ou
+    // a primeira aspa simples. Depois disso vem prosa e PAYLOAD (`title='...', severity=High`), que
+    // sao campos do card sendo criado, nao parametros da delegacao.
+    const preamble = prompt.split(/\.\s|'/)[0];
+    for (const r of preamble.matchAll(/\b([a-zA-Z][a-zA-Z0-9_]*)=/g)) {
+      const t = r[1];
+      if (!IDENT_RE.test(t) || t.length < 3 || DELEG_STOP.has(t.toLowerCase())) continue;
+      if (!agentSrc.includes(t)) missing.set(t, 'parametro passado no prompt');
+    }
+
+    for (const [t, why] of missing) {
+      add('HIGH', 'delegation-contract', rel(f),
+        `delega a '${agent}' citando \`${t}\` (${why}), mas agents/${agent}.md nao menciona esse nome — prompt e contrato divergem`);
+    }
+  }
+}
+
 findings.sort((a, b) => SEV_RANK[b.severity] - SEV_RANK[a.severity]);
 const summary = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
 for (const f of findings) summary[f.severity]++;
