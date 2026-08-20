@@ -246,9 +246,13 @@ trackerConfig:
     id, number, title, description, state, priority, category,
     requester, assignee, createdAt, slaDueAt, timeSpent, tags, parent
   identity:                    # como ESTA instância identifica o operador — sem isto, G3 não é executável
-    column: <coluna de assignee ou requester>
+    column: <coluna de assignee ou requester na tabela de chamados>
     valueFrom: jwt-sub         # jwt-sub | email | profiles-lookup
-    profilesJoin: null         # só em profiles-lookup: a coluna de FK
+    # os 4 abaixo só em profiles-lookup, e TODOS obrigatórios nesse caso:
+    profilesTable: null        # tabela de perfis
+    profilesMatchColumn: null  # coluna do perfil que casa com o sub/e-mail
+    profilesKeyColumn: null    # coluna do perfil devolvida pela busca
+    profilesJoin: null         # coluna da tabela de CHAMADOS que aponta para profilesKeyColumn
   stateMap: { "<literal do negócio>": pending|in_progress|blocked|done }
   typeMap:  { "<categoria>": Task|Bug|User Story, _default: Task }
   capabilities: { read, comment, updateStatus, create: false, delete: false }
@@ -361,42 +365,79 @@ Três checagens, todas terminais e todas antes do primeiro request:
 ### Filtro de identidade — construído, nunca improvisado
 
 ```bash
-# valueFrom: jwt-sub  → o sub do próprio access token
-UID=$(printf '%s' "$ACCESS_TOKEN" | cut -d. -f2 | base64 -d 2>/dev/null | jq -r .sub)
-IDF="${f_identity}=eq.${UID}"
+# JWT é base64URL, não base64: troque o alfabeto e reponha o padding antes de decodificar.
+b64url() { local s=${1//-/+}; s=${s//_//}
+           case $(( ${#s} % 4 )) in 2) s+='==' ;; 3) s+='=' ;; esac
+           printf '%s' "$s" | base64 -d; }
 
-# valueFrom: email    → o e-mail do operador, da mesma origem
-IDF="${f_identity}=eq.${OPERATOR_EMAIL}"
+AUTH=(-H "apikey: $KEY" -H "Authorization: Bearer $ACCESS_TOKEN")
 
-# valueFrom: profiles-lookup → resolve o id do perfil primeiro, depois filtra
-PID=$(curl -s "$base/rest/v1/${tables_profiles}?select=id&<coluna>=eq.${UID}" \
-        -H "apikey: $KEY" -H "Authorization: Bearer $ACCESS_TOKEN" | jq -r '.[0].id')
-IDF="${profilesJoin}=eq.${PID}"
+case "$id_valueFrom" in
+  jwt-sub)
+    # NÃO use $UID: é readonly no Bash e a atribuição falha em silêncio,
+    # deixando o uid numérico do usuário do sistema no lugar do sub do token.
+    OP_SUB=$(b64url "$(printf '%s' "$ACCESS_TOKEN" | cut -d. -f2)" | jq -r .sub)
+    IDF="${id_column}=eq.${OP_SUB}" ;;
+  email)
+    IDF="${id_column}=eq.${OPERATOR_EMAIL}" ;;
+  profiles-lookup)
+    PID=$(curl -s --get "$base/rest/v1/${id_profilesTable}" "${AUTH[@]}" \
+            --data-urlencode "select=${id_profilesKeyColumn}" \
+            --data-urlencode "${id_profilesMatchColumn}=eq.${OP_SUB}" \
+          | jq -r ".[0].${id_profilesKeyColumn} // empty")
+    IDF="${id_profilesJoin}=eq.${PID}" ;;
+esac
+[ -z "${IDF##*=eq.}" ] && { echo "identity_unresolved"; exit 1; }
 ```
 
-`IDF` vazio em qualquer um dos ramos **aborta**. Não existe caminho em que a lista sai sem ele.
+`IDF` vazio em qualquer ramo **aborta**. Não existe caminho em que a lista sai sem ele.
+
+Os quatro campos de `profiles-lookup` são persistidos justamente para que **outra sessão reconstrua a
+query verificada** sem adivinhar schema. Faltando um, o ramo não roda — é `identity_unresolved`, não
+tentativa e erro.
 
 ### Minha fila
 
 ```bash
-curl -s "$base/rest/v1/${t}?select=${cols}&${IDF}&${f_state}=not.in.(${done_literals})&order=${f_slaDueAt}.asc" \
-  -H "apikey: $KEY" -H "Authorization: Bearer $ACCESS_TOKEN" \
+# order só com campo DESCOBERTO — fields.* é null quando o conceito não existe nesta instância,
+# e "order=.asc" derruba a leitura inteira. Cadeia de fallback, primeira que existir:
+ORDER=""
+for c in "$f_slaDueAt" "$f_priority" "$f_createdAt"; do
+  [ -n "$c" ] && [ "$c" != "null" ] && { ORDER="${c}.asc"; break; }
+done
+
+Q=(--data-urlencode "select=${cols}" --data-urlencode "$IDF"
+   --data-urlencode "${f_state}=not.in.(${done_literals})")
+[ -n "$ORDER" ] && Q+=(--data-urlencode "order=${ORDER}")
+
+curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" "${Q[@]}" \
   -H "Range: 0-$((max_rows-1))" -H "Prefer: count=exact"
 ```
 
-`${cols}` é montado a partir de `fields` — só os conceitos que existem nesta instância, `null` fora.
-`${done_literals}` sai dos literais do `stateMap` que mapeiam para `done`; **nunca** de um palpite tipo
-`("Fechado","Resolvido")`.
+**Percent-encoding não é opcional.** Os literais de status são de negócio e vêm em português — `Em
+andamento` tem espaço, e e-mail de operador pode ter `+`. Concatenar na URL faz o PostgREST recusar a
+chamada ou, pior, entender outro filtro. `--get --data-urlencode` codifica o **valor** de cada
+parâmetro; é o que mantém verdadeira a promessa de preservar o literal verbatim.
+
+`${cols}` é montado a partir de `fields` — só os conceitos que existem nesta instância. `${done_literals}`
+sai dos literais do `stateMap` que mapeiam para `done`, entre aspas duplas quando têm espaço ou vírgula
+(`"Em andamento","Resolvido"`); **nunca** de um palpite.
 
 ### Um chamado específico
 
 ```bash
-curl -s "$base/rest/v1/${t}?${f_id}=eq.<id>&select=${cols}" \
-  -H "apikey: $KEY" -H "Authorization: Bearer $ACCESS_TOKEN"
+curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+  --data-urlencode "${f_id}=eq.<id>" \
+  --data-urlencode "$IDF" \
+  --data-urlencode "select=${cols}"
 ```
 
-Único caso legítimo **sem** filtro de identidade (G3): é por `id` de um chamado do próprio operador. A RLS
-é quem garante — se devolver um chamado de terceiro, isso é achado de segurança, não conveniência.
+**O filtro de identidade vai junto, mesmo tendo o `id`.** A tentação é dizer "a RLS garante" — mas o
+GATE 2 só provou que uma sessão **anônima** não vê linhas; ele não diz nada sobre a policy do papel
+`authenticated`. Se ela for ampla, um `DP#` de terceiro — adivinhado ou vindo de um link — devolve o
+chamado. Somar `${IDF}` custa zero e troca torcida por autorização por objeto.
+
+Zero resultado é **resposta legítima** ("não é seu, ou não existe"), não erro: reporte vazio.
 
 ### Paginação
 
@@ -410,9 +451,23 @@ um pouco" por conta própria, e **nunca** gravar o resultado bruto em arquivo.
 ### Comentários de um chamado
 
 ```bash
-curl -s "$base/rest/v1/${tables_comments}?${fk_ticket}=eq.<id>&select=${comment_cols}&order=${f_createdAt}.asc" \
-  -H "apikey: $KEY" -H "Authorization: Bearer $ACCESS_TOKEN"
+# 1) o chamado é do operador? (mesma query da seção acima, com IDF)
+OWNED=$(curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+          --data-urlencode "${f_id}=eq.<id>" --data-urlencode "$IDF" \
+          --data-urlencode "select=${f_id}" | jq -r 'length')
+[ "$OWNED" = "1" ] || { echo "not_owned"; exit 1; }
+
+# 2) só então os comentários
+curl -s --get "$base/rest/v1/${tables_comments}" "${AUTH[@]}" \
+  --data-urlencode "${fk_ticket}=eq.<id>" \
+  --data-urlencode "select=${comment_cols}" \
+  --data-urlencode "order=${f_createdAt}.asc"
 ```
+
+**A validação do passo 1 não é cerimônia.** A tabela de comentários costuma ter policy mais frouxa que a
+de chamados, e autorizar só pelo id do chamado significa que conhecer um id de terceiro expõe o
+histórico inteiro — inclusive dados de cliente que nada têm a ver com o operador. Se houver filtro
+relacional disponível (`${tables_comments}?${t}.${id_column}=eq....`), ele substitui os dois passos.
 
 Leitura só. Alimenta o handoff e, quando a escrita existir, a busca do marcador de idempotência.
 
@@ -423,11 +478,17 @@ A forma correta é um `HEAD` por literal do `stateMap`:
 
 ```bash
 for lit in "${state_literals[@]}"; do
-  curl -sI -X HEAD "$base/rest/v1/${t}?select=*&${f_state}=eq.${lit}&${IDF}" \
-    -H "apikey: $KEY" -H "Authorization: Bearer $ACCESS_TOKEN" -H "Prefer: count=exact"
+  curl -sI --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+    --data-urlencode "select=*" \
+    --data-urlencode "${f_state}=eq.${lit}" \
+    --data-urlencode "$IDF" \
+    -H "Prefer: count=exact"
   sleep "$min_interval"
 done
 ```
+
+Encoding pelos mesmos motivos da fila, e aqui o risco é maior: o loop percorre **exatamente** os literais
+de negócio, que são os mais propensos a ter espaço e acento.
 
 São **N requests** (N = número de literais, tipicamente 4-8) e **zero linhas baixadas**. O custo está dito
 de propósito: é o preço de um agregado honesto num backend sem `group by`.
@@ -436,7 +497,7 @@ de propósito: é o preço de um agregado honesto num backend sem `group by`.
 
 | Contrato | Origem | Regra |
 |---|---|---|
-| `externalId` | `DP#${f.number}`, ou `DP#<8 primeiros do uuid>` se não houver número humano | O prefixo desambigua o parse do `/pp-task` |
+| `externalId` | `DP#${f.number}`, ou `DP#<uuid completo>` se não houver número humano | O prefixo desambigua o parse do `/pp-task`. **UUID inteiro, nunca truncado**: a busca por id faz igualdade, e não existe mapa persistido nem lookup por prefixo — um `DP#` encurtado não volta a ser consultável |
 | `title` / `description` | `${f.title}` / `${f.description}` | Descrição truncada em ~500 chars no return |
 | `state` | `${f.state}` | **Literal, verbatim** |
 | `normalizedState` | `stateMap[literal]` | Fora do mapa ⇒ `null` + entra em `unmapped_states`. **Nunca** `pending` silencioso |

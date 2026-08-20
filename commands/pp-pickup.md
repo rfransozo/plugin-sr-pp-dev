@@ -56,6 +56,12 @@ Em `deskpro` a ordenação primária é **`slaDueAt` asc, depois `priority`**: n
 prazo, não a data da última edição. Chamado com SLA vencido aparece marcado no topo, antes de qualquer
 agrupamento por estado.
 
+**Aviso de read-only na própria fila, não depois da escolha.** Se `capabilities.updateStatus`/`comment`
+são `false` (o caso de `deskpro` com `authorization.informed != true`), o cabeçalho da fila diz: "escrita
+desabilitada nesta instância — posso executar a task, mas o handoff sai para você colar". O `/pp-task`
+que recebe a escolha entra no mesmo modo (Step 5.5 de lá). Descobrir isso só ao final da execução seria
+a mesma armadilha que o P0 evita no Intake.
+
 Format:
 ```markdown
 ## Sua fila no <tool>
