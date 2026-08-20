@@ -301,6 +301,21 @@ Se `--strict` e há blockers: `exit 1`.
 }
 ```
 
+### 15. Agent gerado truncado na cauda (HIGH)
+
+O `build-copilot check` garante que o bundle está **em sync** — não que está **inteiro**. Quando um agent passa de 30.000 chars, o gerador corta; se o corte sai na **cauda**, somem as seções finais, que é onde moram `Approval Criteria`, o contrato de output e a proibição de `./backlog/`. O harness Copilot regride e o CI passa limpo. Aconteceu no PR #47: o `work-tracker-engineer` cresceu, o bundle ficou em sync com um corpo cortado, e a regra dura sumiu do outro harness.
+
+O gerador passou a cortar do **meio**, na granularidade da subseção `### <ferramenta>` — receita que também vive nas skills incluídas no bundle — preservando as seções de regra e contrato. Esse caso deixa um marcador de "seções omitidas" e **não é finding**: é a degradação desenhada.
+
+O que **é** finding: sobrar truncamento de **cauda**, sinal de que não havia receita droppable e o corte pegou o que não podia.
+
+| Sinal no `.agent.md` gerado | Severidade |
+|---|---|
+| `Truncado no limite` (corte de cauda) | **HIGH**, exceto para os agents da allowlist (`pp-orchestrator` — grande por natureza, corte conhecido) |
+| `omitidas neste bundle` (corte por subseção) | nenhuma — comportamento desenhado |
+
+Correção: compactar o agent-fonte, ou transformar receita por ferramenta em subseção `### ` para que o gerador tenha o que descartar.
+
 ## Quando rodar
 
 - **Antes de cada `/pp-review-pr` ou `gh pr create`** — pega 80%+ do que o Copilot reviewer flagga

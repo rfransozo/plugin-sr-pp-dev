@@ -42,12 +42,18 @@ Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=sche
 
 - Qual tabela é a de chamados, qual é a de comentários
 - Qual coluna é título / descrição / status / prioridade / solicitante / SLA
+- **Qual coluna carrega o operador** (assignee ou solicitante) — vira `identity.column`. Não pergunte o
+  `valueFrom`: isso é descoberto por teste no Step 4.5, não por palpite do usuário
 
 Este passo vem **antes** do GATE 2 de propósito: sondar a RLS de "a tabela de chamados" sem saber qual é significaria adivinhar o alvo, e um gate que aprova olhando a tabela errada é pior que gate nenhum.
 
 ### Step 4.5 — Gates de acesso + valores de status (delegado)
 
-Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada, com HEAD ?select=* + Prefer: count=exact — wildcard, nunca coluna nomeada, porque id pode não existir; e não baixe linha), só então autentique, e colete os valores DISTINTOS da coluna informada. Retorne JSON inline: rlsProbe, authMode, statusValues[], branch.")`
+Invoca: `Task(subagent="work-tracker-engineer", prompt="CONNECT mode, phase=verify: baseUrl=<...>, publishableKey=<...>, ticketsTable=<escolhida>, statusColumn=<escolhida>, identityColumn=<escolhida>, credentialRef=<ref>. Rode GATE 2 (probe de RLS SEM sessão na tabela informada, com HEAD ?select=* + Prefer: count=exact — wildcard, nunca coluna nomeada, porque id pode não existir; e não baixe linha), só então autentique, colete os valores DISTINTOS da coluna informada, e RESOLVA A IDENTIDADE: teste identityColumn=<escolhida> contra o sub do JWT, contra o e-mail, e via join na tabela de perfis — retorne qual forma devolve os chamados do operador. Retorne JSON inline: rlsProbe, authMode, statusValues[], identity{column,valueFrom,profilesJoin}, branch.")`
+
+**`identity.valueFrom` não resolvido**: a conexão é gravada, mas com `identity: null` — e a leitura vai
+recusar com `identity_unresolved`. Diga isso no resumo, em vez de deixar o usuário descobrir no primeiro
+`/pp-pickup`. A causa costuma ser a coluna errada no Step 4: re-rode.
 
 **`rlsProbe: fail`** (branch (c)): **pare.** Sem `trackerConfig` gravado.
 
@@ -57,7 +63,7 @@ Com os valores em mãos, `AskUserQuestion`: para cada status distinto, qual `nor
 
 ### Step 5 — Persistir
 
-Grava `discovery.schemaSource`, `discovery.driftSentinel` e `discovery.driftSentinelKind` como vieram do Step 3 — inclusive `none`, que é informação, não ausência dela.
+Grava `discovery.schemaSource`, `discovery.driftSentinel` e `discovery.driftSentinelKind` como vieram do Step 3 — inclusive `none`, que é informação, não ausência dela. Grava também o bloco `identity` do Step 4.5: sem ele o provider **não lê** (G3), então `null` ali declara a conexão incompleta, não neutra.
 
 Escreve o bloco `trackerConfig` no `consultancy.md` da instância (schema em `pp-knowledge-curation-patterns`, extensões da classe em `deskpro-patterns`). `capabilities.create` fica `false` até prova em contrário; `capabilities.comment` / `updateStatus` só ficam `true` depois do probe de escrita do passo 0.8.
 
@@ -65,15 +71,21 @@ Escreve o bloco `trackerConfig` no `consultancy.md` da instância (schema em `pp
 
 ### Step 6 — Critérios de aceite da conexão
 
-O INSPECT ainda não tem receita para `deskpro` (as operações da skill estão pendentes até a primeira descoberta real), então **este comando não lista chamados**. O que ele verifica:
-
 - Os dois gates passaram (`keyKind: public`, `rlsProbe: pass`)
 - `schemaSource` e `driftSentinelKind` estão gravados; com `none`, o resumo **diz em voz alta** que não haverá detecção de drift
 - A autenticação funcionou com a credencial do operador
 - **Todo** valor de status coletado tem `normalizedState` mapeado
+- `identity` resolveu — sem isso a leitura recusa, e a conexão está incompleta
 - `capabilities` reflete o que foi de fato provado — escrita fica `false` até o probe do passo 0.8, que por sua vez exige `authorization.informed == true`
 
-O smoke test com chamados reais (escopo por operador, audit log sem corpo) entra junto com o INSPECT, no PR seguinte. Prometer aqui um veredito que o provider não sabe produzir seria pior que não prometer.
+**Smoke test read-only** — agora existe receita de INSPECT para `deskpro`, então o veredito é produzível:
+
+`Task(subagent="work-tracker-engineer", prompt="INSPECT mode: tool=deskpro, instance=<slug>, env=<env>. Minha fila, no máximo 5 itens. NÃO escreva arquivo. Retorne JSON inline.")`
+
+Passa quando: retornou sem erro; **todos** os itens são do próprio operador (um que não seja é falha de
+escopo do G3 — **bloqueante**, não ajuste); `unmapped_states` veio vazio; e o audit log foi escrito no
+path certo, sem token e sem corpo de resposta. Falhou qualquer um → reporte e **não** declare a
+instância pronta.
 
 ## Output
 

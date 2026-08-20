@@ -1,6 +1,6 @@
 ---
 name: deskpro-patterns
-description: Helpdesk como tracker (classe deskpro) — apps Lovable/Supabase em que o operador recebe chamados mas não os cria. Runbook de descoberta (bundle JS → OpenAPI do PostgREST, com recuperação estática via manifest do Vite quando a introspecção exige chave elevada), dois gates de segurança (chave elevada vazada, RLS aberta), schema do trackerConfig por instância com sentinela de drift, auth Supabase password/refresh-token via credential store DPAPI, e guardrails para acesso automatizado a sistema de terceiro.
+description: Helpdesk como tracker (classe deskpro) — apps Lovable/Supabase em que o operador recebe chamados mas não os cria. Runbook de descoberta (bundle JS → OpenAPI do PostgREST, com recuperação estática via manifest do Vite quando a introspecção exige chave elevada), dois gates de segurança (chave elevada vazada, RLS aberta), schema do trackerConfig por instância com sentinela de drift e identidade do operador, auth Supabase password/refresh-token via credential store DPAPI, receitas de leitura em curl/jq (minha fila, chamado por id, paginação com Range, agregado de status por HEAD) e guardrails para acesso automatizado a sistema de terceiro.
 origin: Plugin Sr PP Dev
 ---
 
@@ -181,6 +181,11 @@ Com `Authorization: Bearer <token>` + `apikey`. Colete:
 - Quais tabelas respondem e com quais colunas → alimenta `tables` e `fields`
 - Os valores **distintos** da coluna de status → alimenta `stateMap` (são literais do negócio, tipicamente em português)
 - Se existe número humano de chamado, coluna de tags, e o padrão de deep-link → `fields.number`, `fields.tags`, `urlTemplate`
+- **Como esta instância identifica o operador** → alimenta `identity`. Descubra por teste, não por palpite:
+  com a sessão já ativa, filtre a tabela de chamados por cada candidato (`<coluna>=eq.<sub do JWT>`,
+  `=eq.<e-mail>`, ou via join na tabela de perfis) e veja **qual devolve os chamados que ele reconhece**.
+  Nenhum candidato devolvendo nada é resultado: significa `identity` indeterminado, e sem ele a leitura
+  não roda (§Operations).
 
 Respeite `limits.minIntervalMs` entre requests já nesta varredura.
 
@@ -240,12 +245,25 @@ trackerConfig:
   fields:                      # conceito → coluna real; null = não existe nesta instância
     id, number, title, description, state, priority, category,
     requester, assignee, createdAt, slaDueAt, timeSpent, tags, parent
+  identity:                    # como ESTA instância identifica o operador — sem isto, G3 não é executável
+    column: <coluna de assignee ou requester na tabela de chamados>
+    valueFrom: jwt-sub         # jwt-sub | email | profiles-lookup
+    # os 4 abaixo só em profiles-lookup, e TODOS obrigatórios nesse caso:
+    profilesTable: null        # tabela de perfis
+    profilesMatchColumn: null  # coluna do perfil que casa com o sub/e-mail
+    profilesKeyColumn: null    # coluna do perfil devolvida pela busca
+    profilesJoin: null         # coluna da tabela de CHAMADOS que aponta para profilesKeyColumn
   stateMap: { "<literal do negócio>": pending|in_progress|blocked|done }
   typeMap:  { "<categoria>": Task|Bug|User Story, _default: Task }
   capabilities: { read, comment, updateStatus, create: false, delete: false }
   limits: { maxRowsPerRequest: 100, maxPagesPerQuery: 3, minIntervalMs: 1000 }
   urlTemplate: "{appUrl}/tickets/{id}"
 ```
+
+`identity` é o que torna o **G3 executável em vez de exortativo**: toda query de lista precisa dele para
+montar o filtro do operador. Ausente ⇒ o provider **recusa ler**, com a mesma dureza de `rlsProbe: fail` —
+uma query sem filtro de identidade contra um sistema de terceiro é exatamente o que o guardrail existe para
+impedir, e "esqueci de configurar" não é atenuante.
 
 `capabilities` e `stateMap` são **descobertos**, nunca presumidos. É o que permite a mesma classe atender instâncias com permissões e vocabulários diferentes.
 
@@ -326,13 +344,188 @@ Registre a resposta em `authorization`. Disseram não → `informed: false`, e o
 
 Dois adendos: guardar senha de sistema de terceiro num store local pode violar a **política de credenciais deles**, mesmo criptografada — pergunte junto. E se a Fase 0 cair no branch (c), avisar deixa de ser cortesia: é vazamento de dados no sistema deles.
 
-## Operations — pendente até a Fase 0
+## Operations — leitura
 
-**Esta seção está deliberadamente vazia.** As receitas de leitura e escrita (filtros, paginação, insert de comentário, transição de status, idempotência) dependem dos nomes reais de tabela e coluna e dos valores reais de status, que só a Fase 0 revela — e mudam por instância.
+Todas as receitas usam `curl` + `jq`, com `Authorization: Bearer <token>` **e** `apikey`, e respeitam
+`limits.minIntervalMs` entre chamadas. **Nenhum nome literal aparece aqui**: tudo sai do `trackerConfig`
+resolvido em runtime, que é o que faz a segunda instância ser config nova e não código novo.
 
-Escrever receitas contra um schema presumido produziria documentação que parece autoritativa e está errada. São entregues depois da primeira descoberta, escritas contra `${trackerConfig.tables.*}` e `${trackerConfig.fields.*}`, nunca contra nomes literais.
+Notação: `${base}` = `environments[env].baseUrl`, `${t}` = `tables.tickets`, `${f.x}` = `fields.x`.
 
-O que já está decidido e vale independente do schema:
+### Pré-condições — recusadas antes de enviar
+
+Três checagens, todas terminais e todas antes do primeiro request:
+
+| Condição | Motivo |
+|---|---|
+| `discovery.rlsProbe != pass` | O gate reprovou; ler seria operar contra uma exposição conhecida |
+| `identity` ausente ou incompleto | Sem ele não há filtro de operador, e query de lista sem filtro é o que o G3 proíbe |
+| `driftSentinel` divergente do gravado | Schema pode ter mudado (G12); re-rode `/pp-tracker-connect` |
+
+### Filtro de identidade — construído, nunca improvisado
+
+```bash
+# JWT é base64URL, não base64: troque o alfabeto e reponha o padding antes de decodificar.
+b64url() { local s=${1//-/+}; s=${s//_//}
+           case $(( ${#s} % 4 )) in 2) s+='==' ;; 3) s+='=' ;; esac
+           printf '%s' "$s" | base64 -d; }
+
+AUTH=(-H "apikey: $KEY" -H "Authorization: Bearer $ACCESS_TOKEN")
+
+case "$id_valueFrom" in
+  jwt-sub)
+    # NÃO use $UID: é readonly no Bash e a atribuição falha em silêncio,
+    # deixando o uid numérico do usuário do sistema no lugar do sub do token.
+    OP_SUB=$(b64url "$(printf '%s' "$ACCESS_TOKEN" | cut -d. -f2)" | jq -r .sub)
+    IDF="${id_column}=eq.${OP_SUB}" ;;
+  email)
+    IDF="${id_column}=eq.${OPERATOR_EMAIL}" ;;
+  profiles-lookup)
+    PID=$(curl -s --get "$base/rest/v1/${id_profilesTable}" "${AUTH[@]}" \
+            --data-urlencode "select=${id_profilesKeyColumn}" \
+            --data-urlencode "${id_profilesMatchColumn}=eq.${OP_SUB}" \
+          | jq -r ".[0].${id_profilesKeyColumn} // empty")
+    IDF="${id_profilesJoin}=eq.${PID}" ;;
+esac
+[ -z "${IDF##*=eq.}" ] && { echo "identity_unresolved"; exit 1; }
+```
+
+`IDF` vazio em qualquer ramo **aborta**. Não existe caminho em que a lista sai sem ele.
+
+Os quatro campos de `profiles-lookup` são persistidos justamente para que **outra sessão reconstrua a
+query verificada** sem adivinhar schema. Faltando um, o ramo não roda — é `identity_unresolved`, não
+tentativa e erro.
+
+### Minha fila
+
+```bash
+# order só com campo DESCOBERTO — fields.* é null quando o conceito não existe nesta instância,
+# e "order=.asc" derruba a leitura inteira. Cadeia de fallback, primeira que existir:
+ORDER=""
+for c in "$f_slaDueAt" "$f_priority" "$f_createdAt"; do
+  [ -n "$c" ] && [ "$c" != "null" ] && { ORDER="${c}.asc"; break; }
+done
+
+Q=(--data-urlencode "select=${cols}" --data-urlencode "$IDF"
+   --data-urlencode "${f_state}=not.in.(${done_literals})")
+[ -n "$ORDER" ] && Q+=(--data-urlencode "order=${ORDER}")
+
+curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" "${Q[@]}" \
+  -H "Range: 0-$((max_rows-1))" -H "Prefer: count=exact"
+```
+
+**Percent-encoding não é opcional.** Os literais de status são de negócio e vêm em português — `Em
+andamento` tem espaço, e e-mail de operador pode ter `+`. Concatenar na URL faz o PostgREST recusar a
+chamada ou, pior, entender outro filtro. `--get --data-urlencode` codifica o **valor** de cada
+parâmetro; é o que mantém verdadeira a promessa de preservar o literal verbatim.
+
+`${cols}` é montado a partir de `fields` — só os conceitos que existem nesta instância. `${done_literals}`
+sai dos literais do `stateMap` que mapeiam para `done`, entre aspas duplas quando têm espaço ou vírgula
+(`"Em andamento","Resolvido"`); **nunca** de um palpite.
+
+### Um chamado específico
+
+```bash
+curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+  --data-urlencode "${f_id}=eq.<id>" \
+  --data-urlencode "$IDF" \
+  --data-urlencode "select=${cols}"
+```
+
+**O filtro de identidade vai junto, mesmo tendo o `id`.** A tentação é dizer "a RLS garante" — mas o
+GATE 2 só provou que uma sessão **anônima** não vê linhas; ele não diz nada sobre a policy do papel
+`authenticated`. Se ela for ampla, um `DP#` de terceiro — adivinhado ou vindo de um link — devolve o
+chamado. Somar `${IDF}` custa zero e troca torcida por autorização por objeto.
+
+Zero resultado é **resposta legítima** ("não é seu, ou não existe"), não erro: reporte vazio.
+
+### Paginação
+
+`Range: <a>-<b>` + `Prefer: count=exact`, lendo o total depois da barra em `Content-Range`.
+
+Aqui o `Range` **é** a ferramenta certa — leitura real de dados, ao contrário do GATE 2 (§0.5), onde pedir
+uma linha era o bug. Tetos do G4: `limits.maxRowsPerRequest` por página, `limits.maxPagesPerQuery` no total.
+Estourar exige confirmação do usuário via orchestrator (`needs_clarification`) — nunca paginar "só mais
+um pouco" por conta própria, e **nunca** gravar o resultado bruto em arquivo.
+
+### Comentários de um chamado
+
+```bash
+# 1) o chamado é do operador? (mesma query da seção acima, com IDF)
+OWNED=$(curl -s --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+          --data-urlencode "${f_id}=eq.<id>" --data-urlencode "$IDF" \
+          --data-urlencode "select=${f_id}" | jq -r 'length')
+[ "$OWNED" = "1" ] || { echo "not_owned"; exit 1; }
+
+# 2) só então os comentários
+curl -s --get "$base/rest/v1/${tables_comments}" "${AUTH[@]}" \
+  --data-urlencode "${fk_ticket}=eq.<id>" \
+  --data-urlencode "select=${comment_cols}" \
+  --data-urlencode "order=${f_createdAt}.asc"
+```
+
+**A validação do passo 1 não é cerimônia.** A tabela de comentários costuma ter policy mais frouxa que a
+de chamados, e autorizar só pelo id do chamado significa que conhecer um id de terceiro expõe o
+histórico inteiro — inclusive dados de cliente que nada têm a ver com o operador. Se houver filtro
+relacional disponível (`${tables_comments}?${t}.${id_column}=eq....`), ele substitui os dois passos.
+
+Leitura só. Alimenta o handoff e, quando a escrita existir, a busca do marcador de idempotência.
+
+### Agregado por status
+
+O PostgREST não faz `GROUP BY`. Contar sobre uma página baixada **mente** assim que há mais de uma página.
+A forma correta é um `HEAD` por literal do `stateMap`:
+
+```bash
+for lit in "${state_literals[@]}"; do
+  curl -sI --get "$base/rest/v1/${t}" "${AUTH[@]}" \
+    --data-urlencode "select=*" \
+    --data-urlencode "${f_state}=eq.${lit}" \
+    --data-urlencode "$IDF" \
+    -H "Prefer: count=exact"
+  sleep "$min_interval"
+done
+```
+
+Encoding pelos mesmos motivos da fila, e aqui o risco é maior: o loop percorre **exatamente** os literais
+de negócio, que são os mais propensos a ter espaço e acento.
+
+São **N requests** (N = número de literais, tipicamente 4-8) e **zero linhas baixadas**. O custo está dito
+de propósito: é o preço de um agregado honesto num backend sem `group by`.
+
+### Mapeamento para o contrato do INSPECT
+
+| Contrato | Origem | Regra |
+|---|---|---|
+| `externalId` | `DP#${f.number}`, ou `DP#<uuid completo>` se não houver número humano | O prefixo desambigua o parse do `/pp-task`. **UUID inteiro, nunca truncado**: a busca por id faz igualdade, e não existe mapa persistido nem lookup por prefixo — um `DP#` encurtado não volta a ser consultável |
+| `title` / `description` | `${f.title}` / `${f.description}` | Descrição truncada em ~500 chars no return |
+| `state` | `${f.state}` | **Literal, verbatim** |
+| `normalizedState` | `stateMap[literal]` | Fora do mapa ⇒ `null` + entra em `unmapped_states`. **Nunca** `pending` silencioso |
+| `type` / `sourceType` | `typeMap[categoria]` / categoria literal | Helpdesk não tem Feature/Epic |
+| `priority`, `requester`, `slaDueAt` | colunas reais | **Aditivos** — é o que um helpdesk tem e o ADO não; o orchestrator usa para ordenar fila |
+| `originalEstimate`, `remainingWork` | **`null`** | Helpdesk não estima; a estimativa nasce no P9.3 e vive no state file |
+| `completedWork` | **`null`**, salvo `fields.timeSpent` descoberto | Não inventar coluna, e **não escrever horas na descrição do chamado** |
+| `iterationPath`, `parent`, `dependencies`, `acceptanceCriteria` | **`null`** | `slaDueAt` **não** é `iterationPath`: deadline não é sprint |
+| `url` | `urlTemplate` | Cuidado com segmento de agrupamento de rota (§0.4b) |
+
+### Erros
+
+| Sinal | Leitura | Ação |
+|---|---|---|
+| `401` com token presente | access token expirou (~1h) | Renova pelo `credentialRef`; **não** re-autentique pedindo senha |
+| `401` com código de tier | chave errada para o data plane | Pare — é problema de configuração, não de sessão |
+| `400` / `42703` | coluna que a análise estática não garantia (§0.4b) | Corrija `fields`; nunca "tente outra coluna" às cegas |
+| `PGRST116` | filtro devolveu vazio onde se esperava um registro | Resultado válido, não erro — reporte vazio |
+| `429` | rate limit | Backoff (tabela em `work-tracker-sync-flow`) e aumente `minIntervalMs` |
+| `403` em tabela que respondia | RLS mudou | Pare e peça re-descoberta |
+
+## Escrita — pendente (G11), não pendente por falta de receita
+
+A distinção importa: **não é** que as receitas de escrita sejam desconhecidas. É que escrever num sistema
+de terceiro exige `authorization.informed == true`, e enquanto a consultoria não for avisada o provider é
+read-only por política. Documentar o `POST` aqui convidaria a rodá-lo.
+
+O que já está decidido e independe do schema:
 
 - **Idempotência sem tags** — o marcador vai no corpo do comentário (`<!-- pp:<slug>/T0N kind=<tipo> -->`); busca-se antes de escrever e faz-se PATCH em vez de POST. Se o campo renderizar texto puro, rodapé discreto e visível.
 - **Degradação do PROVISION** — com `capabilities.create: false`, o plano vira uma checklist idempotente num único comentário do chamado, e o `externalId` fica composto (`<chamado>::T0N`). O Execution Loop trata `externalId` como string opaca, então não muda.
@@ -348,6 +541,9 @@ O que já está decidido e vale independente do schema:
 - **Criar chamado de teste** no sistema da consultoria para validar a integração
 - **Logar corpo de resposta** no audit log — são dados de clientes de terceiro
 - **Presumir que a segunda instância tem o mesmo schema da primeira** — `stateMap` e `capabilities` são por instância
+- **Montar filtro de identidade "na mão"** em vez de derivá-lo de `identity` — é como o G3 vira decorativo
+- **Contar status sobre uma página baixada** — mente a partir da segunda página; use `HEAD` por literal
+- **Paginar além do teto do G4** porque "faltava pouco" — o teto existe para não virar bulk export
 
 ## Referência
 

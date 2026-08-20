@@ -90,7 +90,7 @@ Aliases aceitos **apenas** em argumento de CLI (`--tool`), normalizados para o c
 
 > Regra do `CLAUDE.md` ("Enum value usado em decisão de fluxo deve estar declarado no schema/contrato"): não invente grafia nova. Ao adicionar um tracker, adicione **aqui primeiro**, depois nos consumidores.
 
-> **`deskpro` está em rollout.** É a classe de tracker tipo helpdesk (ver `deskpro-patterns`). Hoje só `/pp-tracker-connect` e o modo CONNECT do `work-tracker-engineer` a suportam — descoberta e configuração. Leitura, comentário e mudança de status vêm nas etapas seguintes; `/pp-pickup`, `/pp-task` e o Intake Protocol ainda **não** a oferecem, e isso é deliberado: oferecer a opção antes de existir operação seria UX quebrada.
+> **`deskpro` está em rollout.** É a classe de tracker tipo helpdesk (ver `deskpro-patterns`). **Suportado hoje**: descoberta e configuração (`/pp-tracker-connect`, modo CONNECT) e **leitura** (`/pp-tracker-import`, `/pp-pickup`, `/pp-task`; modos INSPECT / STATUS / MY_QUEUE). **Ainda não**: comentário, mudança de status e o Intake Protocol — o P0 não oferece a classe porque o P9.4 PROVISION é mandatory e `capabilities.create: false` não teria saída. Deliberado: oferecer a opção antes de existir a operação seria UX quebrada.
 
 ### Enum de estado normalizado
 

@@ -331,6 +331,26 @@ for (const f of [...mdFiles('skills'), ...mdFiles('agents'), ...mdFiles('command
 const strict = process.argv.includes('--strict');
 const asJson = process.argv.includes('--json');
 
+// ---------- 15. agent gerado truncado na cauda (HIGH) ----------
+// O `build-copilot check` so garante que o bundle esta EM SYNC — nao que esta INTEIRO. Quando um
+// agent passa de 30k chars, o gerador corta; se o corte for na CAUDA, somem as secoes finais, que
+// e onde moram `Approval Criteria`, o contrato de output e a proibicao de `./backlog/`. O harness
+// Copilot regride em silencio e o CI passa limpo — foi o que aconteceu no #47.
+// Corte por SUBSECAO (marcador "omitidas neste bundle") e a degradacao DESENHADA: o contrato fica,
+// sai so a receita por ferramenta, que tambem vive nas skills do bundle. Esse caso nao e finding.
+const TAIL_TRUNC_OK = new Set(['pp-orchestrator']);  // grande por natureza; corte de cauda conhecido
+const bundleAgentsDir = path.join(ROOT, 'copilot-bundle', '.github', 'agents');
+if (fs.existsSync(bundleAgentsDir)) {
+  for (const f of fs.readdirSync(bundleAgentsDir).filter((x) => x.endsWith('.agent.md'))) {
+    const name = f.replace(/\.agent\.md$/, '');
+    if (TAIL_TRUNC_OK.has(name)) continue;
+    if (read(path.join(bundleAgentsDir, f)).includes('Truncado no limite')) {
+      add('HIGH', 'bundle-truncated', `copilot-bundle/.github/agents/${f}`,
+        `agent '${name}' estourou o cap de 30k e foi truncado na CAUDA — as secoes finais (Approval Criteria, contrato de output, proibicao de ./backlog/) sumiram do harness Copilot. Compacte agents/${name}.md ou torne as receitas por ferramenta subsecoes '### ' droppaveis`);
+    }
+  }
+}
+
 findings.sort((a, b) => SEV_RANK[b.severity] - SEV_RANK[a.severity]);
 const summary = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
 for (const f of findings) summary[f.severity]++;

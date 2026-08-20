@@ -209,6 +209,18 @@ Neste harness (VS Code Copilot) as disciplinas acima são **guidance** — não 
 
 const AGENT_BODY_CAP = 30000; // COPILOT-FACTS §2.3/§6 — hard cap do corpo do .agent.md
 
+// Secoes que NUNCA podem sumir do bundle: sao regra de operacao que so existe no agent file.
+// As receitas por ferramenta, ao contrario, estao duplicadas nas skills — que vao inteiras no
+// bundle. Por isso, quando o corpo estoura o cap, o corte sai do MEIO e nao do fim: truncar a
+// cauda derrubava `Approval Criteria`, o contrato de output e a proibicao de `./backlog/`,
+// regredindo o harness Copilot em silencio (o `check` passa, porque o bundle *esta* em sync).
+// Protegido = tudo que e regra de operacao ou contrato, e so existe aqui. Sobra como droppable
+// apenas a RECEITA por ferramenta (as subsecoes `### <ferramenta>` dos modos), cujo conteudo
+// tambem vive nas skills incluidas no bundle. Efeito colateral desejado: agents sem receita por
+// ferramenta (ex.: pp-orchestrator) nao tem nada droppable e caem no truncamento de cauda de
+// sempre — este mecanismo nao muda o bundle deles.
+const AGENT_PROTECTED = /^##\s+(Hard rules|Your hard rules|Approval Criteria|Output|Reference|Refer\u00eancia|Auth setup|Your \w+ modes|When invoked|Intake Protocol|Execution Loop|File Ownership|Delegation|Specialist clarification|Pre-flight|Context Persistence|Status Reporting)/i;
+
 /**
  * Mapa de tools Claude Code → Copilot (COPILOT-FACTS §6b). Tool indisponível é
  * silently ignored no Copilot, então mapear é seguro; o que não tem equivalente
@@ -254,6 +266,49 @@ function mapTools(tools) {
  * `model` OMITIDO de propósito (§3.3 — display-names driftam / bug de array no CLI #2133);
  * corpo truncado no cap de 30k com marcador honesto quando excede (só o pp-orchestrator).
  */
+/**
+ * Encaixa o corpo no cap preservando as secoes protegidas (AGENT_PROTECTED). Corta do MEIO, nao
+ * da cauda: a granularidade e a SUBSECAO `### ` (a receita por ferramenta), que tambem vive nas
+ * skills incluidas no bundle — assim o contrato de retorno da secao `## ` pai sobrevive. Remove
+ * da maior para a menor ate caber e deixa um marcador nomeando o que saiu.
+ * Deterministico: mesma fonte -> mesmo bundle (requisito do `check`).
+ * Fallback em cascata: subsecoes -> secoes inteiras nao protegidas -> truncar a cauda.
+ */
+function fitAgentBody(body, srcFile) {
+  const HEAD_RE = /\n(?=### )/;
+  const secs = body.split(/\n(?=## )/);
+  const units = [];  // {sec, sub, len, heading}
+  secs.forEach((sec, si) => {
+    const protectedSec = si === 0 || AGENT_PROTECTED.test(sec.split('\n')[0]);
+    const subs = sec.split(HEAD_RE);
+    subs.forEach((sub, bi) => {
+      if (protectedSec || bi === 0) return;   // cabeca da secao carrega o contrato: fica
+      units.push({ si, bi, len: sub.length, heading: sub.split('\n')[0].replace(/^###\s+/, '') });
+    });
+  });
+
+  const budget = AGENT_BODY_CAP - 400;
+  const drop = new Set();
+  let size = body.length;
+  for (const u of [...units].sort((a, b) => b.len - a.len)) {
+    if (size <= budget) break;
+    drop.add(`${u.si}.${u.bi}`);
+    size -= u.len + 1;
+  }
+
+  if (size > budget) {
+    const marker = `\n\n> Truncado no limite de 30.000 chars do Copilot. Fonte completa: \`agents/${srcFile}\` (harness Claude Code).\n`;
+    return body.slice(0, AGENT_BODY_CAP - marker.length).replace(/\s+\S*$/, '') + marker;
+  }
+  if (!drop.size) return body;
+
+  const names = units.filter((u) => drop.has(`${u.si}.${u.bi}`)).map((u) => u.heading);
+  const kept = secs.map((sec, si) => sec.split(HEAD_RE)
+    .filter((_, bi) => !drop.has(`${si}.${bi}`)).join('\n')).join('\n');
+  const note = `\n\n> **Secoes omitidas neste bundle** para caber no limite de 30.000 chars do Copilot: ${names.join(', ')}. Sao receitas por ferramenta, cujo conteudo tambem vive nas skills incluidas aqui. Fonte completa: \`agents/${srcFile}\` (harness Claude Code).\n`;
+  return kept + note;
+}
+
 function buildAgents(outRoot) {
   const dir = path.join(PLUGIN_ROOT, 'agents');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
@@ -265,10 +320,7 @@ function buildAgents(outRoot) {
     const tools = mapTools(parseToolsField(fm.tools));
 
     let outBody = body.replace(/^\n+/, '');
-    const marker = `\n\n> Truncado no limite de 30.000 chars do Copilot. Fonte completa: \`agents/${f}\` (harness Claude Code).\n`;
-    if (outBody.length > AGENT_BODY_CAP) {
-      outBody = outBody.slice(0, AGENT_BODY_CAP - marker.length).replace(/\s+\S*$/, '') + marker;
-    }
+    if (outBody.length > AGENT_BODY_CAP) outBody = fitAgentBody(outBody, f);
 
     const fmLines = [`description: ${yamlStr(desc)}`, `name: ${name}`];
     if (tools.length) fmLines.push('tools:', ...tools.map((t) => `  - ${t}`));
