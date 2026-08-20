@@ -367,6 +367,8 @@ A seção tem duas tabelas — **derivadas do config** (com o caminho exato no s
 | R1 | Variável livre num bloco `bash`/`powershell` (usada e **nunca atribuída** nos blocos da skill) ausente das duas tabelas |
 | R2 | Linha da tabela de config cujo caminho **não existe** no bloco `yaml` da skill |
 
+O R2 indexa **caminhos completos** do schema — mapping aninhado por indentação, inline `{a: x}` e a lista em prosa do `fields:` — e casa por **sufixo em fronteira de segmento**: a tabela declara `commentFields.body` e o índice tem `trackerConfig.commentFields.body`. Procurar só a folha aprovava `commentFields.id` enquanto `id` existisse sob `fields`, deixando passar parte do caso do #49. Um `[...]` no caminho declarado (`environments[<env>].baseUrl`) vale por exatamente **um** segmento coringa.
+
 **Redução de ruído** — cada regra saiu de um caso real:
 
 - Atribuições contam como declaração, incluindo `local x=`, `$x =` do PowerShell, variável de laço (`for lit in`) e parâmetro de função PS.
@@ -380,7 +382,7 @@ A seção tem duas tabelas — **derivadas do config** (com o caminho exato no s
 |---|---|---|
 | Receita usa chave que o schema não declara | ✅ R1/R2 | É a classe das três instâncias |
 | Chave declarada e nunca usada (config morta) | ❌ | Omissão deliberada: ruído alto, dano baixo |
-| Nome bate e o **significado** não | ❌ | Correspondência de nome não é semântica |
+| Nome bate e o **significado** não | ❌ | Correspondência de nome não é semântica. Caso real: a receita ordenava comentários por `${f_createdAt}` — coluna do **chamado** — em vez de `${cf_createdAt}`. Os dois resolvem no schema; só um está certo |
 | Skill sem as tabelas | ❌ | Opt-in por construção |
 | Config citada em prosa de agent/command | ❌ | O check lê receita, não prosa |
 
