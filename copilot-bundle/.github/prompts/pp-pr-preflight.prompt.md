@@ -36,7 +36,12 @@ Pre-flight review do diff atual contra a branch base (default `origin/main`). Fo
 
    Em `--strict`, HOLD = exit 1.
 
-6. **Output**: markdown estruturado (mesmo schema do `pp-pr-preflight` agent), com link clicável para os arquivos com findings.
+6. **Marcador (só em `READY`)**: grave o SHA conferido para o hook saber que este commit passou —
+   `git rev-parse HEAD > .git/pp-preflight-ok`. Só em `READY`: `REVIEW` e `HOLD` **não** gravam, senão
+   o lembrete calaria justo quando há finding aberto. Não gravar em repo sem `.git` (falha silenciosa,
+   não é erro do preflight).
+
+7. **Output**: markdown estruturado (mesmo schema do `pp-pr-preflight` agent), com link clicável para os arquivos com findings.
 
 ## Quando rodar
 
@@ -45,27 +50,26 @@ Use **antes** de:
 - `/pp-review-pr` (mas tipicamente o /pp-review-pr é depois do PR já criado; este é antes)
 - Mergeing direto via push (raro, mas possível)
 
-Idealmente integrado em **PreToolUse hook** (em `.claude/settings.json` do usuário, opcional):
+### O lembrete, por harness
 
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -Command \"try { $payload = [Console]::In.ReadToEnd() | ConvertFrom-Json; $cmd = $payload.tool_input.command } catch { $cmd = '' }; if ($cmd -match 'gh\\s+pr\\s+create' -and $env:PP_PREFLIGHT_OK -ne '1') { Write-Warning '[preflight] Sugestão: rode /pp-pr-preflight antes para evitar fix-PR de Copilot. Set \\$env:PP_PREFLIGHT_OK = 1 para suprimir.' }\""
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+**Claude Code — ativo por padrão.** `hooks/hooks.json` é o arquivo de hooks do próprio plugin, então o
+`PreToolUse` vale desde a instalação, em `mcp__github__create_pull_request` **e** em `Bash` (para
+`gh pr create` / `az repos pr create`). Os dois caminhos de propósito: por muito tempo o aviso existia
+só como sugestão neste arquivo, casando `gh pr create` — e sessões que abriam PR por MCP nunca o viam.
 
-(Não bundlamos esse hook por padrão para não bloquear users que não querem o gate; é opt-in.)
+**Copilot (bundle) — não existe.** O generator copia o texto deste command para o prompt, mas
+`hooks/hooks.json` **não faz parte do bundle instalado**: aquele harness não tem mecanismo de hook. Lá
+o preflight é disciplina, não automação — e prometer o contrário seria vender o que o outro lado não
+entrega.
+
+**O aviso é atrelado ao commit.** Ao chegar em `READY`, este command grava `.git/pp-preflight-ok` com o
+SHA de `HEAD`; o hook compara com o `HEAD` atual e cala quando bate. Um commit novo (ou um `--amend`)
+muda o SHA e o lembrete volta sozinho — preflight vale para o que foi conferido, não para sempre.
+`.git/` é a casa certa: fora do working tree, local por máquina, e some no re-clone.
+
+**Opt-out**: definir `PP_PREFLIGHT_OK=1` **no ambiente, antes de abrir o Claude Code** — o processo do
+hook herda o ambiente do processo pai. Setar de dentro da sessão não funciona (o `powershell` do hook é
+processo filho e não escreve no pai), e é por isso que a versão anterior deste texto estava errada.
 
 ## Examples
 
