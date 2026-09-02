@@ -37,6 +37,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
+const GATE_IMPL = path.join(__dirname, 'validate.cjs');
 
 // Arquivos que documentam OS PRÓPRIOS checks e por isso contêm refs de EXEMPLO
 // (ex.: `subagent="bar-engineer"` inexistente). Excluídos das varreduras de refs.
@@ -83,7 +84,13 @@ function mdFiles(dir) {
   return walk(path.join(ROOT, dir)).filter((f) => f.endsWith('.md'));
 }
 
-// ---------- 1. JSON parseable (CRITICAL) ----------
+// Numeracao canonica: commands/pp-validate.md. Os numeros ausentes aqui rodam FORA deste script:
+//   1  -> shellcheck (CI, lint-scripts)
+//   2  -> PSScriptAnalyzer (CI, lint-scripts) — a parte do BOM esta abaixo, no mesmo numero
+//   6  -> enums em fluxo (exige julgamento do LLM)
+//   11 -> dual-harness (build-copilot check)
+// O check 18 confere que estes numeros nao voltem a divergir da spec.
+// ---------- 5. JSON parseable (CRITICAL) ----------
 for (const r of ['.claude-plugin/plugin.json', 'package.json', 'marketplace.json',
   '.claude-plugin/marketplace.json', '.mcp.json', 'hooks/hooks.json']) {
   const p = path.join(ROOT, r);
@@ -92,7 +99,7 @@ for (const r of ['.claude-plugin/plugin.json', 'package.json', 'marketplace.json
   catch (e) { add('CRITICAL', 'json', r, `JSON inválido: ${e.message}`); }
 }
 
-// ---------- 2. backlog paralelo proibido (CRITICAL) ----------
+// ---------- 7. backlog paralelo proibido (CRITICAL) ----------
 for (const f of walk(ROOT)) {
   const r = rel(f);
   if (r.startsWith('copilot-bundle/')) continue; // bundle é gerado
@@ -137,7 +144,7 @@ for (const f of sourceMd) {
   }
 }
 
-// ---------- 5. counts coerentes (MEDIUM) ----------
+// ---------- 8. counts coerentes (MEDIUM) ----------
 // Só exige PRESENÇA do count correto (ignora números históricos de changelog).
 const countDocs = ['README.md', 'package.json', '.claude-plugin/plugin.json', 'marketplace.json'];
 for (const r of countDocs) {
@@ -158,7 +165,7 @@ for (const r of countDocs) {
   }
 }
 
-// ---------- 6. frontmatter name casa com pasta/arquivo (LOW) ----------
+// ---------- 10. frontmatter name casa com pasta/arquivo (LOW) ----------
 for (const name of validAgents) {
   const fm = frontmatterName(read(path.join(ROOT, 'agents', `${name}.md`)));
   if (fm !== null && fm !== name) {
@@ -172,7 +179,7 @@ for (const d of skillDirs) {
   }
 }
 
-// ---------- 7. PS1 tem UTF-8 BOM (HIGH) ----------
+// ---------- 2. PowerShell scripts: PS1 tem UTF-8 BOM (HIGH) ----------
 for (const f of walk(ROOT)) {
   if (!f.endsWith('.ps1')) continue;
   const r = rel(f);
@@ -183,7 +190,7 @@ for (const f of walk(ROOT)) {
   }
 }
 
-// ---------- 8. spec frontmatter sanity (MEDIUM) — no-op se sem specs ----------
+// ---------- 9. spec frontmatter sanity (MEDIUM) — no-op se sem specs ----------
 const specsDir = path.join(ROOT, '_LLM', 'specs');
 if (fs.existsSync(specsDir)) {
   const VALID_STATUS = new Set(['draft', 'approved', 'implemented', 'deprecated']);
@@ -198,7 +205,7 @@ if (fs.existsSync(specsDir)) {
   }
 }
 
-// ---------- 9. literais de instância proibidos (HIGH) ----------
+// ---------- 12. literais de instância proibidos (HIGH) ----------
 // O plugin é genérico: endpoint, chave e host de uma instância concreta de cliente
 // pertencem ao trackerConfig (em ~/.claude/.../contexts/), nunca ao repo.
 // Os padrões exigem o VALOR concreto — placeholders (`<ref>`, `${baseUrl}`) e as
@@ -234,7 +241,7 @@ for (const f of walk(ROOT)) {
   }
 }
 
-// ---------- 10. refs a skills existem (HIGH) ----------
+// ---------- 13. refs a skills existem (HIGH) ----------
 // O check 3 cobre so `subagent="X"`. Sem isto, remover/renomear uma skill e deixar
 // a referencia orfa passa no CI limpo — o que ja aconteceu duas vezes neste repo.
 // Tres regras, todas de baixo falso-positivo:
@@ -268,7 +275,7 @@ for (const f of sourceMd) {
   }
 }
 
-// ---------- 11. qualidade da description (HIGH/MEDIUM/LOW) ----------
+// ---------- 14. qualidade da description (HIGH/MEDIUM/LOW) ----------
 // A description E o mecanismo de selecao: o modelo ve name+description e decide
 // se puxa a skill / invoca o agent. Description ruim = conteudo inalcancavel —
 // falha silenciosa que passa em todos os outros checks.
@@ -537,6 +544,42 @@ for (const f of sourceMd) {
     if (![...paths].some((pp) => rx.test(pp))) {
       add('HIGH', 'recipe-config', rel(f),
         `\`\${${v}}\` aponta para \`${clean}\`, que o bloco de schema desta skill nao declara`);
+    }
+  }
+}
+
+// ---------- 18. numeracao do gate: spec x impl (HIGH) ----------
+// O CLAUDE.md manda "ao adicionar/mudar um check, reflita nos dois" — e isso era disciplina pura.
+// A disciplina falhou: em quatro PRs seguidos a numeracao da impl divergiu da spec sem ninguem ver,
+// a ponto de "check 12" significar coisas diferentes conforme o arquivo aberto.
+// A spec (commands/pp-validate.md) e a lista CANONICA e inclui checks que nao rodam aqui (shell,
+// PowerShell, enums de fluxo, dual-harness). Por isso a regra e assimetrica: numero que so existe
+// na spec e legitimo; numero da impl que nao existe la, ou com titulo que nao casa, e drift.
+const SPEC_FILE = path.join(ROOT, 'commands', 'pp-validate.md');
+if (fs.existsSync(SPEC_FILE) && fs.existsSync(GATE_IMPL)) {
+  const STOP = new Set(['para', 'como', 'esta', 'sao', 'com', 'sem', 'que', 'dos', 'das', 'nos',
+    'gerado', 'existe', 'existem', 'proibid', 'coerentes', 'sanity', 'files']);
+  // O sufixo de severidade e ruido: "(CRITICAL)" casaria "JSON parseable" com "Shell scripts".
+  const strip = (t) => t.replace(/\s*\((?:CRITICAL|HIGH|MEDIUM|LOW)[^)]*\)\s*$/i, '').trim();
+  const toks = (t) => new Set(strip(t).toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+    .filter((w) => w.length >= 4 && !STOP.has(w)));
+
+  const spec = new Map();
+  for (const m of read(SPEC_FILE).matchAll(/^###\s+(\d+)\.\s+(.+)$/gm)) spec.set(m[1], m[2].trim());
+  for (const m of read(GATE_IMPL).matchAll(/^\/\/ -{4,}\s*(\d+)\.\s+(.+?)\s*-{0,}$/gm)) {
+    const [, num, title] = m;
+    const specTitle = spec.get(num);
+    if (!specTitle) {
+      add('HIGH', 'gate-numbering', rel(GATE_IMPL),
+        `check ${num} ("${title}") nao existe na spec — a numeracao canonica e commands/pp-validate.md`);
+      continue;
+    }
+    const a = toks(title), b = toks(specTitle);
+    if (![...a].some((w) => b.has(w))) {
+      add('HIGH', 'gate-numbering', rel(GATE_IMPL),
+        `check ${num} e "${title}" aqui e "${specTitle}" na spec — mesmo numero, checks diferentes`);
     }
   }
 }

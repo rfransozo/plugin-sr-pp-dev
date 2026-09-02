@@ -385,6 +385,24 @@ O R2 indexa **caminhos completos** do schema — mapping aninhado por indentaç�
 | Skill sem as tabelas | ❌ | Opt-in por construção |
 | Config citada em prosa de agent/command | ❌ | O check lê receita, não prosa |
 
+### 18. Numeração do gate: spec × impl (HIGH)
+
+O `CLAUDE.md` manda *"ao adicionar/mudar um check, reflita nos dois"*. Isso era disciplina pura — e falhou: em quatro PRs seguidos a numeração da implementação divergiu desta spec sem ninguém ver, a ponto de **"check 12" significar coisas diferentes conforme o arquivo aberto**.
+
+**Esta lista é a numeração canônica.** Ela é maior que o `validate.cjs` de propósito: inclui os checks que rodam em outro lugar — `shellcheck` e `PSScriptAnalyzer` no CI (`lint-scripts`), o `build-copilot check`, e os que exigem julgamento do LLM.
+
+Por isso a regra é **assimétrica**:
+
+| Situação | Veredito |
+|---|---|
+| Número existe só aqui na spec | ✅ legítimo — é o subconjunto determinístico |
+| Número na impl que não existe aqui | 🟠 HIGH |
+| Mesmo número, títulos sem nenhum token em comum | 🟠 HIGH — são checks diferentes com o mesmo rótulo |
+
+O sufixo de severidade (`(HIGH)`, `(CRITICAL)`) é removido antes de comparar: sem isso, `JSON parseable` casaria com `Shell scripts` porque ambos terminam em `(CRITICAL)`.
+
+**Não pega**: check implementado sem entrada nenhuma na spec **e** sem cabeçalho numerado — quem não se declara não é conferido, como no R3 e no check 17.
+
 ## Quando rodar
 
 - **Antes de cada `/pp-review-pr` ou `gh pr create`** — pega 80%+ do que o Copilot reviewer flagga
