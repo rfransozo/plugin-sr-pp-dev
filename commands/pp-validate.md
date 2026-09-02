@@ -388,7 +388,7 @@ O R2 indexa **caminhos completos** do schema — mapping aninhado por indentaç�
 ## Quando rodar
 
 - **Antes de cada `/pp-review-pr` ou `gh pr create`** — pega 80%+ do que o Copilot reviewer flagga
-- **Em hook PreToolUse de `mcp__github__create_pull_request`** (recomendado mas não default — adicione manualmente em `.claude/settings.json` se quiser bloqueio automático)
+- **Em hook PreToolUse de `mcp__github__create_pull_request`** — no Claude Code isso **já está ativo** por `hooks/hooks.json` (lembrete, não bloqueio; cala quando `/pp-pr-preflight` grava o marcador do commit). O bundle Copilot não tem mecanismo de hook, então lá é disciplina
 - **Em CI**: `claude-code -p "/pp-validate --strict --json" > validate.json`
 
 ## Reference

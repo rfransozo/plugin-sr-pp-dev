@@ -53,7 +53,7 @@ Para cada `.md` modificado:
 #### 3a-bis. Contradição interna — o catálogo, não "procure incoerências"
 
 **É a única classe de defeito do repo sem check mecânico**, e a razão está medida: uma heurística de
-polaridade ancorada em token (proibição + obrigação sobre o mesmo identificador) produziu **14 falso
+polaridade ancorada em token (proibição + obrigação sobre o mesmo identificador) produziu **14 falsos
 positivos e zero verdadeiros** contra o histórico do repo. "X nunca é hardcoded" + "X é obrigatório"
 não é contradição, e a contradição real costuma estar entre uma **proibição** e uma **especificação
 nominal sem verbo** — que nenhum marcador lexical pega.
