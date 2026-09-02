@@ -179,7 +179,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"$head = (git rev-parse HEAD 2>$null); $mark = ''; if (Test-Path '.git/pp-preflight-ok') { $mark = (Get-Content '.git/pp-preflight-ok' -Raw).Trim() }; if ($env:PP_PREFLIGHT_OK -ne '1' -and ($mark -eq '' -or $mark -ne $head)) { Write-Warning '[preflight] PR sendo aberto sem /pp-pr-preflight neste commit. O gate (17 checks) cobre o que e mecanico; contradicao semantica em prosa NAO tem check e so a review pega. Rode /pp-pr-preflight — o veredito READY grava o marcador e o aviso cala ate o proximo commit.' }\""
+            "command": "powershell -NoProfile -Command \"$head = (git rev-parse HEAD 2>$null); $mark = ''; if (Test-Path '.git/pp-preflight-ok') { $mark = (Get-Content '.git/pp-preflight-ok' -Raw).Trim() }; if ($env:PP_PREFLIGHT_OK -ne '1' -and ($mark -eq '' -or $mark -ne $head)) { Write-Warning '[preflight] PR sendo aberto sem /pp-pr-preflight neste commit. O gate cobre o que e mecanico; contradicao semantica em prosa NAO tem check e so a review pega. Rode /pp-pr-preflight — o veredito READY grava o marcador e o aviso cala ate o proximo commit.' }\""
           }
         ]
       },

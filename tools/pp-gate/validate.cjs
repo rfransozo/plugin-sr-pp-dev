@@ -37,6 +37,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
+const GATE_IMPL = path.join(__dirname, 'validate.cjs');
 
 // Arquivos que documentam OS PRÓPRIOS checks e por isso contêm refs de EXEMPLO
 // (ex.: `subagent="bar-engineer"` inexistente). Excluídos das varreduras de refs.
@@ -83,7 +84,13 @@ function mdFiles(dir) {
   return walk(path.join(ROOT, dir)).filter((f) => f.endsWith('.md'));
 }
 
-// ---------- 1. JSON parseable (CRITICAL) ----------
+// Numeracao canonica: commands/pp-validate.md. Estes checks — ou PARTES deles — rodam fora daqui:
+//   1  -> shellcheck (CI, lint-scripts): inteiro fora
+//   2  -> PSScriptAnalyzer (CI, lint-scripts); a parte do BOM roda abaixo, sob o mesmo numero
+//   6  -> enums em fluxo: exige julgamento do LLM, nao tem forma deterministica
+//   11 -> dual-harness (build-copilot check): inteiro fora
+// O check 18 confere, por `id:`, que a numeracao nao volte a divergir da spec.
+// ---------- 5. JSON parseable (CRITICAL) · id: json-parseable ----------
 for (const r of ['.claude-plugin/plugin.json', 'package.json', 'marketplace.json',
   '.claude-plugin/marketplace.json', '.mcp.json', 'hooks/hooks.json']) {
   const p = path.join(ROOT, r);
@@ -92,7 +99,7 @@ for (const r of ['.claude-plugin/plugin.json', 'package.json', 'marketplace.json
   catch (e) { add('CRITICAL', 'json', r, `JSON inválido: ${e.message}`); }
 }
 
-// ---------- 2. backlog paralelo proibido (CRITICAL) ----------
+// ---------- 7. backlog paralelo proibido (CRITICAL) · id: no-parallel-backlog ----------
 for (const f of walk(ROOT)) {
   const r = rel(f);
   if (r.startsWith('copilot-bundle/')) continue; // bundle é gerado
@@ -115,7 +122,7 @@ const counts = { agents: validAgents.size, skills: skillDirs.length, commands: c
 const sourceMd = [...mdFiles('agents'), ...mdFiles('commands'), ...mdFiles('skills')]
   .filter((f) => !META_FILES.has(rel(f)));
 
-// ---------- 3. refs subagent="X" existem (CRITICAL) ----------
+// ---------- 3. refs subagent="X" existem (CRITICAL) · id: agent-refs ----------
 for (const f of sourceMd) {
   const content = read(f);
   for (const m of content.matchAll(/subagent="([a-z0-9-]+)"/g)) {
@@ -125,7 +132,7 @@ for (const f of sourceMd) {
   }
 }
 
-// ---------- 4. refs mcp__<server>__ usam server conhecido (HIGH) ----------
+// ---------- 4. refs mcp__<server>__ usam server conhecido (HIGH) · id: mcp-refs ----------
 for (const f of sourceMd) {
   const content = read(f);
   const seen = new Set();
@@ -137,7 +144,7 @@ for (const f of sourceMd) {
   }
 }
 
-// ---------- 5. counts coerentes (MEDIUM) ----------
+// ---------- 8. counts coerentes (MEDIUM) · id: counts ----------
 // Só exige PRESENÇA do count correto (ignora números históricos de changelog).
 const countDocs = ['README.md', 'package.json', '.claude-plugin/plugin.json', 'marketplace.json'];
 for (const r of countDocs) {
@@ -158,7 +165,7 @@ for (const r of countDocs) {
   }
 }
 
-// ---------- 6. frontmatter name casa com pasta/arquivo (LOW) ----------
+// ---------- 10. frontmatter name casa com pasta/arquivo (LOW) · id: frontmatter ----------
 for (const name of validAgents) {
   const fm = frontmatterName(read(path.join(ROOT, 'agents', `${name}.md`)));
   if (fm !== null && fm !== name) {
@@ -172,7 +179,7 @@ for (const d of skillDirs) {
   }
 }
 
-// ---------- 7. PS1 tem UTF-8 BOM (HIGH) ----------
+// ---------- 2. PowerShell scripts: PS1 tem UTF-8 BOM (HIGH) · id: powershell ----------
 for (const f of walk(ROOT)) {
   if (!f.endsWith('.ps1')) continue;
   const r = rel(f);
@@ -183,7 +190,7 @@ for (const f of walk(ROOT)) {
   }
 }
 
-// ---------- 8. spec frontmatter sanity (MEDIUM) — no-op se sem specs ----------
+// ---------- 9. spec frontmatter sanity (MEDIUM) — no-op se sem specs · id: spec-frontmatter ----------
 const specsDir = path.join(ROOT, '_LLM', 'specs');
 if (fs.existsSync(specsDir)) {
   const VALID_STATUS = new Set(['draft', 'approved', 'implemented', 'deprecated']);
@@ -198,7 +205,7 @@ if (fs.existsSync(specsDir)) {
   }
 }
 
-// ---------- 9. literais de instância proibidos (HIGH) ----------
+// ---------- 12. literais de instância proibidos (HIGH) · id: instance-literals ----------
 // O plugin é genérico: endpoint, chave e host de uma instância concreta de cliente
 // pertencem ao trackerConfig (em ~/.claude/.../contexts/), nunca ao repo.
 // Os padrões exigem o VALOR concreto — placeholders (`<ref>`, `${baseUrl}`) e as
@@ -234,7 +241,7 @@ for (const f of walk(ROOT)) {
   }
 }
 
-// ---------- 10. refs a skills existem (HIGH) ----------
+// ---------- 13. refs a skills existem (HIGH) · id: skill-refs ----------
 // O check 3 cobre so `subagent="X"`. Sem isto, remover/renomear uma skill e deixar
 // a referencia orfa passa no CI limpo — o que ja aconteceu duas vezes neste repo.
 // Tres regras, todas de baixo falso-positivo:
@@ -268,7 +275,7 @@ for (const f of sourceMd) {
   }
 }
 
-// ---------- 11. qualidade da description (HIGH/MEDIUM/LOW) ----------
+// ---------- 14. qualidade da description (HIGH/MEDIUM/LOW) · id: description-quality ----------
 // A description E o mecanismo de selecao: o modelo ve name+description e decide
 // se puxa a skill / invoca o agent. Description ruim = conteudo inalcancavel —
 // falha silenciosa que passa em todos os outros checks.
@@ -331,7 +338,7 @@ for (const f of [...mdFiles('skills'), ...mdFiles('agents'), ...mdFiles('command
 const strict = process.argv.includes('--strict');
 const asJson = process.argv.includes('--json');
 
-// ---------- 15. agent gerado truncado na cauda (HIGH) ----------
+// ---------- 15. agent gerado truncado na cauda (HIGH) · id: bundle-truncated ----------
 // O `build-copilot check` so garante que o bundle esta EM SYNC — nao que esta INTEIRO. Quando um
 // agent passa de 30k chars, o gerador corta; se o corte for na CAUDA, somem as secoes finais, que
 // e onde moram `Approval Criteria`, o contrato de output e a proibicao de `./backlog/`. O harness
@@ -351,7 +358,7 @@ if (fs.existsSync(bundleAgentsDir)) {
   }
 }
 
-// ---------- 16. contrato de delegacao: prompt x agent (HIGH) ----------
+// ---------- 16. contrato de delegacao: prompt x agent (HIGH) · id: delegation-contract ----------
 // Modo de falha dominante do repo: um arquivo EXIGE o que o outro NAO PRODUZ. Cinco PRs seguidos
 // (#42, #43, #46, #47 e a review do #47) tiveram uma instancia, sempre pega pela review humana e
 // nunca pelo gate. Duas regras, ambas ancoradas em convencao que o repo ja usa:
@@ -453,7 +460,7 @@ for (const f of sourceMd) {
   }
 }
 
-// ---------- 17. receita x schema: config referenciada e nao declarada (HIGH) ----------
+// ---------- 17. receita x schema: config referenciada e nao declarada (HIGH) · id: recipe-config ----------
 // A receita e o bloco de config sao DOIS artefatos que precisam concordar, e nada os amarrava.
 // Quebrou duas vezes na classe deskpro (#47 identity sem os campos de profiles-lookup, #49 tabela
 // de comentarios sem colunas) e uma terceira ficou viva no main ate este PR.
@@ -537,6 +544,47 @@ for (const f of sourceMd) {
     if (![...paths].some((pp) => rx.test(pp))) {
       add('HIGH', 'recipe-config', rel(f),
         `\`\${${v}}\` aponta para \`${clean}\`, que o bloco de schema desta skill nao declara`);
+    }
+  }
+}
+
+// ---------- 18. numeracao do gate: spec x impl (HIGH) · id: gate-numbering ----------
+// O CLAUDE.md manda "ao adicionar/mudar um check, reflita nos dois" — e isso era disciplina pura.
+// A disciplina falhou: em quatro PRs seguidos a numeracao da impl divergiu da spec sem ninguem ver,
+// a ponto de "check 12" significar coisas diferentes conforme o arquivo aberto.
+// A spec (commands/pp-validate.md) e a lista CANONICA e inclui checks que nao rodam aqui (shell,
+// PowerShell, enums de fluxo, dual-harness). Por isso a regra e assimetrica: numero que so existe
+// na spec e legitimo; numero da impl que nao existe la, ou com titulo que nao casa, e drift.
+const SPEC_FILE = path.join(ROOT, 'commands', 'pp-validate.md');
+if (fs.existsSync(SPEC_FILE) && fs.existsSync(GATE_IMPL)) {
+  // Cada check carrega um `id:` estavel nos DOIS arquivos, e a comparacao e por id — nunca por
+  // titulo. Comparar titulo por "algum token em comum" nao prova nada: trocar os numeros de 3 e 4
+  // passaria (ambos tem "refs"), e "Shell scripts" numerado como 2 passaria contra "PowerShell
+  // scripts" (ambos tem "scripts"). Ou seja, o check ficaria limpo diante do drift que existe para
+  // barrar. O id resolve porque e explicito: quem renumera tem de mover o id junto.
+  const ID_RE = /(\d+)\.[^\n]*?·\s*id:\s*([a-z][a-z0-9-]*)/;
+  const specById = new Map();
+  for (const line of read(SPEC_FILE).split('\n')) {
+    if (!/^###\s/.test(line)) continue;
+    const m = line.match(ID_RE);
+    if (m) specById.set(m[2], m[1]);
+  }
+  for (const line of read(GATE_IMPL).split('\n')) {
+    if (!/^\/\/ -{4,}\s*\d+\./.test(line)) continue;
+    const m = line.match(ID_RE);
+    if (!m) {                       // sem id nao ha o que conferir — opt-in, como no R3 e no 17
+      add('HIGH', 'gate-numbering', rel(GATE_IMPL),
+        `cabecalho de check sem \`id:\` — sem ele a numeracao nao e conferida contra a spec: ${line.trim().slice(0, 70)}`);
+      continue;
+    }
+    const [, num, id] = m;
+    const specNum = specById.get(id);
+    if (!specNum) {
+      add('HIGH', 'gate-numbering', rel(GATE_IMPL),
+        `check \`${id}\` nao existe na spec — a numeracao canonica e commands/pp-validate.md`);
+    } else if (specNum !== num) {
+      add('HIGH', 'gate-numbering', rel(GATE_IMPL),
+        `check \`${id}\` e ${num} aqui e ${specNum} na spec — o mesmo check com dois numeros`);
     }
   }
 }
