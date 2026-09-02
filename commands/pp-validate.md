@@ -16,7 +16,7 @@ Valida o estado atual do repositório do plugin antes de abrir PR. Pega bugs nas
 
 ## Checks
 
-### 1. Shell scripts (CRITICAL)
+### 1. Shell scripts (CRITICAL) · id: shellcheck
 
 ```bash
 # Para cada .sh / .bash modificado (git diff main...HEAD --name-only):
@@ -28,7 +28,7 @@ grep -nE 'done\s*<\s*<\(' <files>     # process substitution non-POSIX
 grep -nE '\[\s+-f\s+\*' <files>        # glob em [ -f ]
 ```
 
-### 2. PowerShell scripts (HIGH)
+### 2. PowerShell scripts (HIGH) · id: powershell
 
 ```powershell
 foreach ($f in Get-ChildItem -Recurse -Filter "*.ps1") {
@@ -45,7 +45,7 @@ foreach ($f in Get-ChildItem -Recurse -Filter "*.ps1") {
 }
 ```
 
-### 3. Refs de agent/skill/command (CRITICAL)
+### 3. Refs de agent/skill/command (CRITICAL) · id: agent-refs
 
 ```bash
 # Lista os válidos — comm exige BOTH inputs ordenados (sort -u)
@@ -64,7 +64,7 @@ comm -23 /tmp/referenced-agents.txt /tmp/valid-agents.txt
 
 Aplique o mesmo pattern para skills (busca padrão `` `<skill-name>` skill `` em markdowns) e commands (busca `/<command>` que não casa com `commands/<command>.md`).
 
-### 4. MCP tool refs (HIGH)
+### 4. MCP tool refs (HIGH) · id: mcp-refs
 
 ```bash
 # MCP servers bundled em .mcp.json:
@@ -81,7 +81,7 @@ grep -rEnh 'mcp__[a-z_-]+__[a-z_]+' agents/ commands/ skills/ | \
 # Servers desconhecidos = potencial bug; flag.
 ```
 
-### 5. JSON files parseable (CRITICAL)
+### 5. JSON files parseable (CRITICAL) · id: json-parseable
 
 ```bash
 for f in hooks/hooks.json .mcp.json .claude-plugin/plugin.json marketplace.json; do
@@ -89,7 +89,7 @@ for f in hooks/hooks.json .mcp.json .claude-plugin/plugin.json marketplace.json;
 done
 ```
 
-### 6. Enums em fluxos (MEDIUM)
+### 6. Enums em fluxos (MEDIUM) · id: flow-enums
 
 Decisões baseadas em enum value devem ter o enum declared em schema. Casos conhecidos:
 
@@ -100,7 +100,7 @@ grep -A2 '"verdict"' agents/pp-test-engineer.md | head -20
 # Espera ver: "verdict": "pass|warning|fail|blocked" no schema
 ```
 
-### 7. Anti-pattern: backlog paralelo (CRITICAL)
+### 7. Anti-pattern: backlog paralelo (CRITICAL) · id: no-parallel-backlog
 
 ```bash
 # Hard rule do plugin (PR #3): tracker é fonte única
@@ -108,7 +108,7 @@ find . -path ./node_modules -prune -o -path './backlog/*.json' -print
 # Deve retornar 0 matches.
 ```
 
-### 8. Counts coerentes (LOW)
+### 8. Counts coerentes (LOW) · id: counts
 
 ```bash
 N_AGENTS=$(find agents -maxdepth 1 -name '*.md' | wc -l)
@@ -122,7 +122,7 @@ grep -E "[0-9]+ commands" README.md package.json .claude-plugin/plugin.json
 
 Confirme que os números no README/package.json/plugin.json batem com o filesystem. PRs anteriores tiveram drift (ver PR #6 onde virou 47→52 sem atualizar package.json descrição inicialmente).
 
-### 9. Spec frontmatter sanity (MEDIUM)
+### 9. Spec frontmatter sanity (MEDIUM) · id: spec-frontmatter
 
 Para cada `./_LLM/specs/SPEC-*.md` (spec-driven artifacts owned by `pp-orchestrator`, ver `skills/pp-spec-authoring/SKILL.md`):
 
@@ -163,7 +163,7 @@ done
 
 Severidade MEDIUM — uma spec com schema quebrado bloqueia o test gate (`verdict: blocked`), mas não derruba o plugin todo. Em CI com `--strict`, vira blocker.
 
-### 10. Frontmatter sanity (LOW)
+### 10. Frontmatter sanity (LOW) · id: frontmatter
 
 ```bash
 # name no frontmatter deve casar com nome da pasta/arquivo:
@@ -180,7 +180,7 @@ for d in skills/*/; do
 done
 ```
 
-### 11. Dual-harness sync (CRITICAL)
+### 11. Dual-harness sync (CRITICAL) · id: dual-harness
 
 O bundle Copilot (`copilot-bundle/`) é **derivado** da fonte por `tools/build-copilot/index.cjs`. Uma PR que muda `agents/skills/commands/.mcp.json/CLAUDE.md` **sem** regenerar o bundle deixa os dois harnesses fora de sync — o `check` pega isso mecanicamente:
 
@@ -193,7 +193,7 @@ node tools/build-copilot/index.cjs check
 
 Mesmo check roda no CI do repo (`.github/workflows/dual-harness-check.yml`, required status check). Severidade CRITICAL — bundle stale = a edição não chegou no harness VS Code (viola a Dual-harness discipline do `CLAUDE.md`).
 
-### 12. Literais de instância (HIGH)
+### 12. Literais de instância (HIGH) · id: instance-literals
 
 O plugin é **genérico**: endpoint, chave e host de uma instância concreta de cliente pertencem ao `trackerConfig` (em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md`), **nunca** ao repositório. É o que permite a segunda e a terceira consultoria entrarem como config nova, sem código novo — e evita vazar identificador de sistema de terceiro num repo público.
 
@@ -214,7 +214,7 @@ Exclusões: `copilot-bundle/` (gerado da fonte já varrida) e os `META_FILES` (`
 
 Severidade HIGH: chave elevada ou endpoint de cliente commitado é incidente, não estilo. Ver guardrail G13 em `deskpro-patterns`.
 
-### 13. Refs a skills existem (HIGH)
+### 13. Refs a skills existem (HIGH) · id: skill-refs
 
 O check 3 valida `subagent="X"` contra `agents/`. **Referência a skill não era validada por nada** — remover ou renomear uma skill e deixar `` `x-patterns` skill `` num agent passava no CI limpo. A rede era a checagem humana de `/pp-validate` e a regra do `CLAUDE.md`; na prática o repo acumulou 6 refs quebradas.
 
@@ -230,7 +230,7 @@ Escopo: `agents/`, `commands/`, `skills/`, menos `META_FILES`. Nomes de agent e 
 
 Severidade HIGH: uma skill referenciada e inexistente é instrução que o agent não consegue seguir — falha silenciosa, não erro.
 
-### 14. Qualidade da description (HIGH / MEDIUM / LOW)
+### 14. Qualidade da description (HIGH / MEDIUM / LOW) · id: description-quality
 
 A `description` **é o mecanismo de seleção**: o modelo vê `name` + `description` e decide se puxa a skill ou invoca o agent; o corpo só entra depois. Description ruim não gera erro — gera conteúdo inalcançável, que passa em todos os outros checks.
 
@@ -300,7 +300,7 @@ Se `--strict` e há blockers: `exit 1`.
 }
 ```
 
-### 15. Agent gerado truncado na cauda (HIGH)
+### 15. Agent gerado truncado na cauda (HIGH) · id: bundle-truncated
 
 O `build-copilot check` garante que o bundle está **em sync** — não que está **inteiro**. Quando um agent passa de 30.000 chars, o gerador corta; se o corte sai na **cauda**, somem as seções finais, que é onde moram `Approval Criteria`, o contrato de output e a proibição de `./backlog/`. O harness Copilot regride e o CI passa limpo. Aconteceu no PR #47: o `work-tracker-engineer` cresceu, o bundle ficou em sync com um corpo cortado, e a regra dura sumiu do outro harness.
 
@@ -315,7 +315,7 @@ O que **é** finding: sobrar truncamento de **cauda**, sinal de que não havia r
 
 Correção: compactar o agent-fonte, ou transformar receita por ferramenta em subseção `### ` para que o gerador tenha o que descartar.
 
-### 16. Contrato de delegação: prompt × agent (HIGH)
+### 16. Contrato de delegação: prompt × agent (HIGH) · id: delegation-contract
 
 O modo de falha dominante deste repo é **um arquivo exigir o que o outro não produz**. Cinco PRs seguidos (#42, #43, #46, #47 e a review do #47) tiveram uma instância; a review humana pegou todas, o gate não pegou nenhuma.
 
@@ -353,7 +353,7 @@ Um check que parece cobrir mais do que cobre é pior que um check ausente: desli
 
 Ou seja: cobre **uma forma** da classe. As outras continuam dependendo da review.
 
-### 17. Receita × schema: config referenciada e não declarada (HIGH)
+### 17. Receita × schema: config referenciada e não declarada (HIGH) · id: recipe-config
 
 A receita e o bloco de configuração são **dois artefatos que precisam concordar**, e nada os amarrava. Quebrou duas vezes na classe `deskpro` — `identity` sem os campos de `profiles-lookup` (#47) e a tabela de comentários sem colunas mapeadas (#49) — e uma terceira instância ficou **viva no `main`** até este PR: a receita de leitura de comentários usava `${fk_ticket}`, variável que não existia em lugar nenhum.
 
@@ -385,7 +385,7 @@ O R2 indexa **caminhos completos** do schema — mapping aninhado por indentaç�
 | Skill sem as tabelas | ❌ | Opt-in por construção |
 | Config citada em prosa de agent/command | ❌ | O check lê receita, não prosa |
 
-### 18. Numeração do gate: spec × impl (HIGH)
+### 18. Numeração do gate: spec × impl (HIGH) · id: gate-numbering
 
 O `CLAUDE.md` manda *"ao adicionar/mudar um check, reflita nos dois"*. Isso era disciplina pura — e falhou: em quatro PRs seguidos a numeração da implementação divergiu desta spec sem ninguém ver, a ponto de **"check 12" significar coisas diferentes conforme o arquivo aberto**.
 
@@ -393,15 +393,18 @@ O `CLAUDE.md` manda *"ao adicionar/mudar um check, reflita nos dois"*. Isso era 
 
 Por isso a regra é **assimétrica**:
 
+Cada check carrega um **`· id: <slug>` estável** no cabeçalho, dos dois lados, e a comparação é **por id** — nunca por título:
+
 | Situação | Veredito |
 |---|---|
-| Número existe só aqui na spec | ✅ legítimo — é o subconjunto determinístico |
-| Número na impl que não existe aqui | 🟠 HIGH |
-| Mesmo número, títulos sem nenhum token em comum | 🟠 HIGH — são checks diferentes com o mesmo rótulo |
+| `id` existe só aqui na spec | ✅ legítimo — a impl é o subconjunto determinístico |
+| `id` da impl não existe aqui | 🟠 HIGH |
+| Mesmo `id` com números diferentes nos dois arquivos | 🟠 HIGH |
+| Cabeçalho de check na impl **sem** `id:` | 🟠 HIGH — sem id não há o que conferir |
 
-O sufixo de severidade (`(HIGH)`, `(CRITICAL)`) é removido antes de comparar: sem isso, `JSON parseable` casaria com `Shell scripts` porque ambos terminam em `(CRITICAL)`.
+**Por que id e não título.** Comparar título por "algum token em comum" não prova nada: trocar os números dos checks 3 e 4 passaria (ambos têm `refs`), e `Shell scripts` numerado como 2 passaria contra `PowerShell scripts` (ambos têm `scripts`). O check ficaria limpo diante do drift que existe para barrar — foi assim que ele nasceu, e a review pegou. O `id` resolve porque é explícito: quem renumera tem de mover o id junto.
 
-**Não pega**: check implementado sem entrada nenhuma na spec **e** sem cabeçalho numerado — quem não se declara não é conferido, como no R3 e no check 17.
+**Não pega**: check implementado **sem cabeçalho numerado nenhum** — código solto no `validate.cjs` que não se declara como check não é conferido por ninguém.
 
 ## Quando rodar
 
