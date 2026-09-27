@@ -2,7 +2,9 @@
 
 > Gerado por `tools/build-copilot` a partir da fonte do plugin **sr-pp-dev** (harness Claude Code). NÃO editar à mão — edite a fonte e rode o generator.
 >
-> **Este é o harness VS Code Copilot**: você tem o conhecimento (skills), os specialists (personas) e um gate de merge no CI. O **motor orquestrado completo** (intake 12-fases, delegação sequenciada, ledger auditável) vive no harness Claude Code.
+> **Escopo deste arquivo**: conhecimento (skills), specialists (personas) e gate de merge no CI. O **motor orquestrado completo** (intake 12-fases, delegação sequenciada, ledger auditável) vive no harness **Claude Code**, com o plugin instalado.
+>
+> **Se você é o Claude Code lendo isto como project instructions**: desde a v2.1.277 o Claude Code lê `AGENTS.md` quando o repositório não tem `CLAUDE.md` no working dir ou acima — então este arquivo pode ter chegado até você por esse caminho. Ele é o espelho gerado para o VS Code Copilot. Com o plugin `sr-pp-dev` instalado, **o plugin é a fonte de verdade** e este arquivo é redundante; sem o plugin, use-o como knowledge-pack e não como motor.
 
 ## Convenções
 - Comunicação com o usuário em **português brasileiro (pt-BR)**; código, identifiers, Power Fx keywords e nomes de API Microsoft em canonical English.

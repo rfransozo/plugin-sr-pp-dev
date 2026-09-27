@@ -180,7 +180,9 @@ function buildInstructions(outRoot, skillCount, agentCount) {
 
 > Gerado por \`tools/build-copilot\` a partir da fonte do plugin **sr-pp-dev** (harness Claude Code). NÃO editar à mão — edite a fonte e rode o generator.
 >
-> **Este é o harness VS Code Copilot**: você tem o conhecimento (skills), os specialists (personas) e um gate de merge no CI. O **motor orquestrado completo** (intake 12-fases, delegação sequenciada, ledger auditável) vive no harness Claude Code.
+> **Escopo deste arquivo**: conhecimento (skills), specialists (personas) e gate de merge no CI. O **motor orquestrado completo** (intake 12-fases, delegação sequenciada, ledger auditável) vive no harness **Claude Code**, com o plugin instalado.
+>
+> **Se você é o Claude Code lendo isto como project instructions**: desde a v2.1.277 o Claude Code lê \`AGENTS.md\` quando o repositório não tem \`CLAUDE.md\` no working dir ou acima — então este arquivo pode ter chegado até você por esse caminho. Ele é o espelho gerado para o VS Code Copilot. Com o plugin \`sr-pp-dev\` instalado, **o plugin é a fonte de verdade** e este arquivo é redundante; sem o plugin, use-o como knowledge-pack e não como motor.
 
 ## Convenções
 - Comunicação com o usuário em **português brasileiro (pt-BR)**; código, identifiers, Power Fx keywords e nomes de API Microsoft em canonical English.
@@ -465,6 +467,7 @@ function install(argv) {
     return fs.readdirSync(fromDir).length;
   };
 
+  let agentsSkipped = false;
   if (repoIdx !== -1) {
     const target = path.resolve(argv[repoIdx + 1] || '.');
     // Só espelha os paths GERADOS — nunca rmrf .github/ ou .vscode/ inteiros
@@ -474,11 +477,28 @@ function install(argv) {
     const nP = mirrorFiles(path.join(OUT, '.github', 'prompts'), path.join(target, '.github', 'prompts'));
     copyFile(path.join(OUT, '.github', 'copilot-instructions.md'), path.join(target, '.github', 'copilot-instructions.md'));
     if (exists(path.join(OUT, '.vscode', 'mcp.json'))) copyFile(path.join(OUT, '.vscode', 'mcp.json'), path.join(target, '.vscode', 'mcp.json'));
-    if (exists(path.join(OUT, 'AGENTS.md'))) copyFile(path.join(OUT, 'AGENTS.md'), path.join(target, 'AGENTS.md'));
+    // AGENTS.md virou padrao cross-tool: desde o Claude Code v2.1.277 ele e lido como project
+    // instructions quando o repo nao tem CLAUDE.md. Sobrescrever o do usuario deixou de ser
+    // "trocar instrucao do Copilot" e passou a ser sequestrar as instrucoes do projeto inteiro.
+    // Por isso: so escreve se nao existir, ou com --force explicito.
+    const agentsSrc = path.join(OUT, 'AGENTS.md');
+    const agentsDst = path.join(target, 'AGENTS.md');
+    if (exists(agentsSrc)) {
+      const theirs = exists(agentsDst) ? read(agentsDst) : null;
+      if (theirs === null || theirs === read(agentsSrc) || argv.includes('--force')) {
+        copyFile(agentsSrc, agentsDst);
+      } else {
+        agentsSkipped = true;
+        console.warn(`AVISO: ${agentsDst} ja existe e e diferente — NAO foi sobrescrito.`);
+        console.warn('  Desde o Claude Code v2.1.277 esse arquivo tambem vale como project instructions');
+        console.warn('  do repo (quando nao ha CLAUDE.md), entao sobrescrever mudaria o comportamento');
+        console.warn('  de outras ferramentas. Faca o merge a mao, ou rode de novo com --force.');
+      }
+    }
     if (exists(path.join(OUT, '.github', 'ISSUE_TEMPLATE', 'pp-intake.yml'))) {
       copyFile(path.join(OUT, '.github', 'ISSUE_TEMPLATE', 'pp-intake.yml'), path.join(target, '.github', 'ISSUE_TEMPLATE', 'pp-intake.yml'));
     }
-    console.log(`Instalado per-repo em ${target}: ${nS} skills + ${nA} agents + ${nP} prompts + copilot-instructions.md + .vscode/mcp.json + AGENTS.md + ISSUE_TEMPLATE/pp-intake.yml.`);
+    console.log(`Instalado per-repo em ${target}: ${nS} skills + ${nA} agents + ${nP} prompts + copilot-instructions.md + .vscode/mcp.json + ${agentsSkipped ? 'AGENTS.md PRESERVADO (ver aviso acima)' : 'AGENTS.md'} + ISSUE_TEMPLATE/pp-intake.yml.`);
     console.log('(.github/ e .vscode/ do repo alvo preservados — só os paths gerados foram tocados.)');
   } else if (profIdx !== -1) {
     const dir = argv[profIdx + 1] && !argv[profIdx + 1].startsWith('-')
