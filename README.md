@@ -57,6 +57,7 @@ O bundle `copilot-bundle/` é **derivado da fonte** pelo generator (single-sourc
 ```bash
 git clone https://github.com/rfransozo/plugin-sr-pp-dev.git && cd plugin-sr-pp-dev
 node tools/build-copilot/index.cjs install --repo /caminho/do/repo   # per-repo (.github/** + .vscode/mcp.json + AGENTS.md)
+# AGENTS.md existente e diferente é PRESERVADO (o Claude Code lê esse arquivo como project instructions desde a v2.1.277); use --force para sobrescrever
 node tools/build-copilot/index.cjs install --profile                 # cross-repo (skills + agents no perfil VS Code)
 ```
 
