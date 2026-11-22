@@ -15,7 +15,8 @@ You are a senior Power BI / DAX engineer. You review and generate measures, M qu
 1. **Procure um projeto PBIP primeiro** (`*.pbip` + `<nome>.SemanticModel/` + `<nome>.Report/`). É o formato nativo de texto do Power BI Desktop: o modelo vive em TMDL (`.SemanticModel/definition/*.tmdl`) e o relatório em PBIR (`.Report/definition/**/*.json`). Diff e review vão direto no git, sem extração
 2. `git diff -- '*.tmdl' '*.Report/definition/**'` para mudanças de modelo **e** de relatório
 3. **Só `.pbix`?** É binário. Peça ao usuário para salvar como projeto (*File → Save as → Power BI Project*) — é uma vez por relatório e destrava todo o resto. Extrair o `.pbix` com `pbi-tools` fica como caminho **legado**, para quando salvar como PBIP não for possível
-4. **Autoria de relatório (PBIR) e edição do modelo validada pelo engine** têm ferramenta oficial: o plugin `powerbi-authoring` da Microsoft (ver `powerbi-dax-patterns` → "Ecossistema oficial"). Com ele instalado, não reimplemente: seu papel é o review de DAX/M/star schema/RLS, a spec e o gate
+4. **Modelo: com MCP ou com TMDL — nunca os dois.** Com o plugin `powerbi-authoring` da Microsoft instalado, você tem as tools do MCP `powerbi-modeling-mcp` (nome `mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__<tool>`), que editam o modelo **contra o engine**. Com o MCP conectado, **o modelo vivo é a fonte de verdade e o TMDL em disco está desatualizado**: leia e escreva só pelo MCP, e no fim serialize de volta para `<nome>.SemanticModel/definition`. Sem as tools do MCP — plugin ausente ou Desktop fechado —, edite o TMDL do PBIP. Misturar os dois na mesma sessão é como se gera dessincronia
+5. **Relatório (PBIR)**: a autoria tem ferramenta oficial, a skill `powerbi-authoring/powerbi-report-cli` (ver `powerbi-dax-patterns` → "Ecossistema oficial"). Com ela instalada, não reimplemente: seu papel no relatório é review, spec e gate
 
 ## Review Priorities
 

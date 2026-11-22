@@ -129,7 +129,7 @@ Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review
 
 ### Referências em markdown
 
-- **Todo `mcp__<server>__<tool>` referenciado deve existir.** Server `ado` é bundled; `microsoft-learn` é bundled; `playwright` é bundled. **GitHub MCP NÃO é bundled** — só host-injection ou setup manual (documentado em `commands/pp-review-pr.md`).
+- **Todo `mcp__<server>__<tool>` referenciado deve existir — e no campo certo, com o nome certo.** Servidor bundlado por plugin tem tool **escopada**: `mcp__plugin_plugin-sr-pp-dev_<server>__<tool>`. Essa é a forma obrigatória em campo **resolvido por máquina** — `tools:` de agent, `allowed-tools` de skill, hook matcher, regra de permissão —, porque o nome curto não resolve com o plugin instalado e a entrada some em silêncio. Em **prosa**, a forma curta `mcp__<server>__<tool>` continua, por legibilidade, com uma nota no topo de cada agent que usa MCP. Servidores nossos: os do `.mcp.json` (`ado`, `microsoft-learn`, `playwright`, `azure`). **GitHub MCP NÃO é bundled** — host-injection, nome curto (`commands/pp-review-pr.md`). MCP de **outro** plugin só com entrada na allowlist `EXTERNAL_PLUGIN_SERVERS` do `validate.cjs`. Check 4 do gate.
 - **Todo `agents/<name>.md` referenciado em outro agent/skill/command deve existir como arquivo.** Antes de submeter, `grep -rEn 'subagent="[^"]+"' agents/ commands/ skills/` e cross-check com `ls agents/`.
 - **Todo `<skill-name>` referenciado** deve corresponder a uma pasta em `skills/<skill-name>/SKILL.md`. `find skills -name SKILL.md | sed 's|.*/skills/||;s|/SKILL.md||'` lista os válidos.
 - **Todo `task.type` em delegation matrices** deve aparecer em ≥2 lugares (orchestrator + agent ou skill referenciada). Tipos órfãos (mencionados só em uma lista) são geralmente bugs (ver PR #8: `foundry-rag-config-only` foi inventado e tive que remover).
@@ -175,11 +175,13 @@ Antes de abrir QUALQUER PR, faça self-review pra evitar o ciclo "Copilot review
 
 | Server | Setup |
 |--------|-------|
-| `ado` (`@azure-devops/mcp`) | `az login` + `AZURE_DEVOPS_ORG=<org>`. Conhecido bug de env var expansion em plugin `.mcp.json` (#9427) — workaround documentado no README. |
+| `ado` (`@azure-devops/mcp`) | `az login` + `AZURE_DEVOPS_ORG=<org>`. O bug de expansão de env var em `.mcp.json` de plugin (#9427) foi **fechado como concluído em dez/2025**; quem copiou o `ado` para um `.mcp.json` local por causa dele pode remover a cópia — **depois** de conferir em `/mcp` que `plugin:plugin-sr-pp-dev:ado` aparece como *connected*. |
 | `microsoft-learn` (HTTP) | Sem auth, sem setup. Endpoint público. |
 | `playwright` (`@playwright/mcp`) | `npx playwright install` na primeira execução (~150MB Chromium). |
 
 GitHub MCP **não é bundled**. Setup manual ou host-injection (Claude Code com integração GitHub).
+
+**Nome das tools**: instalado como plugin, cada servidor acima expõe as tools como `mcp__plugin_plugin-sr-pp-dev_<server>__<tool>` — ver "Referências em markdown". MCP de terceiro que usamos de propósito: `powerbi-modeling-mcp`, do plugin `powerbi-authoring` da Microsoft, pelo `powerbi-dax-engineer`.
 
 ## Pasta-por-pasta
 
