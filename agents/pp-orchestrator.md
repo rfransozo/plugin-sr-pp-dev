@@ -110,7 +110,7 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
 | `*.py` genérico Azure | `azure-integration-engineer` | Python Azure |
 | `*.ipynb`, `**/Notebooks/**`, `**/Lakehouse/**` | `fabric-engineer` | Fabric Notebooks / Lakehouse |
 | `*.kql` | `fabric-engineer` | KQL (Fabric Real-Time / ADX) |
-| `*.dax`, `*.tmdl`, `*.bim`, `*.pbip`, `*.pbit` | `powerbi-dax-engineer` | Power BI / DAX / Tabular Model |
+| `*.dax`, `*.tmdl`, `*.bim`, `*.pbip`, `*.pbit`, `*.pbir`, `*.pbism`, `*.SemanticModel/definition/**`, `*.Report/definition/**`, `*.Report/StaticResources/**` | `powerbi-dax-engineer` | Power BI — projeto PBIP inteiro: modelo (TMDL) **e** relatório (PBIR) |
 | `*.bicep`, `*.bicepparam`, `azuredeploy*.json`, `template.json`, `**/infra/**`, `**/iac/**` | `azure-integration-engineer` | IaC (Bicep / ARM) |
 | `host.json`, `local.settings.json`, `function.json` | `azure-integration-engineer` | Azure Functions config |
 | `apiDefinition.swagger.json`, `apiProperties.json` | `azure-integration-engineer` | Custom Connector |

@@ -1,6 +1,6 @@
 ---
 name: powerbi-dax-patterns
-description: Power BI DAX + Power Query M + semantic model + RLS/OLS — measures, time intelligence, context transition, star schema, query folding.
+description: Power BI DAX + Power Query M + semantic model + RLS/OLS — measures, time intelligence, context transition, star schema, query folding, projeto PBIP (modelo TMDL + relatório PBIR) e como dividir o trabalho com o plugin oficial powerbi-authoring da Microsoft (Modeling MCP, report CLI).
 origin: Plugin Sr PP Dev
 ---
 
@@ -141,6 +141,44 @@ Conditions:
 
 If exceeded, falls back to DirectQuery — silently. Monitor via "Storage mode by table".
 
+## Projeto PBIP — o formato de trabalho
+
+Salvar como **Power BI Project** (`.pbip`, em *File → Save as*) transforma o `.pbix` binário em texto versionável:
+
+| Camada | Pasta | Formato |
+|---|---|---|
+| Modelo semântico | `<nome>.SemanticModel/definition/` | **TMDL** — tabelas, colunas, measures, relacionamentos, RLS |
+| Relatório | `<nome>.Report/definition/` | **PBIR** — `report.json`, `pages/<id>/page.json`, `visuals/<id>/visual.json` |
+| Ponte | `<nome>.Report/definition.pbir` | aponta o relatório para o modelo |
+
+É **uma vez por relatório** e é pré-requisito de tudo abaixo — inclusive do review via `git diff`. Os dois diretórios são do `powerbi-dax-engineer` (File Ownership Matrix do orchestrator e `hooks/delegation-warn.ps1`).
+
+## Ecossistema oficial — plugin `powerbi-authoring`
+
+A Microsoft publica, no marketplace `fabric-collection` do repo `microsoft/skills-for-fabric` (MIT), o plugin **`powerbi-authoring`**:
+
+```
+/plugin marketplace add microsoft/skills-for-fabric
+/plugin install powerbi-authoring@fabric-collection
+```
+
+Ele traz duas skills — `powerbi-authoring/semantic-model-authoring` (modelo: criar, modificar, field parameters, otimizar DAX, BPA, exportar para PBIP, deploy e refresh no Fabric) e `powerbi-authoring/powerbi-report-cli` (relatório: planejar, editar PBIR, preview com screenshot, publicar, rebind) — e o servidor MCP **`powerbi-modeling-mcp`**, que edita o modelo **contra o engine**, não como texto. O lado de relatório pede duas CLIs globais (`@microsoft/powerbi-desktop-bridge-cli` e `@microsoft/powerbi-report-authoring-cli`).
+
+**Pré-requisitos**: Windows (alinhado a este plugin), Node 22+, Power BI Desktop com o relatório **salvo como PBIP**, e acesso de ferramentas externas habilitado no Desktop.
+
+### Divisão de trabalho
+
+| Quem | O quê |
+|---|---|
+| `powerbi-authoring` (deles) | **Executar**: editar o modelo pelo MCP, autorar PBIR, preview, publicar no Fabric |
+| Este plugin (nosso) | **Revisar e governar**: qualidade de DAX/M, star schema, RLS/OLS, LGPD; spec, gate, tracker e ADR |
+
+Editar `.tmdl` à mão continua funcionando, mas o MCP valida contra o engine — erro de sintaxe ou referência quebrada aparece na hora, não no próximo refresh. Com o plugin oficial instalado, **prefira-o para escrever** e use este plugin para o que vem antes e depois da escrita.
+
+As regras de segurança que a Microsoft recomenda para esse fluxo — commit antes de cada escrita, aprovar cada mudança — já são disciplina deste plugin (delegação com handoff, spec, gate).
+
+> **Limitação atual**: o `powerbi-dax-engineer` tem lista de tools explícita e **não chama** as tools do `powerbi-modeling-mcp`. Liberar isso depende de confirmar, com o plugin instalado, como o nome escopado dessas tools aparece — servidor bundlado por outro plugin não usa o nome curto.
+
 ## Anti-Patterns
 
 - `FILTER( Table, ... )` em vez de filtro de coluna direto: `CALCULATE([m], Table[Col] = "X")` é mais rápido
@@ -148,3 +186,5 @@ If exceeded, falls back to DirectQuery — silently. Monitor via "Storage mode b
 - Bidirectional relationships everywhere: ambiguity
 - Auto date/time enabled in production: hidden tables que bagunçam o model
 - DAX measure sem nome de display ou category folder
+- Versionar `.pbix` binário quando dá para salvar como PBIP: o review vira "confie em mim"
+- Reimplementar autoria de PBIR à mão quando o `powerbi-authoring` está instalado

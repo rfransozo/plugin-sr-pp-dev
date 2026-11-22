@@ -35,7 +35,7 @@ Pra cada domínio, o conhecimento vive na skill/persona correspondente (auto-car
 | `power-apps-engineer` | Senior Power Apps engineer covering Canvas Apps + Model-Driven Apps + Custom Pages + Code Apps + AI Builder |
 | `power-automate-engineer` | Power Automate Cloud + Desktop flows engineer |
 | `power-pages-engineer` | Senior Power Pages engineer |
-| `powerbi-dax-engineer` | Power BI engineer covering DAX, Power Query M, modelagem semântica, RLS/OLS, governance |
+| `powerbi-dax-engineer` | Power BI engineer covering DAX, Power Query M, modelagem semântica, RLS/OLS, governance, e o projeto PBIP inteiro (modelo TMDL + relatório PBIR) |
 | `pp-alm-engineer` | Power Platform ALM engineer |
 | `pp-architect` | Senior Power Platform + Azure architect |
 | `pp-orchestrator` | ENTRY POINT for all Power Platform demands |
