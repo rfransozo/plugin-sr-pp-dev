@@ -49,17 +49,12 @@ Use **antes** de:
 - `/pp-review-pr` (mas tipicamente o /pp-review-pr é depois do PR já criado; este é antes)
 - Mergeing direto via push (raro, mas possível)
 
-### O lembrete, por harness
+### O lembrete
 
-**Claude Code — ativo por padrão.** `hooks/hooks.json` é o arquivo de hooks do próprio plugin, então o
+**Ativo por padrão.** `hooks/hooks.json` é o arquivo de hooks do próprio plugin, então o
 `PreToolUse` vale desde a instalação, em `mcp__github__create_pull_request` **e** em `Bash` (para
 `gh pr create` / `az repos pr create`). Os dois caminhos de propósito: por muito tempo o aviso existia
 só como sugestão neste arquivo, casando `gh pr create` — e sessões que abriam PR por MCP nunca o viam.
-
-**Copilot (bundle) — não existe.** O generator copia o texto deste command para o prompt, mas
-`hooks/hooks.json` **não faz parte do bundle instalado**: aquele harness não tem mecanismo de hook. Lá
-o preflight é disciplina, não automação — e prometer o contrário seria vender o que o outro lado não
-entrega.
 
 **O aviso é atrelado ao commit.** Ao chegar em `READY`, este command grava `.git/pp-preflight-ok` com o
 SHA de `HEAD`; o hook compara com o `HEAD` atual e cala quando bate. Um commit novo (ou um `--amend`)

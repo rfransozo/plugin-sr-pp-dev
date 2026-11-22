@@ -35,8 +35,7 @@ O workflow `.github/workflows/pp-gate.yml` roda:
 
 ## O que NÃO roda aqui (por design)
 
-- **`spec_coverage`** (verdict do `pp-test-engineer`) — precisa de test results + toolchain do projeto, e as specs vivem em `_LLM/specs/` (gitignored; hard rule proíbe `docs/specs/`). Permanece o **gate inline do harness Claude Code** (ver `CLAUDE.md` § Test Gate Conventions). Isso é coerente com o dual-harness: o que porta pro CI são os checks estáticos de arquivo commitado; o gate que precisa do motor vivo fica no Claude Code.
-- **dual-harness sync** — coberto por `.github/workflows/dual-harness-check.yml` (separado).
+- **`spec_coverage`** (verdict do `pp-test-engineer`) — precisa de test results + toolchain do projeto, e as specs vivem em `_LLM/specs/` (gitignored; hard rule proíbe `docs/specs/`). Permanece o **gate inline do Claude Code** (ver `CLAUDE.md` § Test Gate Conventions). A divisão é essa: o que vai pro CI são os checks estáticos de arquivo commitado; o gate que precisa do motor vivo fica no Claude Code.
 
 ## Manutenção
 

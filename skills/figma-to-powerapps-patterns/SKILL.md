@@ -18,7 +18,7 @@ A Microsoft **descontinuou** os entry points **Figma to App** e **Image to App**
 
 ## Caminho durável (recomendado): Figma Dev Mode MCP → Code App
 
-O path que sobrevive e é **agêntico** — encaixa direto no harness Copilot/Claude Code:
+O path que sobrevive e é **agêntico** — encaixa direto no Claude Code:
 
 1. Designer entrega o frame no Figma com **Dev Mode** + variables/components/tokens organizados.
 2. O **Figma Dev Mode MCP** expõe o design context (layout, variables, component metadata) pro agente de código.
@@ -39,7 +39,7 @@ Segue a política de MCPs user-specific do plugin (SharePoint/SQL/M365 Remote ta
 
 **Remote server** (recomendado pela Figma, feature set mais amplo) — hospedado, **OAuth**. URL + fluxo em [Figma — remote server installation](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/).
 
-> **Caveat de harness (honesto)**: o remote (OAuth) tende a conectar melhor no **VS Code** (OAuth de MCP maduro) do que no **Claude Code**, que tem limitação conhecida de OAuth/DCR pra MCP remoto (RFC 7591) — **o mesmo motivo do rollback do Fabric Core MCP e Foundry MCP do bundle na v1.9.1** (`anthropics/claude-code#2527`). No Claude Code, prefira o **desktop server** local; no VS Code, o remote é ok. Bundlar o Figma MCP por default quebraria sessões de quem não tem Figma aberto/licenciado.
+> **Caveat (honesto)**: o remote (OAuth) esbarra na limitação conhecida do Claude Code com OAuth/DCR pra MCP remoto (RFC 7591) — **o mesmo motivo do rollback do Fabric Core MCP e Foundry MCP do bundle na v1.9.1** (`anthropics/claude-code#2527`). Prefira o **desktop server** local. Bundlar o Figma MCP por default quebraria sessões de quem não tem Figma aberto/licenciado.
 
 ## Alternativas oficiais (sem MCP)
 

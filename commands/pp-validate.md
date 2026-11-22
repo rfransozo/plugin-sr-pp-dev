@@ -183,19 +183,6 @@ for d in skills/*/; do
 done
 ```
 
-### 11. Dual-harness sync (CRITICAL) · id: dual-harness
-
-O bundle Copilot (`copilot-bundle/`) é **derivado** da fonte por `tools/build-copilot/index.cjs`. Uma PR que muda `agents/skills/commands/.mcp.json/CLAUDE.md` **sem** regenerar o bundle deixa os dois harnesses fora de sync — o `check` pega isso mecanicamente:
-
-```bash
-# Falha (exit 1) se copilot-bundle/ != o que o generator produziria da fonte atual.
-node tools/build-copilot/index.cjs check
-# "dual-harness OK" (exit 0)  → bundle em sync
-# "dual-harness OUT OF SYNC"  → rode `node tools/build-copilot/index.cjs build` e commite copilot-bundle/
-```
-
-Mesmo check roda no CI do repo (`.github/workflows/dual-harness-check.yml`, required status check). Severidade CRITICAL — bundle stale = a edição não chegou no harness VS Code (viola a Dual-harness discipline do `CLAUDE.md`).
-
 ### 12. Literais de instância (HIGH) · id: instance-literals
 
 O plugin é **genérico**: endpoint, chave e host de uma instância concreta de cliente pertencem ao `trackerConfig` (em `~/.claude/plugin-sr-pp-dev/contexts/<consultoria>/consultancy.md`), **nunca** ao repositório. É o que permite a segunda e a terceira consultoria entrarem como config nova, sem código novo — e evita vazar identificador de sistema de terceiro num repo público.
@@ -213,7 +200,7 @@ Os padrões exigem o **valor concreto**. Placeholders (`<ref>`, `${baseUrl}`, `<
 
 Não há allowlist de extensão — allowlist deixa passar formato não previsto (`.cmd`, `.env`, `.tsx`, `.xml`, extensão em maiúscula, ou qualquer um que ainda não exista no repo). Binário é descartado por heurística (byte `0x00` nos primeiros 8KB, ou arquivo acima de 2MB).
 
-Exclusões: `copilot-bundle/` (gerado da fonte já varrida) e os `META_FILES` (`commands/pp-validate.md`, `tools/pp-gate/validate.cjs`), que contêm os padrões por documentarem o próprio check.
+Exclusões: os `META_FILES` (`commands/pp-validate.md`, `tools/pp-gate/validate.cjs`), que contêm os padrões por documentarem o próprio check.
 
 Severidade HIGH: chave elevada ou endpoint de cliente commitado é incidente, não estilo. Ver guardrail G13 em `deskpro-patterns`.
 
@@ -303,21 +290,6 @@ Se `--strict` e há blockers: `exit 1`.
 }
 ```
 
-### 15. Agent gerado truncado na cauda (HIGH) · id: bundle-truncated
-
-O `build-copilot check` garante que o bundle está **em sync** — não que está **inteiro**. Quando um agent passa de 30.000 chars, o gerador corta; se o corte sai na **cauda**, somem as seções finais, que é onde moram `Approval Criteria`, o contrato de output e a proibição de `./backlog/`. O harness Copilot regride e o CI passa limpo. Aconteceu no PR #47: o `work-tracker-engineer` cresceu, o bundle ficou em sync com um corpo cortado, e a regra dura sumiu do outro harness.
-
-O gerador passou a cortar do **meio**, na granularidade da subseção `### <ferramenta>` — receita que também vive nas skills incluídas no bundle — preservando as seções de regra e contrato. Esse caso deixa um marcador de "seções omitidas" e **não é finding**: é a degradação desenhada.
-
-O que **é** finding: sobrar truncamento de **cauda**, sinal de que não havia receita droppable e o corte pegou o que não podia.
-
-| Sinal no `.agent.md` gerado | Severidade |
-|---|---|
-| `Truncado no limite` (corte de cauda) | **HIGH**, exceto para os agents da allowlist (`pp-orchestrator` — grande por natureza, corte conhecido) |
-| `omitidas neste bundle` (corte por subseção) | nenhuma — comportamento desenhado |
-
-Correção: compactar o agent-fonte, ou transformar receita por ferramenta em subseção `### ` para que o gerador tenha o que descartar.
-
 ### 16. Contrato de delegação: prompt × agent (HIGH) · id: delegation-contract
 
 O modo de falha dominante deste repo é **um arquivo exigir o que o outro não produz**. Cinco PRs seguidos (#42, #43, #46, #47 e a review do #47) tiveram uma instância; a review humana pegou todas, o gate não pegou nenhuma.
@@ -392,7 +364,7 @@ O R2 indexa **caminhos completos** do schema — mapping aninhado por indentaç�
 
 O `CLAUDE.md` manda *"ao adicionar/mudar um check, reflita nos dois"*. Isso era disciplina pura — e falhou: em quatro PRs seguidos a numeração da implementação divergiu desta spec sem ninguém ver, a ponto de **"check 12" significar coisas diferentes conforme o arquivo aberto**.
 
-**Esta lista é a numeração canônica.** Ela é maior que o `validate.cjs` de propósito: inclui os checks que rodam em outro lugar — `shellcheck` e `PSScriptAnalyzer` no CI (`lint-scripts`), o `build-copilot check`, e os que exigem julgamento do LLM.
+**Esta lista é a numeração canônica.** Ela é maior que o `validate.cjs` de propósito: inclui os checks que rodam em outro lugar — `shellcheck` e `PSScriptAnalyzer` no CI (`lint-scripts`) e os que exigem julgamento do LLM.
 
 Por isso a regra é **assimétrica**:
 
@@ -405,6 +377,8 @@ Cada check carrega um **`· id: <slug>` estável** no cabeçalho, dos dois lados
 | Mesmo `id` com números diferentes nos dois arquivos | 🟠 HIGH |
 | Cabeçalho de check na impl **sem** `id:` | 🟠 HIGH — sem id não há o que conferir |
 
+**Números aposentados: 11 e 15.** Eram o sync e o truncamento do bundle Copilot, removidos com aquele harness na v1.19.0. Ficam vagos de propósito: reaproveitar um número faz "check 15" significar duas coisas conforme o PR que você lê, que é exatamente o drift que este check existe para barrar.
+
 **Por que id e não título.** Comparar título por "algum token em comum" não prova nada: trocar os números dos checks 3 e 4 passaria (ambos têm `refs`), e `Shell scripts` numerado como 2 passaria contra `PowerShell scripts` (ambos têm `scripts`). O check ficaria limpo diante do drift que existe para barrar — foi assim que ele nasceu, e a review pegou. O `id` resolve porque é explícito: quem renumera tem de mover o id junto.
 
 **Não pega**: check implementado **sem cabeçalho numerado nenhum** — código solto no `validate.cjs` que não se declara como check não é conferido por ninguém.
@@ -412,7 +386,7 @@ Cada check carrega um **`· id: <slug>` estável** no cabeçalho, dos dois lados
 ## Quando rodar
 
 - **Antes de cada `/pp-review-pr` ou `gh pr create`** — pega 80%+ do que o Copilot reviewer flagga
-- **Em hook PreToolUse de `mcp__github__create_pull_request`** — no Claude Code isso **já está ativo** por `hooks/hooks.json` (lembrete, não bloqueio; cala quando `/pp-pr-preflight` grava o marcador do commit). O bundle Copilot não tem mecanismo de hook, então lá é disciplina
+- **Em hook PreToolUse de `mcp__github__create_pull_request`** — no Claude Code isso **já está ativo** por `hooks/hooks.json` (lembrete, não bloqueio; cala quando `/pp-pr-preflight` grava o marcador do commit).
 - **Em CI**: `claude-code -p "/pp-validate --strict --json" > validate.json`
 
 ## Reference

@@ -19,7 +19,6 @@
  *
  * FORA de escopo (ficam como steps do workflow / gate inline do Claude Code):
  *   - shellcheck (.sh/.bash) e PSScriptAnalyzer (.ps1)   → steps do pp-gate.yml
- *   - dual-harness sync (copilot-bundle)                 → dual-harness-check.yml
  *   - spec_coverage (verdict do pp-test-engineer)        → precisa de test results + toolchain
  *                                                          do projeto; permanece o gate inline
  *                                                          do harness Claude Code (ver CLAUDE.md)
@@ -66,14 +65,12 @@ function add(severity, category, file, issue) {
 function read(p) { return fs.readFileSync(p, 'utf8'); }
 function rel(p) { return path.relative(ROOT, p).split(path.sep).join('/'); }
 
-/** Lista arquivos recursivamente sob `dir`, pulando node_modules/.git/copilot-bundle. */
+/** Lista arquivos recursivamente sob `dir`, pulando node_modules/.git. */
 function walk(dir, out = []) {
   let entries;
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
   for (const e of entries) {
-    // copilot-bundle é gerado (~80 arquivos) e validado à parte por dual-harness-check;
-    // pular no traversal evita varredura desnecessária em todo PR.
-    if (e.name === 'node_modules' || e.name === '.git' || e.name === 'copilot-bundle') continue;
+    if (e.name === 'node_modules' || e.name === '.git') continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) walk(full, out);
     else out.push(full);
@@ -97,7 +94,7 @@ function mdFiles(dir) {
 //   1  -> shellcheck (CI, lint-scripts): inteiro fora
 //   2  -> PSScriptAnalyzer (CI, lint-scripts); a parte do BOM roda abaixo, sob o mesmo numero
 //   6  -> enums em fluxo: exige julgamento do LLM, nao tem forma deterministica
-//   11 -> dual-harness (build-copilot check): inteiro fora
+//   11, 15 -> aposentados com o harness Copilot (v1.19.0); nao reutilize os numeros
 // O check 18 confere, por `id:`, que a numeracao nao volte a divergir da spec.
 // ---------- 5. JSON parseable (CRITICAL) · id: json-parseable ----------
 for (const r of ['.claude-plugin/plugin.json', 'package.json', 'marketplace.json',
@@ -111,7 +108,6 @@ for (const r of ['.claude-plugin/plugin.json', 'package.json', 'marketplace.json
 // ---------- 7. backlog paralelo proibido (CRITICAL) · id: no-parallel-backlog ----------
 for (const f of walk(ROOT)) {
   const r = rel(f);
-  if (r.startsWith('copilot-bundle/')) continue; // bundle é gerado
   if (/(^|\/)backlog\/[^/]+\.json$/.test(r)) {
     add('CRITICAL', 'backlog', r, 'backlog/*.json proibido — tracker é a única fonte de verdade do backlog');
   }
@@ -235,7 +231,6 @@ for (const d of skillDirs) {
 for (const f of walk(ROOT)) {
   if (!f.endsWith('.ps1')) continue;
   const r = rel(f);
-  if (r.startsWith('copilot-bundle/')) continue;
   const buf = fs.readFileSync(f);
   if (buf.length < 3 || !(buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF)) {
     add('HIGH', 'ps1-bom', r, 'PS1 sem UTF-8 BOM (PS 5.1 lê como Windows-1252 → mojibake)');
@@ -279,7 +274,6 @@ function isProbablyBinary(buf) {
 }
 for (const f of walk(ROOT)) {
   const r = rel(f);
-  if (r.startsWith('copilot-bundle/')) continue; // gerado a partir da fonte já varrida
   if (META_FILES.has(r)) continue;
   let buf;
   try { buf = fs.readFileSync(f); } catch { continue; }
@@ -389,26 +383,6 @@ for (const f of [...mdFiles('skills'), ...mdFiles('agents'), ...mdFiles('command
 // ---------- output ----------
 const strict = process.argv.includes('--strict');
 const asJson = process.argv.includes('--json');
-
-// ---------- 15. agent gerado truncado na cauda (HIGH) · id: bundle-truncated ----------
-// O `build-copilot check` so garante que o bundle esta EM SYNC — nao que esta INTEIRO. Quando um
-// agent passa de 30k chars, o gerador corta; se o corte for na CAUDA, somem as secoes finais, que
-// e onde moram `Approval Criteria`, o contrato de output e a proibicao de `./backlog/`. O harness
-// Copilot regride em silencio e o CI passa limpo — foi o que aconteceu no #47.
-// Corte por SUBSECAO (marcador "omitidas neste bundle") e a degradacao DESENHADA: o contrato fica,
-// sai so a receita por ferramenta, que tambem vive nas skills do bundle. Esse caso nao e finding.
-const TAIL_TRUNC_OK = new Set(['pp-orchestrator']);  // grande por natureza; corte de cauda conhecido
-const bundleAgentsDir = path.join(ROOT, 'copilot-bundle', '.github', 'agents');
-if (fs.existsSync(bundleAgentsDir)) {
-  for (const f of fs.readdirSync(bundleAgentsDir).filter((x) => x.endsWith('.agent.md'))) {
-    const name = f.replace(/\.agent\.md$/, '');
-    if (TAIL_TRUNC_OK.has(name)) continue;
-    if (read(path.join(bundleAgentsDir, f)).includes('Truncado no limite')) {
-      add('HIGH', 'bundle-truncated', `copilot-bundle/.github/agents/${f}`,
-        `agent '${name}' estourou o cap de 30k e foi truncado na CAUDA — as secoes finais (Approval Criteria, contrato de output, proibicao de ./backlog/) sumiram do harness Copilot. Compacte agents/${name}.md ou torne as receitas por ferramenta subsecoes '### ' droppaveis`);
-    }
-  }
-}
 
 // ---------- 16. contrato de delegacao: prompt x agent (HIGH) · id: delegation-contract ----------
 // Modo de falha dominante do repo: um arquivo EXIGE o que o outro NAO PRODUZ. Cinco PRs seguidos
@@ -605,7 +579,7 @@ for (const f of sourceMd) {
 // A disciplina falhou: em quatro PRs seguidos a numeracao da impl divergiu da spec sem ninguem ver,
 // a ponto de "check 12" significar coisas diferentes conforme o arquivo aberto.
 // A spec (commands/pp-validate.md) e a lista CANONICA e inclui checks que nao rodam aqui (shell,
-// PowerShell, enums de fluxo, dual-harness). Por isso a regra e assimetrica: numero que so existe
+// PowerShell, enums de fluxo). Por isso a regra e assimetrica: numero que so existe
 // na spec e legitimo; numero da impl que nao existe la, ou com titulo que nao casa, e drift.
 const SPEC_FILE = path.join(ROOT, 'commands', 'pp-validate.md');
 if (fs.existsSync(SPEC_FILE) && fs.existsSync(GATE_IMPL)) {

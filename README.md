@@ -1,8 +1,8 @@
 # Plugin Sr Power Platform Dev
 
-> Transforma o **Claude Code** (e o **VS Code Copilot**) num desenvolvedor **sênior de Microsoft Power Platform**: conduz demandas ponta-a-ponta — intake estruturado → arquitetura → delegação a specialists → test gate — com saída em **pt-BR**.
+> Transforma o **Claude Code** num desenvolvedor **sênior de Microsoft Power Platform**: conduz demandas ponta-a-ponta — intake estruturado → arquitetura → delegação a specialists → test gate — com saída em **pt-BR**.
 
-**MIT** · **Windows-only** (hooks PowerShell / junctions) · roda em **Claude Code + VS Code Copilot**
+**MIT** · **Windows-only** (hooks PowerShell / junctions) · roda no **Claude Code**
 
 ---
 
@@ -11,14 +11,13 @@
 - **22 agentes** especializados coordenados pelo `pp-orchestrator` (Canvas/MDA/Code Apps, Dataverse plugins, PCF, Power Automate, Power BI, Fabric, Azure, M365, Power Pages, ALM, security, QA…).
 - **77 skills** de conhecimento de domínio (context-injected) + **31 commands** (slash-commands).
 - **Intake orquestrado** — toda demanda começa em `/pp-intake`: entrevista de 12 fases → plano + backlog no seu tracker (Azure DevOps / Planner / Jira / GitHub Projects) + arquitetura + ADRs, com **quality gate** antes de executar.
-- **Dual-harness** — a mesma fonte roda no **Claude Code** (motor orquestrado completo) e no **VS Code Copilot** (knowledge-pack + CI gate, derivado). Ver [Dual-harness](#dual-harness).
 - **Guardrails** — spec-driven + test gate automático em tasks code-heavy, Delegation Discipline (cada domínio tem um owner), hooks de lint/build, security review.
 
 > Arquitetura, disciplinas e file-ownership completos: **[`CLAUDE.md`](CLAUDE.md)**. Cada agente/skill/command é auto-documentado em `agents/`, `skills/`, `commands/`.
 
 ---
 
-## Instalação (Claude Code)
+## Instalação
 
 Repo público — instala **direto do GitHub, sem clonar**:
 
@@ -48,20 +47,13 @@ Depois, atualizar = `git pull` + `/reload-plugins` (a junction reflete in-place)
 Alternativa global via npm: `npm install -g https://github.com/rfransozo/plugin-sr-pp-dev/archive/refs/heads/main.tar.gz` (expõe os bin shims `pp-dev-link` / `pp-dev-unlink`).
 </details>
 
----
+<details>
+<summary>Instalou o bundle VS Code Copilot antes da v1.19.0?</summary>
 
-## Uso no VS Code Copilot
+O harness Copilot foi aposentado na v1.19.0 — o plugin roda só no Claude Code. O que o antigo `install --repo` copiou para o seu repo (`.github/agents/`, `.github/prompts/`, `.github/skills/`, `.github/copilot-instructions.md`, `.vscode/mcp.json`, `AGENTS.md`) fica congelado: não atualiza mais.
 
-O bundle `copilot-bundle/` é **derivado da fonte** pelo generator (single-source; nunca editar à mão). Instale num repo alvo ou no perfil:
-
-```bash
-git clone https://github.com/rfransozo/plugin-sr-pp-dev.git && cd plugin-sr-pp-dev
-node tools/build-copilot/index.cjs install --repo /caminho/do/repo   # per-repo (.github/** + .vscode/mcp.json + AGENTS.md)
-# AGENTS.md existente e diferente é PRESERVADO (o Claude Code lê esse arquivo como project instructions desde a v2.1.277); use --force para sobrescrever
-node tools/build-copilot/index.cjs install --profile                 # cross-repo (skills + agents no perfil VS Code)
-```
-
-No VS Code: skills auto-carregam, custom agents aparecem no seletor de agent do Chat, commands viram prompt files (`/pp-intake`, …), MCP conecta via `.vscode/mcp.json`. Detalhes: [`tools/build-copilot/README.md`](tools/build-copilot/README.md).
+Atenção ao **`AGENTS.md`**: o Claude Code ≥ v2.1.277 lê esse arquivo como project instructions quando o projeto não tem `CLAUDE.md`, então a cópia velha continua chegando à sessão. Se o header disser `Gerado por tools/build-copilot`, é a nossa — remova.
+</details>
 
 ---
 
@@ -74,19 +66,6 @@ No VS Code: skills auto-carregam, custom agents aparecem no seletor de agent do 
 O `pp-orchestrator` conduz a entrevista de 12 fases, provisiona o backlog no tracker, gera arquitetura + ADRs, e só executa após o `Aprovar` no gate P10 — delegando cada task ao specialist certo.
 
 Outros entry points: `/pp-task <id>` (card único), `/pp-resume-demand <slug>` (continuar demanda aprovada), `/pp-pickup` (sua fila), `/pp-onboard <scope>` (projeto pré-existente). Review: `/pp-review-pr`, `/pp-validate`, `/pp-pr-preflight`. Lista completa em `commands/`.
-
----
-
-## Dual-harness
-
-| Harness | O que é | Fonte |
-|---------|---------|-------|
-| **Claude Code** (fonte de verdade) | Motor orquestrado completo — intake 12-fases + P10 gate + test gate + ledger `_LLM/` + Delegation Discipline. | `agents/`, `skills/`, `commands/`, `.mcp.json`, `CLAUDE.md` |
-| **VS Code Copilot** (derivado) | Knowledge-pack + CI gate — 77 skills + 22 custom agents + 31 prompt-file commands + 4 MCP servers + instructions. | `copilot-bundle/` (gerado) |
-
-> **Nota honesta**: no VS Code, o alvo é knowledge-pack + CI gate — **não** o motor orquestrado. As garantias duras (P10 gate inline, verdict bloqueando progressão, ledger `_LLM/`, `spec_coverage`) vivem **só no Claude Code**; o enforcement machine-checkable vai pro **CI** (`pp-gate` + `dual-harness-check`, required status checks). É **aditivo**.
-
-`copilot-bundle/**` é regenerado com `node tools/build-copilot/index.cjs build` no mesmo PR de qualquer edição da fonte; o CI recusa bundle fora de sync.
 
 ---
 
