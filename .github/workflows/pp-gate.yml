@@ -48,7 +48,7 @@ jobs:
           # Warning+Error valem (ex.: PSAvoidUsingEmptyCatchBlock).
           $exclude = @('PSAvoidUsingWriteHost')
           $ps1 = Get-ChildItem -Recurse -Filter *.ps1 |
-            Where-Object { $_.FullName -notmatch 'node_modules|copilot-bundle' }
+            Where-Object { $_.FullName -notmatch 'node_modules' }
           if (-not $ps1) { Write-Output 'Nenhum .ps1 — skip.'; exit 0 }
           $fail = $false
           foreach ($f in $ps1) {
