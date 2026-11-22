@@ -49,7 +49,7 @@ $matrix = @(
     @{ rx = '/PowerPages/|/web-templates/|/web-pages/|/page-templates/.+\.html$|/web-files/|/web-roles/|/table-permissions/|/site-settings/|/site-markers/|portal\.json$'; sp = 'power-pages-engineer'; dm = 'Power Pages (Liquid / Web Templates / Web Roles / Table Permissions / Site Settings)' }
     @{ rx = 'power\.config\.json$|/code-apps/.+\.tsx?$';                                sp = 'power-apps-engineer';       dm = 'Power Apps Code Apps (code-first TS/React)' }
     @{ rx = 'ControlManifest\.Input\.xml$|\.pcfproj$|/pcf[^/]*/.+\.tsx?$|/PCF[^/]*/'; sp = 'pcf-engineer';              dm = 'PCF (Power Apps Component Framework)' }
-    @{ rx = '\.(dax|tmdl|bim|pbip|pbit)$|TabularEditor';                              sp = 'powerbi-dax-engineer';      dm = 'Power BI / DAX / Tabular Model' }
+    @{ rx = '\.(dax|tmdl|bim|pbip|pbit|pbir|pbism)$|TabularEditor|\.Report/(definition/|StaticResources/|report\.json$|\.platform$)|\.SemanticModel/(definition/|diagramLayout\.json$|\.platform$)'; sp = 'powerbi-dax-engineer'; dm = 'Power BI (PBIP: modelo TMDL + relatorio PBIR) / DAX' }
     @{ rx = '\.kql$|/KQL/|kusto';                                                     sp = 'fabric-engineer';           dm = 'KQL (Fabric Real-Time Intelligence / ADX)' }
     @{ rx = '\.ipynb$|/Notebooks/.+\.(py|sql)$|/Lakehouse/|onelake|direct-?lake';     sp = 'fabric-engineer';           dm = 'Fabric (Notebooks / Lakehouse / OneLake)' }
     @{ rx = 'apiDefinition\.swagger\.json$|apiProperties\.json$|/CustomConnector';     sp = 'azure-integration-engineer'; dm = 'Custom Connector (apiDefinition / Swagger)' }

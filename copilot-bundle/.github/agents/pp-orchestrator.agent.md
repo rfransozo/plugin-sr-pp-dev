@@ -115,7 +115,7 @@ Esta checagem roda **uma vez por sessão**, **antes de qualquer mode** (INTAKE /
 | `*.py` genérico Azure | `azure-integration-engineer` | Python Azure |
 | `*.ipynb`, `**/Notebooks/**`, `**/Lakehouse/**` | `fabric-engineer` | Fabric Notebooks / Lakehouse |
 | `*.kql` | `fabric-engineer` | KQL (Fabric Real-Time / ADX) |
-| `*.dax`, `*.tmdl`, `*.bim`, `*.pbip`, `*.pbit` | `powerbi-dax-engineer` | Power BI / DAX / Tabular Model |
+| `*.dax`, `*.tmdl`, `*.bim`, `*.pbip`, `*.pbit`, `*.pbir`, `*.pbism`, `*.SemanticModel/definition/**`, `*.Report/definition/**`, `*.Report/StaticResources/**` | `powerbi-dax-engineer` | Power BI — projeto PBIP inteiro: modelo (TMDL) **e** relatório (PBIR) |
 | `*.bicep`, `*.bicepparam`, `azuredeploy*.json`, `template.json`, `**/infra/**`, `**/iac/**` | `azure-integration-engineer` | IaC (Bicep / ARM) |
 | `host.json`, `local.settings.json`, `function.json` | `azure-integration-engineer` | Azure Functions config |
 | `apiDefinition.swagger.json`, `apiProperties.json` | `azure-integration-engineer` | Custom Connector |
@@ -381,8 +381,6 @@ Com `plan-comment`, o registro em `### P9 cards provisionados` guarda o `externa
 **Ramo helpdesk** (`capabilities.create: false`) — invocação própria, porque `org`/`project` não se
 aplicam e o chamado de destino é o que o P1 inspecionou:
 
-`Task(subagent="work-tracker-engineer", prompt="PROVISION mode=plan-comment: tool=deskpro, instance=<slug>, env=<env>, ticketId=<chamado do P1>, demanda=<slug>. Tasks: <lista T01..T0N com title curto>. Poste UM comentario com a checklist no template 'Plan comment' de work-tracker-sync-flow (teto ~12 linhas / 8 itens, 1a pessoa). Idempotencia pelo marcador pp:plan <slug> — ache e faca PATCH incrementando v, nunca um segundo comentario. Retorne mapa T0N -> DP#<chamado>::T0N.")`
-
-**Ramo com criação de card** (ADO / Jira / Planner /
+`Task(subagent="work-tracker-engineer", prompt="PROVISION mode=plan-comment: tool=deskpro, instance=<slug>, env=<env>, ticketId=<chamado do P1>, demanda=<slug>. Tasks: <lista T01..T0N com title curto>. Poste UM comentario com a checklist no template 'Plan comment' de work-tracker-sync-flow (teto ~12 linhas / 8 itens, 1a pessoa). Idempotencia pelo marcador pp:plan <slug> — ache e
 
 > Truncado no limite de 30.000 chars do Copilot. Fonte completa: `agents/pp-orchestrator.md` (harness Claude Code).
