@@ -171,14 +171,20 @@ Ele traz duas skills — `powerbi-authoring/semantic-model-authoring` (modelo: c
 
 | Quem | O quê |
 |---|---|
-| `powerbi-authoring` (deles) | **Executar**: editar o modelo pelo MCP, autorar PBIR, preview, publicar no Fabric |
-| Este plugin (nosso) | **Revisar e governar**: qualidade de DAX/M, star schema, RLS/OLS, LGPD; spec, gate, tracker e ADR |
+| `powerbi-authoring` (deles) | **Ferramenta**: o MCP `powerbi-modeling-mcp` que edita o modelo contra o engine; autoria de PBIR, preview e publicação no Fabric pela `powerbi-authoring/powerbi-report-cli` |
+| `powerbi-dax-engineer` (nosso) | **Usa o MCP deles no modelo** e é dono do review: qualidade de DAX/M, star schema, RLS/OLS, LGPD; spec, gate, tracker e ADR |
 
 Editar `.tmdl` à mão continua funcionando, mas o MCP valida contra o engine — erro de sintaxe ou referência quebrada aparece na hora, não no próximo refresh. Com o plugin oficial instalado, **prefira-o para escrever** e use este plugin para o que vem antes e depois da escrita.
 
 As regras de segurança que a Microsoft recomenda para esse fluxo — commit antes de cada escrita, aprovar cada mudança — já são disciplina deste plugin (delegação com handoff, spec, gate).
 
-> **Limitação atual**: o `powerbi-dax-engineer` tem lista de tools explícita e **não chama** as tools do `powerbi-modeling-mcp`. Liberar isso depende de confirmar, com o plugin instalado, como o nome escopado dessas tools aparece — servidor bundlado por outro plugin não usa o nome curto.
+### Como o nosso agent chama o MCP deles
+
+Tool de servidor bundlado por plugin tem nome escopado: `mcp__plugin_<plugin>_<servidor>__<tool>`. É essa a forma que a doc do Claude Code manda usar no `tools:` de subagent — o nome curto não resolve. O `powerbi-dax-engineer` lista o servidor inteiro, `mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__*`; o wildcard é deliberado, porque a Microsoft não fixa nomes de tool e as permissões do Claude Code continuam pedindo aprovação por chamada.
+
+Sem o plugin instalado, essa entrada simplesmente não resolve e o agent sobe sem ela — volta a editar TMDL, como antes.
+
+**Regra de coordenação, a mais importante**: com o MCP conectado, **o modelo vivo é a fonte de verdade e o TMDL em disco está desatualizado**. Leia e escreva só pelo MCP; no fim, serialize de volta para `<nome>.SemanticModel/definition`. Editar o `.tmdl` à mão enquanto o MCP segura o modelo gera dessincronia — e o próximo save de um dos dois apaga o trabalho do outro.
 
 ## Anti-Patterns
 

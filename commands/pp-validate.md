@@ -66,20 +66,23 @@ Aplique o mesmo pattern para skills (busca padrão `` `<skill-name>` skill `` em
 
 ### 4. MCP tool refs (HIGH) · id: mcp-refs
 
-```bash
-# MCP servers bundled em .mcp.json:
-jq -r '.mcpServers | keys[]' .mcp.json
-# Esperado (v1.9.1+): ado, microsoft-learn, playwright, azure
-# (fabric e foundry foram removidos em v1.9.1 por bug DCR no Claude Code — ver README)
+**Servidor bundlado por plugin tem tool escopada**: `mcp__plugin_<plugin>_<server>__<tool>`. A doc do Claude Code (*Plugin MCP tool names*) manda usar esse nome no `tools:` de subagent, no `allowed-tools` de skill, em hook matcher e em regra de permissão — o nome curto `mcp__<server>__<tool>` **não resolve** quando o plugin está instalado. E entrada de `tools:` que não resolve some em silêncio: o agent só falha ao subir se **nenhuma** entrada resolver.
 
-# Cada mcp__<server>__<tool> referenciado em markdowns deve usar um <server> bundled
-# OU estar explicitamente documentado como "host-injected pre-req" (caso GitHub MCP).
-grep -rEnh 'mcp__[a-z_-]+__[a-z_]+' agents/ commands/ skills/ | \
-  sed -E 's/.*mcp__([a-z_-]+)__.*/\1/' | sort -u
-# Servers OK: ado, microsoft-learn, playwright, azure (bundled),
-#             github + computer-use (host-injected documentados)
-# Servers desconhecidos = potencial bug; flag.
-```
+Foi assim que 10 agents ficaram sem MCP sem ninguém ver: 165 entradas curtas no `tools:`, o tracker engineer caindo no `az boards`, o test engineer sem Playwright.
+
+Os servidores **deste** plugin saem do `.mcp.json` e o nome do plugin do `.claude-plugin/plugin.json` — nada hardcoded.
+
+| Regra | Onde | Reprova quando |
+|---|---|---|
+| A | qualquer markdown | ref escopada a servidor que não existe no nosso `.mcp.json`, a plugin de terceiro fora da allowlist `EXTERNAL_PLUGIN_SERVERS`, ou a servidor fora da lista daquele plugin |
+| B | qualquer markdown | ref curta a servidor que não é nosso nem host-injection (`github`, `computer-use`) |
+| C | **`tools:`/`allowed-tools:` do frontmatter** | ref curta a servidor **nosso** — é a regra que teria pego o bug |
+
+**Prosa continua na forma curta**, por legibilidade. Cada agent que usa MCP declara a convenção numa nota no topo do corpo — no agent, e não no `CLAUDE.md`, porque o `CLAUDE.md` não chega aos agents no projeto do usuário.
+
+**`EXTERNAL_PLUGIN_SERVERS`** (em `validate.cjs`) é a lista de MCPs de terceiros que usamos de propósito. Hoje: `powerbi-authoring` → `powerbi-modeling-mcp`. Cada entrada é uma decisão, não um default.
+
+**Não pega**: o nome curto de servidor nosso **em prosa** (é convenção), nem um plugin de terceiro cujo nome mudou depois de entrar na allowlist.
 
 ### 5. JSON files parseable (CRITICAL) · id: json-parseable
 

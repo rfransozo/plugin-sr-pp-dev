@@ -109,7 +109,7 @@ Outros entry points: `/pp-task <id>` (card único), `/pp-resume-demand <slug>` (
 | `playwright` (`@playwright/mcp`) | browser-ops-engineer | `npx playwright install` (~150MB Chromium) na 1ª vez |
 | `azure` (`@azure/mcp`) | agentes Azure-side | `az login` (auth compartilhada com `ado`) |
 
-Verificar: `/mcp` deve listar os servers como *connected*. Bug conhecido de expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin ([#9427](https://github.com/anthropics/claude-code/issues/9427)) — workaround: copiar pra `.mcp.json` local com o nome literal.
+Verificar: `/mcp` deve listar os servers como *connected*. O bug de expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin ([#9427](https://github.com/anthropics/claude-code/issues/9427)) foi fechado como concluído em dez/2025. Se você copiou o `ado` para um `.mcp.json` local por causa dele, confira em `/mcp` que `plugin:plugin-sr-pp-dev:ado` aparece como *connected* e então remova a cópia: os agents usam o servidor do plugin, pelo nome escopado `mcp__plugin_plugin-sr-pp-dev_ado__*`.
 
 **MCPs opcionais por demanda** (não-bundled — auth tenant-específico): os **MCPs remotos** Fabric Core / Foundry (bloqueados no Claude Code por Entra sem DCR — [#2527](https://github.com/anthropics/claude-code/issues/2527); Foundry tem cobertura parcial via `@azure/mcp` bundled), SharePoint, SQL, M365 remotos, Figma Dev Mode. Detalhes e workarounds no `CLAUDE.md` e nas skills correspondentes.
 

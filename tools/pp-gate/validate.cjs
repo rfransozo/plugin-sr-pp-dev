@@ -46,7 +46,16 @@ const META_FILES = new Set(['commands/pp-validate.md', 'tools/pp-gate/validate.c
 // MCP servers bundled (.mcp.json) + host-injected documentados (github, computer-use).
 // bundled:      ado, microsoft-learn, playwright, azure
 // host-injected: github (integração GitHub), computer-use (browser-ops desktop fallback)
-const MCP_SERVERS = new Set(['ado', 'microsoft-learn', 'playwright', 'azure', 'github', 'computer-use']);
+// Servidores MCP: os NOSSOS saem do .mcp.json (sem hardcode); host-injection nunca e bundlado.
+const OWN_MCP_SERVERS = new Set(Object.keys((JSON.parse(fs.readFileSync(path.join(ROOT, '.mcp.json'), 'utf8')).mcpServers) || {}));
+const HOST_MCP_SERVERS = new Set(['github', 'computer-use']);
+const MCP_SERVERS = new Set([...OWN_MCP_SERVERS, ...HOST_MCP_SERVERS]);
+const PLUGIN_NAME = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).name;
+// Plugins de terceiros cujo MCP usamos de proposito. Cada entrada e uma decisao, nao um default:
+// referenciar servidor de plugin fora desta lista reprova.
+const EXTERNAL_PLUGIN_SERVERS = { 'powerbi-authoring': ['powerbi-modeling-mcp'] };
+// Doc do Claude Code: no nome escopado, todo char fora de [A-Za-z0-9_-] vira "_".
+const sanitizeMcp = (x) => x.replace(/[^A-Za-z0-9_-]/g, '_');
 
 const SEV_RANK = { CRITICAL: 3, HIGH: 2, MEDIUM: 1, LOW: 0 };
 const findings = [];
@@ -133,13 +142,56 @@ for (const f of sourceMd) {
 }
 
 // ---------- 4. refs mcp__<server>__ usam server conhecido (HIGH) · id: mcp-refs ----------
-for (const f of sourceMd) {
-  const content = read(f);
-  const seen = new Set();
-  for (const m of content.matchAll(/mcp__([a-z0-9-]+)__[a-z0-9_]+/g)) {
-    if (!MCP_SERVERS.has(m[1]) && !seen.has(m[1])) {
-      seen.add(m[1]);
-      add('HIGH', 'mcp-ref', rel(f), `mcp__${m[1]}__* referencia server não-bundled/não-documentado (bundled: ${[...MCP_SERVERS].join(', ')})`);
+// Servidor MCP bundlado por PLUGIN tem tool escopada: mcp__plugin_<plugin>_<server>__<tool>. A doc
+// manda usar esse nome no `tools:` de subagent, no `allowed-tools`, em hook e em permissao — o nome
+// curto nao resolve. Entrada de `tools:` que nao resolve some em silencio (o agent so falha ao subir
+// se NENHUMA resolver), e foi assim que 10 agents ficaram sem MCP sem ninguem ver.
+// Em PROSA o nome curto continua aceito: e convencao de legibilidade, declarada em cada agent.
+{
+  const ownPrefix = `mcp__plugin_${sanitizeMcp(PLUGIN_NAME)}_`;
+  const extPrefixes = Object.entries(EXTERNAL_PLUGIN_SERVERS)
+    .map(([plg, servers]) => [`mcp__plugin_${sanitizeMcp(plg)}_`, plg, new Set(servers)]);
+  const SCOPED_RE = /mcp__plugin_[A-Za-z0-9_-]+?__(?:\*|[A-Za-z0-9_]+)/g;
+  const BARE_RE = /mcp__(?!plugin_)([a-z0-9-]+)__(?:\*|[a-z0-9_]+)/g;
+
+  for (const f of sourceMd) {
+    const content = read(f);
+    const seen = new Set();
+    const once = (key, sev, msg) => { if (!seen.has(key)) { seen.add(key); add(sev, 'mcp-ref', rel(f), msg); } };
+
+    // A) forma escopada: plugin e servidor tem de ser conhecidos
+    for (const m of content.matchAll(SCOPED_RE)) {
+      const ref = m[0];
+      if (ref.startsWith(ownPrefix)) {
+        const srv = ref.slice(ownPrefix.length).split('__')[0];
+        if (!OWN_MCP_SERVERS.has(srv)) once(ref, 'HIGH', `\`${ref}\` aponta para o servidor \`${srv}\`, que nao existe no .mcp.json deste plugin`);
+        continue;
+      }
+      const ext = extPrefixes.find(([pre]) => ref.startsWith(pre));
+      if (ext) {
+        const srv = ref.slice(ext[0].length).split('__')[0];
+        if (!ext[2].has(srv)) once(ref, 'HIGH', `\`${ref}\`: o plugin \`${ext[1]}\` nao tem o servidor \`${srv}\` na allowlist EXTERNAL_PLUGIN_SERVERS`);
+        continue;
+      }
+      once(ref, 'HIGH', `\`${ref}\` referencia MCP de um plugin fora da allowlist EXTERNAL_PLUGIN_SERVERS — usar MCP de terceiro e decisao explicita`);
+    }
+
+    // B) forma curta: servidor tem de existir (nosso ou host-injection)
+    for (const m of content.matchAll(BARE_RE)) {
+      if (!MCP_SERVERS.has(m[1])) once(`bare:${m[1]}`, 'HIGH', `mcp__${m[1]}__* referencia server não-bundled/não-documentado (bundled: ${[...OWN_MCP_SERVERS].join(', ')}; host: ${[...HOST_MCP_SERVERS].join(', ')})`);
+    }
+
+    // C) campos resolvidos por maquina (tools:/allowed-tools: no frontmatter): servidor NOSSO tem de
+    //    estar escopado. E a regra que teria pego o bug.
+    const fm = content.match(/^---\n([\s\S]*?)\n---/);
+    if (fm) {
+      const fields = fm[1].split('\n').filter((l) => /^(tools|allowed-tools):/.test(l)).join('\n');
+      let n = 0, first = null;
+      for (const m of fields.matchAll(BARE_RE)) {
+        if (OWN_MCP_SERVERS.has(m[1])) { n++; first = first || m[0]; }
+      }
+      if (n) add('HIGH', 'mcp-ref', rel(f),
+        `${n} entrada(s) de tools:/allowed-tools: com nome curto de servidor deste plugin (ex.: \`${first}\`) — instalado como plugin isso nao resolve e o agent fica sem a tool, sem erro. Use \`${ownPrefix}<server>__<tool>\``);
     }
   }
 }

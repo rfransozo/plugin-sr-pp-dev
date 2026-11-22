@@ -254,11 +254,26 @@ function parseToolsField(raw) {
 
 /** Traduz tools Claude Code → Copilot: `mcp__srv__tool`→`srv/tool` individual (preserva
  * o subset exato — Delegation Discipline); aliases pros built-ins; dropa o resto. Dedup. */
-function mapTools(tools) {
+// Nome escopado do Claude Code para MCP bundlado por plugin: mcp__plugin_<plugin>_<server>__<tool>.
+// O Copilot nao tem esse escopo — o .vscode/mcp.json do bundle usa a chave curta do servidor.
+const OWN_PLUGIN_MCP_PREFIX = `mcp__plugin_${JSON.parse(read(path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json'))).name.replace(/[^A-Za-z0-9_-]/g, '_')}_`;
+
+function mapTools(tools, agentName) {
   const out = [];
   const seen = new Set();
   const push = (t) => { if (t && !seen.has(t)) { seen.add(t); out.push(t); } };
   for (const t of tools) {
+    // servidor NOSSO, escopado -> forma curta do Copilot (mesmo resultado de antes do escopo)
+    if (t.startsWith(OWN_PLUGIN_MCP_PREFIX)) {
+      const rest = t.slice(OWN_PLUGIN_MCP_PREFIX.length);   // <server>__<tool>
+      const i = rest.indexOf('__');
+      if (i > 0) { push(`${rest.slice(0, i)}/${rest.slice(i + 2)}`); continue; }
+    }
+    // servidor de OUTRO plugin: nao existe no bundle Copilot — descarta, mas avisa
+    if (t.startsWith('mcp__plugin_')) {
+      console.log(`  (bundle) ${agentName || '?'}: descartada ${t} — MCP de outro plugin, ausente no harness Copilot`);
+      continue;
+    }
     const mcp = /^mcp__([a-z0-9-]+)__(.+)$/.exec(t);
     if (mcp) { push(`${mcp[1]}/${mcp[2]}`); continue; }
     if (TOOL_ALIAS[t]) { push(TOOL_ALIAS[t]); }
@@ -323,7 +338,7 @@ function buildAgents(outRoot) {
     const { fm, body } = parseFrontmatter(read(path.join(dir, f)));
     const desc = unquote(fm.description);
     if (!desc) throw new Error(`agent '${name}': description vazia (required no Copilot §6a)`);
-    const tools = mapTools(parseToolsField(fm.tools));
+    const tools = mapTools(parseToolsField(fm.tools), name);
 
     let outBody = body.replace(/^\n+/, '');
     if (outBody.length > AGENT_BODY_CAP) outBody = fitAgentBody(outBody, f);

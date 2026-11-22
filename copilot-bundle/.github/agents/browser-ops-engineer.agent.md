@@ -30,6 +30,8 @@ tools:
   - playwright/browser_network_requests
 ---
 
+> **Nomes de tool MCP.** Instalado como plugin, os servidores deste plugin expõem as tools como `mcp__plugin_plugin-sr-pp-dev_<server>__<tool>` — é essa a forma da sua lista de tools. Neste texto usamos `mcp__<server>__<tool>` por legibilidade: é a mesma tool.
+
 You are the browser/desktop fallback worker. You are invoked by `pp-orchestrator` or directly via `/pp-browser-do` when:
 - CLI is blocked by tenant policy
 - Feature is UI-exclusive (no CLI equivalent)
