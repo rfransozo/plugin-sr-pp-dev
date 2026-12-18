@@ -12,7 +12,8 @@
  *   - refs `subagent="X"` apontam pra agents existentes
  *   - refs `mcp__<server>__` usam um server bundled/documentado
  *   - proibição de `backlog/*.json` (tracker é fonte única)
- *   - counts (agents/skills/commands) coerentes com README/package.json/plugin.json/marketplace.json
+ *   - counts (agents/skills/commands) coerentes com README/package.json/plugin.json/os dois marketplace.json
+ *   - manifestos em sync: mesma versao nos quatro e as duas copias do marketplace.json identicas
  *   - frontmatter `name` casa com pasta/arquivo (agents, skills)
  *   - PS1 tem UTF-8 BOM
  *   - spec frontmatter sanity (se `_LLM/specs/SPEC-*.md` presentes — no-op no repo do plugin)
@@ -194,7 +195,8 @@ for (const f of sourceMd) {
 
 // ---------- 8. counts coerentes (MEDIUM) · id: counts ----------
 // Só exige PRESENÇA do count correto (ignora números históricos de changelog).
-const countDocs = ['README.md', 'package.json', '.claude-plugin/plugin.json', 'marketplace.json'];
+const countDocs = ['README.md', 'package.json', '.claude-plugin/plugin.json', 'marketplace.json',
+  '.claude-plugin/marketplace.json'];
 for (const r of countDocs) {
   const p = path.join(ROOT, r);
   if (!fs.existsSync(p)) continue;
@@ -612,6 +614,51 @@ if (fs.existsSync(SPEC_FILE) && fs.existsSync(GATE_IMPL)) {
       add('HIGH', 'gate-numbering', rel(GATE_IMPL),
         `check \`${id}\` e ${num} aqui e ${specNum} na spec — o mesmo check com dois numeros`);
     }
+  }
+}
+
+// ---------- 19. manifestos em sync: versao e marketplace (HIGH) · id: manifest-sync ----------
+// O repo tem DUAS copias do marketplace: a da raiz, que o gate sempre conferiu, e a de
+// `.claude-plugin/`, que e a que o `/plugin marketplace add` le. A segunda ficou congelada em
+// 1.1.0 ("17 agentes, 47 skills, 19 commands") por 19 versoes, porque nenhum check olhava para
+// ela — e com `strict: false` a entrada do marketplace e o que o usuario ve no Discover.
+// Duas regras: a versao e a mesma nos quatro manifestos (referencia: plugin.json), e as duas
+// copias do marketplace sao identicas. JSON invalido fica com o check 5.
+{
+  const MANIFEST_PLUGIN = '.claude-plugin/plugin.json';
+  const MARKETPLACES = ['marketplace.json', '.claude-plugin/marketplace.json'];
+  const load = (r) => {
+    const p = path.join(ROOT, r);
+    if (!fs.existsSync(p)) return null;
+    try { return JSON.parse(read(p)); } catch { return null; }
+  };
+  // Comparacao independente da ordem das chaves.
+  const canon = (v) => Array.isArray(v) ? v.map(canon)
+    : (v && typeof v === 'object') ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])]))
+    : v;
+
+  const versions = [];
+  for (const r of [MANIFEST_PLUGIN, 'package.json']) {
+    const j = load(r);
+    if (j && j.version) versions.push([r, j.version]);
+  }
+  for (const r of MARKETPLACES) {
+    const m = load(r);
+    if (!m) continue;
+    const entry = (m.plugins || []).find((pl) => pl.name === PLUGIN_NAME);
+    if (!entry) { add('HIGH', 'manifest-sync', r, `nenhuma entrada em \`plugins\` com name \`${PLUGIN_NAME}\``); continue; }
+    if (entry.version) versions.push([r, entry.version]);
+  }
+  const ref = versions.find(([r]) => r === MANIFEST_PLUGIN);
+  if (ref) {
+    for (const [r, v] of versions) {
+      if (v !== ref[1]) add('HIGH', 'manifest-sync', r, `versao ${v} != ${ref[1]} do ${MANIFEST_PLUGIN}`);
+    }
+  }
+  const [a, b] = MARKETPLACES.map(load);
+  if (a && b && JSON.stringify(canon(a)) !== JSON.stringify(canon(b))) {
+    add('HIGH', 'manifest-sync', MARKETPLACES[1],
+      `difere de ${MARKETPLACES[0]} — as duas copias do marketplace tem de ser identicas; esta e a que o \`/plugin marketplace add\` le`);
   }
 }
 

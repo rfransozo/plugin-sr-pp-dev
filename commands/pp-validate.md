@@ -111,19 +111,20 @@ find . -path ./node_modules -prune -o -path './backlog/*.json' -print
 # Deve retornar 0 matches.
 ```
 
-### 8. Counts coerentes (LOW) · id: counts
+### 8. Counts coerentes (MEDIUM) · id: counts
 
 ```bash
 N_AGENTS=$(find agents -maxdepth 1 -name '*.md' | wc -l)
 N_COMMANDS=$(find commands -maxdepth 1 -name '*.md' | wc -l)
 N_SKILLS=$(find skills -maxdepth 2 -name SKILL.md | wc -l)
 
-grep -E "[0-9]+ (agentes|sub-agentes)" README.md package.json .claude-plugin/plugin.json
-grep -E "[0-9]+ skills" README.md package.json .claude-plugin/plugin.json
-grep -E "[0-9]+ commands" README.md package.json .claude-plugin/plugin.json
+DOCS="README.md package.json .claude-plugin/plugin.json marketplace.json .claude-plugin/marketplace.json"
+grep -E "[0-9]+ (agentes|sub-agentes)" $DOCS
+grep -E "[0-9]+ skills" $DOCS
+grep -E "[0-9]+ commands" $DOCS
 ```
 
-Confirme que os números no README/package.json/plugin.json batem com o filesystem. PRs anteriores tiveram drift (ver PR #6 onde virou 47→52 sem atualizar package.json descrição inicialmente).
+Confirme que os números no README, no package.json, no plugin.json e nos **dois** marketplace.json batem com o filesystem. PRs anteriores tiveram drift (ver PR #6 onde virou 47→52 sem atualizar package.json descrição inicialmente).
 
 ### 9. Spec frontmatter sanity (MEDIUM) · id: spec-frontmatter
 
@@ -382,6 +383,18 @@ Cada check carrega um **`· id: <slug>` estável** no cabeçalho, dos dois lados
 **Por que id e não título.** Comparar título por "algum token em comum" não prova nada: trocar os números dos checks 3 e 4 passaria (ambos têm `refs`), e `Shell scripts` numerado como 2 passaria contra `PowerShell scripts` (ambos têm `scripts`). O check ficaria limpo diante do drift que existe para barrar — foi assim que ele nasceu, e a review pegou. O `id` resolve porque é explícito: quem renumera tem de mover o id junto.
 
 **Não pega**: check implementado **sem cabeçalho numerado nenhum** — código solto no `validate.cjs` que não se declara como check não é conferido por ninguém.
+
+### 19. Manifestos em sync (HIGH) · id: manifest-sync
+
+O repo tem **duas** cópias do marketplace: `marketplace.json` na raiz e `.claude-plugin/marketplace.json`. A segunda é a que o `/plugin marketplace add` lê — e, com `strict: false`, a entrada dela é o que o usuário vê ao instalar. Por 19 versões ela ficou congelada em `1.1.0`, anunciando "17 agentes, 47 skills e 19 commands", porque o check 8 só olhava a da raiz.
+
+| Regra | Severidade |
+|---|---|
+| `version` igual em `.claude-plugin/plugin.json`, `package.json` e na entrada do plugin nos dois marketplace.json (referência: `plugin.json`) | 🟠 HIGH |
+| As duas cópias do marketplace são idênticas (comparação de JSON, independente da ordem das chaves) | 🟠 HIGH |
+| Marketplace sem entrada com o `name` do plugin | 🟠 HIGH |
+
+Correção: editar um e copiar para o outro. JSON inválido não é este check — é o 5.
 
 ## Quando rodar
 
