@@ -226,6 +226,30 @@ Para analytics/BI sobre dados Dataverse, use **Link to Fabric** (zero-copy, near
 - **Azure Synapse Link for Dataverse = legacy** — mantenha só se já existe; projetos novos vão de Link to Fabric.
 - Detalhes em `fabric-patterns` (seção "Link to Fabric"); migração em `pp-migration-patterns`.
 
+## Dataverse MCP
+
+Bundled neste plugin como servidor `dataverse` (pacote `@microsoft/dataverse`, proxy local que cuida da autenticação). Quem usa: `dataverse-plugin-engineer` (leitura e escrita) e `power-apps-engineer` (só leitura).
+
+### Setup — uma vez por tenant, uma vez por ambiente
+
+1. **Consentimento do admin do tenant** para o app *Dataverse CLI* (`0c412cc3-0dd6-449b-987f-05b053db9457`, app first-party da Microsoft): um admin abre `https://login.microsoftonline.com/<tenant-id>/adminconsent?client_id=0c412cc3-0dd6-449b-987f-05b053db9457` e aceita. Uma vez por tenant.
+2. **Liberar o cliente no ambiente**: PPAC → *Manage → Environments* → ambiente → *Settings → Product → Features* → **Dataverse Model Context Protocol**. Confira que *Allow MCP clients to interact with Dataverse MCP server* está ligado, abra *Advanced Settings* e ponha **Is Enabled = Yes** no cliente *Dataverse CLI* (se não estiver na lista, crie com o app ID acima). Alternativa por linha de comando, para quem administra o ambiente, com o perfil de auth do Dataverse CLI apontando para ele: `npx -y @microsoft/dataverse@latest mcp allow 0c412cc3-0dd6-449b-987f-05b053db9457`.
+3. **`DATAVERSE_URL`** no shell que abre o Claude Code: `https://<org>.crm.dynamics.com`. Sem ela, o `/mcp` avisa só no servidor `dataverse` — os outros sobem normalmente. Trocar de ambiente = trocar a variável e reabrir.
+4. **Validar**: `npx -y @microsoft/dataverse@latest mcp https://<org>.crm.dynamics.com --validate` confere autenticação, servidor habilitado e cliente liberado, e diz qual passo falta.
+
+**Telemetria**: o Dataverse CLI coleta dados de uso anônimos por padrão. Cliente que exige opt-out: `DATAVERSE_TELEMETRY_OPT_OUT=1` no mesmo shell.
+
+Consultoria com vários clientes: os passos 1 e 2 se repetem em **cada** tenant e ambiente, e o login do proxy é **a sua identidade no tenant do cliente** — que pode não ser a do tracker (ver identity duality no `client.md`).
+
+### Tools e governança
+
+- Atuais: `search` (schema), `search_data`, `describe`, `read_query` (SQL `SELECT`), `create_record`, `update_record`, `delete_record`, `create_table`, `update_table`, `delete_table`, `invoke_api`, `upsert_skill`, `delete_skill`, upload/download de arquivo. A Microsoft já renomeou tools (`list_tables`, `describe_table` e `fetch` viraram `describe`); allowlist por nome de tool precisa de revisão quando isso acontece.
+- A allowlist de clientes vale só para o endpoint `/api/mcp`. Custom API com "MCP" no nome é API comum, não passa por ela.
+- Endpoint de preview (`/api/mcp_preview`, flag `--preview`) exige outra configuração do ambiente e não tem suporte — não é o default aqui.
+- Desligar o MCP no ambiente derruba também os agents do Copilot Studio que dependem dele.
+
+**Plugin oficial da Microsoft** (`dataverse@claude-plugins-official`, preview): traz skills `dv-*` e o `dv-connect` registra **outro** servidor, `dataverse-<orgid>`, via `claude mcp add`. Dá para ter os dois; nossos agents enxergam só o `dataverse` deste plugin, porque `tools:` exige nome fixo.
+
 ## Anti-Patterns
 
 - N+1 query (loop with `service.Retrieve` inside)

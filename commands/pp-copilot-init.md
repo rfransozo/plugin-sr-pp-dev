@@ -58,7 +58,7 @@ Validate via `npx -y @microsoft/teamsapp-cli validate manifest`.
 
 ### Se MCP bridge yes:
 
-Adiciona `mcp-bridge/` com config skeleton + instruções.
+Adiciona `mcp-bridge/` com o skeleton de um servidor MCP **remoto** (Streamable HTTP, HTTPS) + as instruções de conexão pelo wizard do Copilot Studio. Servidor local/stdio não serve: o Copilot Studio não alcança processo na máquina de ninguém. Ver `copilot-studio-patterns` → "MCP".
 
 4. Documenta deploy:
    - Copilot Studio: importar via maker portal ou `pac solution import`

@@ -140,6 +140,16 @@ Configurar reflexes em Eventstream → Data Activator pane.
 | Better for: ELT moves, conditional flows | Better for: declarative transformations |
 | Mais barato em scale | Mais user-friendly |
 
+## Fabric MCP — local vs remoto
+
+| Servidor | Onde roda | Quando |
+|---|---|---|
+| **Fabric MCP (local)**, `@microsoft/fabric-mcp` | Máquina do dev, via `npx` | Desenvolvimento: docs offline de API/definição de item + operações em workspace, OneLake e Data Factory. **Bundled neste plugin** como servidor `fabric` |
+| **Fabric Core MCP (remoto)** | Hospedado pela Microsoft | Gerenciar workspaces/itens sem instalar nada — exige cliente com Streamable HTTP + login Entra |
+| Data Warehouse, Eventhouse, Activator, Fabric IQ, Power BI Authoring (remotos) | Hospedados | Cada um para seu workload; Fabric IQ é o que aparece na galeria MCP do Copilot Studio |
+
+O local tem `--read-only` e `--namespace <toolset>` para reduzir a superfície. Ele **não gera audit log do Fabric** — quem opera precisa registrar o que fez.
+
 ## Anti-Patterns
 
 - Sem partitioning em tabelas >100GB → query scan full
