@@ -24,6 +24,7 @@ O workflow `.github/workflows/pp-gate.yml` roda:
 | refs `mcp__<server>__` usam server bundled/documentado | HIGH | check 4 |
 | PS1 tem UTF-8 BOM | HIGH | check 2 |
 | counts (agents/skills/commands) coerentes | MEDIUM | check 8 |
+| manifestos em sync: mesma versão nos quatro e as duas cópias do marketplace.json idênticas | HIGH | check 19 |
 | frontmatter `name` casa com pasta/arquivo | LOW | check 10 |
 | spec frontmatter sanity (se `_LLM/specs/` presente) | MEDIUM | check 9 |
 | shellcheck (.sh/.bash) | CRITICAL | check 1 |
