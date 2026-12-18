@@ -15,6 +15,18 @@
     "azure": {
       "command": "npx",
       "args": ["-y", "@azure/mcp@latest", "server", "start"]
+    },
+    "copilot-studio": {
+      "command": "npx",
+      "args": ["-y", "@microsoft/copilot-studio-mcp@latest"]
+    },
+    "fabric": {
+      "command": "npx",
+      "args": ["-y", "@microsoft/fabric-mcp@latest", "server", "start", "--mode", "all"]
+    },
+    "dataverse": {
+      "command": "npx",
+      "args": ["-y", "@microsoft/dataverse@latest", "mcp", "${DATAVERSE_URL}"]
     }
   }
 }

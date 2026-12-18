@@ -71,15 +71,15 @@ Outros entry points: `/pp-task <id>` (card único), `/pp-resume-demand <slug>` (
 
 ## Pré-requisitos
 
-**Essenciais**: `pac cli` (Power Platform CLI), `.NET SDK 8+`, `Node.js 20+`.
+**Essenciais**: `pac cli` (Power Platform CLI), `.NET SDK 8+`, `Node.js 22.18+` (24 LTS recomendado — exigência do MCP `copilot-studio`).
 
 **Por funcionalidade**: `az cli` + `func cli` (Azure), `gh cli` (GitHub Projects), `m365 cli` (SharePoint/PnP), `gulp` (SPFx), `jira-cli` (opcional — há fallback REST).
 
-**Env vars** (conforme uso): `AZURE_DEVOPS_ORG` (nome curto da org — usado pelo MCP `ado`), `AZDO_PAT`, `JIRA_TOKEN` + `JIRA_EMAIL`, `GH_TOKEN` (via `gh auth login`).
+**Env vars** (conforme uso): `AZURE_DEVOPS_ORG` (nome curto da org — usado pelo MCP `ado`), `DATAVERSE_URL` (`https://<org>.crm.dynamics.com` — usado pelo MCP `dataverse`), `AZDO_PAT`, `JIRA_TOKEN` + `JIRA_EMAIL`, `GH_TOKEN` (via `gh auth login`).
 
 ---
 
-## MCP servers (4 bundled em `.mcp.json`)
+## MCP servers (7 bundled em `.mcp.json`)
 
 | Server | Usado por | Setup |
 |--------|-----------|-------|
@@ -87,10 +87,13 @@ Outros entry points: `/pp-task <id>` (card único), `/pp-resume-demand <slug>` (
 | `microsoft-learn` (HTTP) | learn-watcher + research | Nenhum — endpoint público |
 | `playwright` (`@playwright/mcp`) | browser-ops-engineer | `npx playwright install` (~150MB Chromium) na 1ª vez |
 | `azure` (`@azure/mcp`) | agentes Azure-side | `az login` (auth compartilhada com `ado`) |
+| `copilot-studio` (`@microsoft/copilot-studio-mcp`) | copilot-engineer | Sign-in no browser com a conta de trabalho + escolha do ambiente na primeira chamada. Node 22.18+ |
+| `fabric` (`@microsoft/fabric-mcp`) | fabric-engineer | Docs de API funcionam sem login; operações em workspace/OneLake usam o `az login` |
+| `dataverse` (`@microsoft/dataverse`) | dataverse-plugin-engineer, power-apps-engineer (leitura) | `DATAVERSE_URL=<url do ambiente>` + consentimento do admin do tenant + cliente *Dataverse CLI* liberado no PPAC — passo a passo em `skills/dataverse-patterns` → "Dataverse MCP" |
 
-Verificar: `/mcp` deve listar os servers como *connected*. O bug de expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin ([#9427](https://github.com/anthropics/claude-code/issues/9427)) foi fechado como concluído em dez/2025. Se você copiou o `ado` para um `.mcp.json` local por causa dele, confira em `/mcp` que `plugin:plugin-sr-pp-dev:ado` aparece como *connected* e então remova a cópia: os agents usam o servidor do plugin, pelo nome escopado `mcp__plugin_plugin-sr-pp-dev_ado__*`.
+Verificar: `/mcp` deve listar os servers como *connected*. Variável não definida (`AZURE_DEVOPS_ORG`, `DATAVERSE_URL`) gera aviso só no servidor que a usa — os outros sobem normalmente. O bug de expansão de `${AZURE_DEVOPS_ORG}` em `.mcp.json` de plugin ([#9427](https://github.com/anthropics/claude-code/issues/9427)) foi fechado como concluído em dez/2025. Se você copiou o `ado` para um `.mcp.json` local por causa dele, confira em `/mcp` que `plugin:plugin-sr-pp-dev:ado` aparece como *connected* e então remova a cópia: os agents usam o servidor do plugin, pelo nome escopado `mcp__plugin_plugin-sr-pp-dev_ado__*`.
 
-**MCPs opcionais por demanda** (não-bundled — auth tenant-específico): os **MCPs remotos** Fabric Core / Foundry (bloqueados no Claude Code por Entra sem DCR — [#2527](https://github.com/anthropics/claude-code/issues/2527); Foundry tem cobertura parcial via `@azure/mcp` bundled), SharePoint, SQL, M365 remotos, Figma Dev Mode. Detalhes e workarounds no `CLAUDE.md` e nas skills correspondentes.
+**MCPs opcionais por demanda** (não-bundled — auth tenant-específico): os **MCPs remotos** Fabric Core / Foundry (bloqueados no Claude Code por Entra sem DCR — [#2527](https://github.com/anthropics/claude-code/issues/2527); o Fabric tem o servidor local bundled e o Foundry, cobertura parcial via `@azure/mcp`), SharePoint, SQL, M365 remotos, Figma Dev Mode. Detalhes e workarounds no `CLAUDE.md` e nas skills correspondentes.
 
 ---
 
